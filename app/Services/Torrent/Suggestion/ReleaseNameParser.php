@@ -96,7 +96,7 @@ final class ReleaseNameParser
             'hdlight', '4klight', 'light',
             // Marqueurs de release
             'repack', 'proper', 'internal', 'extended', 'criterion', 'imax',
-            'final', 'remaster(?:ed)?', 'uncut', 'uncensored', 'complete',
+            'final', 'remaster(?:ed)?', 'uncut', 'uncensored', 'complete', 'int[eé]grale',
             // Épisode / saison
             'saison', 'season',
             // Logiciels
@@ -111,6 +111,7 @@ final class ReleaseNameParser
         // Marqueurs d'épisode restants (S01E08, S02)
         $title = preg_replace('/\bs\d{1,2}e\d{1,2}\b/i', ' ', $title) ?? $title;
         $title = preg_replace('/\bs\d{1,2}\b/i', ' ', $title) ?? $title;
+        $title = preg_replace('/\be\d{1,4}\b/i', ' ', $title) ?? $title;
 
         // Année — extraite puis retirée : TMDB l'accepte dans un paramètre dédié,
         // pas dans la requête de texte où elle fait chou blanc.

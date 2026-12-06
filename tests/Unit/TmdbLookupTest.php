@@ -162,6 +162,12 @@ return static function (TestRunner $test): void {
         $service->lookup(21, 'Green.Hall.2016.MULTi.1080p-GRP', 'movie')['status'],
     );
 
+    $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"},{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}]}');
+    $http->routes['tv/12609'] = $ok('{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}');
+    $test->same('Dragon Ball exact', 12609, $service->lookup(22, 'Dragon.Ball.INTEGRALE.MULTi.1080p.BDRip.x264-LILAS', 'tv')['id'] ?? null);
+    $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"}]}');
+    $test->same('pas de suite incorrecte', TmdbLookupService::NOT_FOUND, $service->lookup(23, 'Dragon.Ball.1989.MULTi.1080p', 'tv')['status']);
     $config->set('suggestions.tmdb.api_key', '');
     $test->same('sans clé : indisponible', TmdbLookupService::UNAVAILABLE, $service->lookup(5, 'Matrix', 'movie')['status']);
 };
+

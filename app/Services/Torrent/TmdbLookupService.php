@@ -125,58 +125,61 @@ final class TmdbLookupService
         }
 
         $yearKey = $kind === 'tv' ? 'first_air_date_year' : 'primary_release_year';
-        $textes = [];
-        $mots = preg_split('/\s+/', $query) ?: [];
-
-        for ($i = 0; $i < 4 && $mots !== []; $i++) {
-            $textes[] = implode(' ', $mots);
-            array_pop($mots);
-        }
-
-        $essais = [];
-
-        if ($year !== null) {
-            foreach ($textes as $texte) {
-                $essais[] = [$texte, $year];
-            }
-        }
-
-        foreach ($textes as $texte) {
-            $essais[] = [$texte, null];
-        }
-
-        foreach ($essais as [$texte, $annee]) {
-            $params = ['query' => $texte, 'language' => 'fr-FR'];
-
+        $essais = $year !== null ? [$year, null] : [null];
+        foreach ($essais as $annee) {
+            $params = ['query' => $query, 'language' => 'fr-FR'];
             if ($annee !== null) {
                 $params[$yearKey] = (string) $annee;
             }
-
             $reponse = $this->get('search/' . $kind, $params);
-
             if ($reponse === null) {
                 return false;
             }
-
+            $exact = [];
+            $article = [];
+            $cible = self::titleKey($query);
             foreach ($this->factory->results($reponse, 'results') as $resultat) {
                 if (!is_numeric($resultat['id'] ?? null)) {
                     continue;
                 }
-
-                // TMDB a déjà filtré par année, ou le nom n'en donne pas.
-                if ($annee !== null || $year === null) {
-                    return (int) $resultat['id'];
-                }
-
                 $sortie = $this->factory->yearOf((string) ($resultat['release_date'] ?? $resultat['first_air_date'] ?? ''));
-
-                if ($sortie !== null && abs($sortie - $year) <= 1) {
-                    return (int) $resultat['id'];
+                if ($year !== null && ($sortie === null ? $annee === null : abs($sortie - $year) > ($annee === null ? 1 : 0))) {
+                    continue;
+                }
+                $id = (int) $resultat['id'];
+                foreach (['title', 'original_title', 'name', 'original_name'] as $champ) {
+                    $nom = self::titleKey((string) ($resultat[$champ] ?? ''));
+                    if ($nom === '') {
+                        continue;
+                    }
+                    if ($nom === $cible) {
+                        $exact[$id] = true;
+                    } elseif (self::withoutArticle($nom) === self::withoutArticle($cible)) {
+                        $article[$id] = true;
+                    }
                 }
             }
+            $retenus = $exact !== [] ? $exact : $article;
+            if (count($retenus) === 1) {
+                return (int) array_key_first($retenus);
+            }
+            if (count($retenus) > 1) {
+                return null;
+            }
         }
-
         return null;
+    }
+
+    private static function titleKey(string $title): string
+    {
+        $title = mb_strtolower(trim($title), 'UTF-8');
+        $title = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $title) ?? '';
+        return trim($title);
+    }
+
+    private static function withoutArticle(string $title): string
+    {
+        return preg_replace('/^(?:the|a|an|le|la|les|un|une|l)\s+/u', '', $title) ?? $title;
     }
 
     /**
