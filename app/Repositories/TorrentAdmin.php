@@ -72,6 +72,14 @@ trait TorrentAdmin
             $params,
         );
     }
+    public function correctTitle(int $id, string $previous, string $title): bool
+    {
+        return $this->connection->execute(
+            'UPDATE `torrents` SET `title` = :title WHERE `id` = :id AND BINARY `title` = BINARY :previous',
+            ['title' => $title, 'id' => $id, 'previous' => $previous],
+        ) === 1;
+    }
+
     public function adminCount(string $search, string $status): int
     {
         [$where, $params] = $this->adminFilters($search, $status);

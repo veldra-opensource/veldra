@@ -666,6 +666,8 @@ $router->group(
     ['prefix' => '/administration/torrents', 'middleware' => [RequireTorrentValidate::class]],
     static function (Router $router): void {
         $router->get('/', [AdminTorrentController::class, 'index'])->setName('admin.torrents');
+        $router->get('/titres', [AdminTorrentController::class, 'titles'])->setName('admin.torrents.titles');
+        $router->post('/titres', [AdminTorrentController::class, 'saveTitles'])->setName('admin.torrents.titles.save');
         $router->post('/{id:\d+}/freeleech', [AdminTorrentController::class, 'toggleFreeleech'])->setName('admin.torrents.freeleech');
     },
 );

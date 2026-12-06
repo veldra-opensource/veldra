@@ -37,6 +37,9 @@ $tons = ['active' => 'success', 'pending' => 'warning', 'removed' => 'danger'];
         </p>
     </div>
 
+    <?php if ($peutCorrigerTitres) : ?>
+        <a class="button button--secondary button--small" href="/administration/torrents/titres">Corriger les titres</a>
+    <?php endif; ?>
     <a class="button button--secondary button--small" href="/administration/diagnostic/catalogue">
         Santé du catalogue
     </a>
