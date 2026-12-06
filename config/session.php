@@ -3,6 +3,10 @@
 declare(strict_types=1);
 
 use AtlasTorrent\Core\Env;
+use AtlasTorrent\Core\Session\Session;
+
+// Une ancienne configuration SESSION_SECURE=false ne doit jamais désactiver
+// les cookies sécurisés d'un déploiement public HTTPS, notamment derrière un proxy.
 
 /**
  * Sessions : nom du cookie, durée, portée et drapeaux de sécurité. `secure`
@@ -14,8 +18,8 @@ return [
     // Expiration après inactivité, en secondes.
     'lifetime' => (int) Env::get('SESSION_LIFETIME', 7200),
 
-    // Cookie transmis en HTTPS uniquement. À laisser à true hors dev local.
-    'secure' => (bool) Env::get('SESSION_SECURE', true),
+    // Seul un environnement de développement HTTP peut explicitement le désactiver.
+    'secure' => Session::secureCookie((string) Env::get('APP_ENV', 'production'), (string) Env::get('APP_URL', ''), (bool) Env::get('SESSION_SECURE', true)),
     'samesite' => Env::get('SESSION_SAMESITE', 'Strict'),
     'path' => '/',
     'domain' => '',

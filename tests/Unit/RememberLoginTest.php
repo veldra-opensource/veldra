@@ -15,6 +15,10 @@ return static function (TestRunner $test): void {
     $test->same('durée absolue 30 jours', 2592000, RememberLoginService::TTL);
     $test->assert('cookie host-only', str_starts_with(RememberLoginService::COOKIE, '__Host-'));
     $test->assert('repository chargé', class_exists(RememberLoginRepository::class));
+    $test->same('HTTPS public force Secure malgré un ancien réglage', true, \AtlasTorrent\Core\Session\Session::secureCookie('production', 'https://veldra.example', false));
+    $test->same('HTTPS hors production reste sécurisé', true, \AtlasTorrent\Core\Session\Session::secureCookie('local', 'https://veldra.example', false));
+    $test->same('HTTP local peut désactiver Secure', false, \AtlasTorrent\Core\Session\Session::secureCookie('local', 'http://localhost:8000', false));
+    $test->same('production reste sûre en cas d’URL mal configurée', true, \AtlasTorrent\Core\Session\Session::secureCookie('production', 'http://localhost:8000', false));
     if (!in_array('sqlite', PDO::getAvailableDrivers(), true)) {
         return;
     }

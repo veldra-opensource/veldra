@@ -271,7 +271,7 @@ DB_PASSWORD=<…>
 DB_MIGRATION_USERNAME=atlas_migrator
 DB_MIGRATION_PASSWORD=<…>
 
-SESSION_SECURE=true             # exige HTTPS ; à false, le cookie fuit en clair
+SESSION_SECURE=true             # obligatoire en production / HTTPS ; false seulement en développement HTTP
 SESSION_SAMESITE=Strict
 
 TRACKER_API_URL=http://tracker:8080

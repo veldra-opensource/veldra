@@ -25,6 +25,12 @@ final class Session implements SessionStore
     {
     }
 
+    public static function secureCookie(string $environment, string $publicUrl, bool $configured): bool
+    {
+        return $configured || strtolower($environment) === 'production'
+            || strtolower((string) parse_url($publicUrl, PHP_URL_SCHEME)) === 'https';
+    }
+
     public function start(): void
     {
         if ($this->started || session_status() === PHP_SESSION_ACTIVE) {
