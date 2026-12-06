@@ -240,6 +240,8 @@ final class TmdbLookupService
             'imdb_id' => preg_match('/^tt\d{5,10}$/', $imdb) === 1 ? $imdb : null,
             'tvdb_id' => is_numeric($tvdb) && (int) $tvdb > 0 ? (int) $tvdb : null,
             'poster' => $this->factory->imagePath($d['poster_path'] ?? null, 'w500'),
+            'season_counts' => $kind === 'tv' ? self::seasonCounts($d['seasons'] ?? []) : [],
+            'series_ended' => $kind === 'tv' && ($d['status'] ?? '') === 'Ended',
             'backdrop' => $this->factory->imagePath($d['backdrop_path'] ?? null, 'w780'),
         ];
     }
@@ -374,6 +376,20 @@ final class TmdbLookupService
         $this->limiter->hit('tmdb-calls', 60);
 
         return true;
+    }
+
+    /** @return array<int,int> */
+    private static function seasonCounts(mixed $seasons): array
+    {
+        $counts = [];
+        foreach (is_array($seasons) ? $seasons : [] as $season) {
+            $number = (int) ($season['season_number'] ?? 0);
+            $count = (int) ($season['episode_count'] ?? 0);
+            if ($number > 0 && $count > 0 && $count <= 2000) {
+                $counts[$number] = $count;
+            }
+        }
+        return $counts;
     }
 
     private function key(): string

@@ -167,6 +167,12 @@ return static function (TestRunner $test): void {
     $test->same('Dragon Ball exact', 12609, $service->lookup(22, 'Dragon.Ball.INTEGRALE.MULTi.1080p.BDRip.x264-LILAS', 'tv')['id'] ?? null);
     $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"}]}');
     $test->same('pas de suite incorrecte', TmdbLookupService::NOT_FOUND, $service->lookup(23, 'Dragon.Ball.1989.MULTi.1080p', 'tv')['status']);
+    $episodes = array_map(static fn ($n) => ['path' => sprintf('Season 01/Dragon.Ball.E%03d.mkv', $n)], range(1, 153));
+    $pack = \AtlasTorrent\Services\Api\TmdbEnrichment::verifiedPack($episodes, [1 => 31, 2 => 50, 3 => 72], true);
+    $test->same('intégrale à numérotation absolue', 'serie-complete', $pack);
+    $test->same('épisode manquant : aucune intégrale', null, \AtlasTorrent\Services\Api\TmdbEnrichment::verifiedPack(array_slice($episodes, 1), [1 => 31, 2 => 50, 3 => 72], true));
+    $season = array_map(static fn ($n) => ['path' => sprintf('Show.S01E%02d.mkv', $n)], range(1, 13));
+    $test->same('saison de 13 épisodes', 'saison-complete', \AtlasTorrent\Services\Api\TmdbEnrichment::verifiedPack($season, [1 => 13], false));
     $config->set('suggestions.tmdb.api_key', '');
     $test->same('sans clé : indisponible', TmdbLookupService::UNAVAILABLE, $service->lookup(5, 'Matrix', 'movie')['status']);
 };

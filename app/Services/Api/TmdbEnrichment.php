@@ -102,6 +102,36 @@ final class TmdbEnrichment
             $overrides['attributes'] = $attributs;
         }
 
+        if ($kind === 'tv' && $category !== null && ($category['slug'] ?? '') === 'series' && $torrent !== null) {
+            $pack = self::verifiedPack($torrent['files'], $fiche['season_counts'] ?? [], $fiche['series_ended'] ?? false);
+            if ($pack !== null) {
+                $values = [];
+                array_walk_recursive($overrides['attributes'] ?? $input['attributes'] ?? [], static function ($value) use (&$values): void {
+                    $values[] = (int) $value;
+                });
+                foreach ($this->attributes->groupsForCategory((int) $category['id']) as $group) {
+                    $slug = $group['slug'];
+                    if ($slug !== 'decoupage' && !($slug === 'statut' && ($fiche['series_ended'] ?? false))) {
+                        continue;
+                    }
+                    $options = array_column($group['values'], 'id', 'slug');
+                    $chosen = array_intersect($values, array_values($options));
+                    if ($slug === 'decoupage' && $chosen !== [] && !in_array($options['pack-en-cours'] ?? -1, $chosen, true)) {
+                        continue;
+                    }
+                    if ($slug === 'statut' && $chosen !== []) {
+                        continue;
+                    }
+                    $target = $options[$slug === 'decoupage' ? $pack : 'terminee'] ?? null;
+                    if ($target !== null) {
+                        $values = array_values(array_diff($values, array_values($options)));
+                        $values[] = $target;
+                    }
+                }
+                $overrides['attributes'] = array_values(array_unique($values));
+            }
+        }
+
         return [
             'overrides' => $overrides,
             'images' => array_values(array_filter([$fiche['poster'], $fiche['backdrop']])),
@@ -117,6 +147,57 @@ final class TmdbEnrichment
                 'images' => 0,
             ],
         ];
+    }
+
+    /**
+     * Compare uniquement les fichiers vidéo et leurs numéros d'épisodes.
+     * Une absence de preuve ne transforme jamais un pack en intégrale.
+     */
+    public static function verifiedPack(array $files, array $counts, bool $ended): ?string
+    {
+        if ($counts === []) {
+            return null;
+        }
+        $bySeason = [];
+        $absolute = [];
+        $videos = 0;
+        foreach ($files as $file) {
+            $path = (string) ($file['path'] ?? '');
+            if (!preg_match('/\.(mkv|mp4|avi|m4v|ts|mov|webm)$/i', $path)
+                || preg_match('/(?:^|[\/ ._-])(?:sample|trailer)s?(?:[\/ ._-]|$)/i', $path)) {
+                continue;
+            }
+            ++$videos;
+            $name = basename($path);
+            if (preg_match('/\bS(\d{1,2})E(\d{1,4})\b/i', $name, $m)) {
+                $bySeason[(int) $m[1]][(int) $m[2]] = true;
+            } elseif (preg_match('/(?:^|[ ._-])E(?:P)?[ ._-]*(\d{1,4})(?=$|[ ._-])/i', $name, $m)) {
+                $absolute[(int) $m[1]] = true;
+                if (preg_match('/(?:season|saison)[ ._-]*(\d{1,2})(?:\/|$)/i', $path, $s)) {
+                    $bySeason[(int) $s[1]][(int) $m[1]] = true;
+                }
+            }
+        }
+        $exact = static function (array $set, int $n): bool {
+            return $n > 0 && count($set) === $n && array_diff(range(1, $n), array_keys($set)) === [];
+        };
+        $total = array_sum($counts);
+        if ($ended && $videos === $total && $exact($absolute, $total)) {
+            return 'serie-complete';
+        }
+        $complete = [];
+        foreach ($counts as $season => $count) {
+            if ($exact($bySeason[$season] ?? [], $count)) {
+                $complete[] = $season;
+            }
+        }
+        if ($ended && $videos === $total && count($complete) === count($counts)) {
+            return 'serie-complete';
+        }
+        if (count($complete) === 1 && count($bySeason) === 1 && $videos === $counts[$complete[0]]) {
+            return 'saison-complete';
+        }
+        return null;
     }
 
     /**
