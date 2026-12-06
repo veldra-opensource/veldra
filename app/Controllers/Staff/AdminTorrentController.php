@@ -124,7 +124,9 @@ final class AdminTorrentController extends Controller
 
         try {
             $this->connection->transaction(function () use ($changes, $staffId): void {
-                foreach ($changes as $id => [$previous, $title]) {
+                foreach ($changes as $id => $change) {
+                    $previous = $change[0];
+                    $title = $change[1];
                     if (!$this->torrents->correctTitle($id, $previous, $title)) {
                         throw new \AtlasTorrent\Core\Exceptions\HttpException(409, 'Un titre a changé depuis l’aperçu. Rechargez la liste.');
                     }
