@@ -122,7 +122,7 @@ return static function (TestRunner $test): void {
 
     // Côté site : le QR code n'est délivré qu'après le code secret.
     $sessionWeb = $container->make(\AtlasTorrent\Core\Session\SessionStore::class);
-    $sessionWeb->put('__user_id', $userId);
+    $container->make(\AtlasTorrent\Services\AuthService::class)->login($userId);
     $page = $container->make(\AtlasTorrent\Controllers\AccessSettingsController::class);
     $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['secret_code' => '99999999']));
     $test->same('site : mauvais code secret, pas de QR', 0, (int) $connection->scalar('SELECT COUNT(*) FROM `mobile_qr_logins` WHERE `user_id` = :u AND `used_at` IS NULL AND `expires_at` > NOW()', ['u' => $userId]));

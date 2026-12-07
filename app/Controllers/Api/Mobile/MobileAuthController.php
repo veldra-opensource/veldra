@@ -144,7 +144,7 @@ final class MobileAuthController
         $username = (string) $data['username'];
         $isPreview = $this->users->findByUsername($username)?->isPreview ?? false;
 
-        if (!$isPreview && $this->throttle->tooManyAttempts($username, $request)) {
+        if (!$isPreview && !$this->throttle->admitPasswordAttempt($username, $request)) {
             $attente = $this->throttle->secondsUntilRetry($username);
 
             return new JsonResponse([
@@ -162,11 +162,13 @@ final class MobileAuthController
 
         if ($userId === null) {
             if (!$isPreview) {
-                $this->throttle->recordFailure($username, $request);
+                $this->throttle->recordPasswordFailure($request);
             }
 
             return $this->refus(401, 'identifiants_incorrects', self::FAILURE_MESSAGE);
         }
+
+        $this->throttle->clear($username);
 
         if ($this->maintenance->isMaintenance() && !$this->permissions->has($userId, 'admin.access')) {
             return $this->refus(503, 'maintenance', 'Le site est en maintenance. Réessayez dans un moment.');
@@ -179,8 +181,6 @@ final class MobileAuthController
                 return $this->refus(429, 'trop_de_connexions', 'Trop de connexions réussies récemment. Réessayez dans un moment.');
             }
         }
-
-        $this->throttle->clear($username);
 
         $session = $this->sessions->open($userId, (string) ($data['device'] ?? ''));
         $this->achievements->unlock($userId, MobileAchievementService::FIRST_LOGIN);

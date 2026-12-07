@@ -30,6 +30,7 @@ final class AuthService
 {
     /** Clé de session portant l'identifiant du compte connecté. */
     private const SESSION_USER = '__user_id';
+    private const SESSION_PROOF = '__credential_proof';
 
     /** Borne haute du code secret, imposée par FEATURES.md. */
     public const SECRET_CODE_MAX = 100000000;
@@ -219,6 +220,7 @@ final class AuthService
         $this->session->regenerate();
         $this->session->forget('__remember_proof');
         $this->session->put(self::SESSION_USER, $userId);
+        $this->session->put(self::SESSION_PROOF, $this->credentialProof($userId));
 
         // Le jeton CSRF suit la session : le conserver après changement de
         // contexte d'authentification affaiblirait la protection.
@@ -250,6 +252,7 @@ final class AuthService
     {
         $this->remember?->clear();
         $this->session->forget(self::SESSION_USER);
+        $this->session->forget(self::SESSION_PROOF);
         $this->session->forget('__remember_proof');
         $this->session->regenerate();
         $this->csrf->rotate();
@@ -257,14 +260,36 @@ final class AuthService
 
     public function check(): bool
     {
-        return $this->session->get(self::SESSION_USER) !== null;
+        return $this->id() !== null;
     }
 
     public function id(): ?int
     {
         $id = $this->session->get(self::SESSION_USER);
 
-        return is_int($id) ? $id : null;
+        if (!is_int($id)) {
+            return null;
+        }
+
+        $stored = $this->session->get(self::SESSION_PROOF);
+        $current = $this->credentialProof($id);
+        if (!is_string($stored) || $current === null || !hash_equals($current, $stored)) {
+            $this->forget();
+
+            return null;
+        }
+
+        return $id;
+    }
+
+    private function credentialProof(int $userId): ?string
+    {
+        $credentials = $this->credentials->findCredentialsById($userId);
+        if ($credentials === null) {
+            return null;
+        }
+
+        return hash('sha256', $userId . "\0" . $credentials['password_hash'] . "\0" . $credentials['secret_code_hash']);
     }
 
     /**

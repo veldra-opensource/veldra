@@ -142,7 +142,9 @@ return static function (TestRunner $test): void {
             fn () => $account->changePassword($userId, $password, $password),
         );
 
+        $auth->login($userId);
         $account->changePassword($userId, $password, $newPassword);
+        $test->same('une session Web ouverte avec les anciens secrets est révoquée', null, $auth->id());
 
         $test->assert(
             'connexion avec le nouveau mot de passe',

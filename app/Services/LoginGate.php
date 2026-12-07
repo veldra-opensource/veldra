@@ -62,7 +62,7 @@ final class LoginGate
     ): int {
         $isPreview = $this->users->findByUsername($username)?->isPreview ?? false;
 
-        if (!$isPreview && $this->throttle->tooManyAttempts($username, $request)) {
+        if (!$isPreview && !$this->throttle->admitPasswordAttempt($username, $request)) {
             throw new ForbiddenException(sprintf(
                 'Ce compte est bloqué après %d tentatives. Réessayez dans %d minutes.',
                 $this->throttle->maxAttempts(),
@@ -74,7 +74,7 @@ final class LoginGate
 
         if ($userId === null) {
             if (!$isPreview) {
-                $this->throttle->recordFailure($username, $request);
+                $this->throttle->recordPasswordFailure($request);
             }
 
             throw new ForbiddenException(self::FAILURE_MESSAGE);
@@ -84,6 +84,8 @@ final class LoginGate
         // page de connexion reste ouverte — sans quoi un administrateur
         // déconnecté ne pourrait plus jamais y accéder — mais la session, elle,
         // ne s'ouvre pas pour les autres.
+        $this->throttle->clear($username);
+
         if ($this->maintenance->isMaintenance() && !$this->permissions->has($userId, 'admin.access')) {
             throw new ForbiddenException('Le site est en maintenance. Réessayez dans un moment.');
         }
@@ -99,8 +101,6 @@ final class LoginGate
                 throw new ForbiddenException('Trop de connexions réussies récemment. Réessayez dans un moment.');
             }
         }
-
-        $this->throttle->clear($username);
 
         return $userId;
     }

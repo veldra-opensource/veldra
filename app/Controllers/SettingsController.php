@@ -77,11 +77,10 @@ final class SettingsController extends Controller
         $userId = $this->userId();
 
         return $this->guarded(
-            fn () => $this->account->changePassword(
-                $userId,
-                (string) $data['current_password'],
-                (string) $data['password'],
-            ),
+            function () use ($userId, $data): void {
+                $this->account->changePassword($userId, (string) $data['current_password'], (string) $data['password']);
+                $this->auth->login($userId);
+            },
             'Mot de passe modifié.',
         );
     }

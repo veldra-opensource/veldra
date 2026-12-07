@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Cache\CacheInterface;
 use AtlasTorrent\Core\Config;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Security\RateLimiter;
+use AtlasTorrent\Repositories\UserRepository;
 
 /**
  * Limitation des tentatives de connexion (SECURITY.md).
@@ -32,6 +33,7 @@ final class LoginThrottle
         private readonly RateLimiter $limiter,
         private readonly Config $config,
         private readonly CacheInterface $cache,
+        private readonly UserRepository $users,
     ) {
     }
 
@@ -46,15 +48,34 @@ final class LoginThrottle
             || $this->limiter->tooManyAttempts($this->originKey($request), $max * 3);
     }
 
+    public function admitPasswordAttempt(string $username, Request $request): bool
+    {
+        if ($this->tooManyAttempts($username, $request)) {
+            return false;
+        }
+
+        return $this->countAccountAttempt($username) <= $this->maxAttempts();
+    }
+
+    /** Enregistre un échec après une tentative déjà comptée sur le compte. */
+    public function recordPasswordFailure(Request $request): void
+    {
+        $this->limiter->hit($this->originKey($request), $this->decaySeconds());
+    }
+
     /**
      * Enregistre un échec sur les deux compteurs.
      */
     public function recordFailure(string $username, Request $request): void
     {
-        $decay = $this->decaySeconds();
+        $this->countAccountAttempt($username);
+        $this->recordPasswordFailure($request);
+    }
 
+    private function countAccountAttempt(string $username): int
+    {
+        $decay = $this->decaySeconds();
         $tentatives = $this->limiter->hit($this->usernameKey($username), $decay);
-        $this->limiter->hit($this->originKey($request), $decay);
 
         // L'échec qui ferme le compte fixe l'heure de réouverture. Sans elle,
         // le message ne pourrait annoncer que la fenêtre entière, et
@@ -64,6 +85,8 @@ final class LoginThrottle
         if ($tentatives === $this->maxAttempts()) {
             $this->cache->put($this->unlockKey($username), time() + $decay, $decay);
         }
+
+        return $tentatives;
     }
 
     /**
@@ -102,7 +125,11 @@ final class LoginThrottle
 
     private function usernameKey(string $username): string
     {
-        return 'login:user:' . mb_strtolower(trim($username), 'UTF-8');
+        $user = $this->users->findByUsername($username);
+
+        return $user === null
+            ? 'login:user:name:' . UserRepository::canonicalize($username)
+            : 'login:user:id:' . $user->id;
     }
 
     /**
@@ -113,7 +140,7 @@ final class LoginThrottle
      */
     private function unlockKey(string $username): string
     {
-        return 'login:unlock:' . hash('sha256', mb_strtolower(trim($username), 'UTF-8'));
+        return 'login:unlock:' . hash('sha256', $this->usernameKey($username));
     }
 
     /**

@@ -97,9 +97,32 @@ final class FileCache implements CacheInterface
 
     public function increment(string $key, int $amount = 1, int $ttl = 0): int
     {
-        $path = $this->path($key);
-        $entry = $this->read($path);
+        if (!$this->ensureDirectory()) {
+            throw new \RuntimeException('Cache indisponible.');
+        }
 
+        // Les fichiers de compteurs sont remplacés par renommage. Le verrou
+        // doit rester sur un fichier stable, partagé par tous les processus.
+        $stripe = substr(hash('sha256', $key), 0, 2);
+        $lock = fopen($this->directory . '/.counter-' . $stripe . '.lock', 'c');
+        if ($lock === false) {
+            throw new \RuntimeException('Verrou du cache indisponible.');
+        }
+
+        try {
+            if (!flock($lock, LOCK_EX)) {
+                throw new \RuntimeException('Impossible de verrouiller le cache.');
+            }
+
+            return $this->incrementLocked($key, $amount, $ttl);
+        } finally {
+            fclose($lock);
+        }
+    }
+
+    private function incrementLocked(string $key, int $amount, int $ttl): int
+    {
+        $entry = $this->read($this->path($key));
         $value = (int) ($entry['value'] ?? 0) + $amount;
 
         // Sur un compteur existant, la fenêtre d'expiration ne doit pas être
@@ -109,7 +132,9 @@ final class FileCache implements CacheInterface
             ? max(1, $entry['expires'] - time())
             : $ttl;
 
-        $this->put($key, $value, $remaining);
+        if (!$this->put($key, $value, $remaining)) {
+            throw new \RuntimeException('Impossible d’enregistrer le compteur.');
+        }
 
         return $value;
     }

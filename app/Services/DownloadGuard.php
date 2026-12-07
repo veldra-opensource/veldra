@@ -20,6 +20,7 @@ final class DownloadGuard
     public function __construct(
         private readonly SettingRepository $settings,
         private readonly AchievementRepository $achievements,
+        private readonly PermissionService $permissions,
     ) {
     }
 
@@ -28,7 +29,7 @@ final class DownloadGuard
      */
     public function assertAllowed(User $user): void
     {
-        if (!$user->canDownload()) {
+        if (!$user->canDownload() || !$this->permissions->has($user->id, 'torrent.download')) {
             throw new ForbiddenException('Ce compte est restreint au téléchargement.');
         }
 

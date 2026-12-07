@@ -194,7 +194,7 @@ return static function (TestRunner $test): void {
     $test->suite('Limitation des tentatives');
 
     $cacheThrottle = new ArrayCache();
-    $throttle = new LoginThrottle(new RateLimiter($cacheThrottle), $config, $cacheThrottle);
+    $throttle = new LoginThrottle(new RateLimiter($cacheThrottle), $config, $cacheThrottle, $users);
     $request = Request::create('POST', '/connexion', [], [], ['REMOTE_ADDR' => '203.0.113.10']);
     $other = Request::create('POST', '/connexion', [], [], ['REMOTE_ADDR' => '203.0.113.99']);
 

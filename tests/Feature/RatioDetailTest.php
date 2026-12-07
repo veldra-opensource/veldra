@@ -247,7 +247,13 @@ return static function (TestRunner $test): void {
             $settings = new SettingRepository($connection);
             $settings->set('user.min_ratio_download', '1');
             $achievements = new AchievementRepository($connection);
-            $guard = new DownloadGuard($settings, $achievements);
+            $permissions = new \AtlasTorrent\Services\PermissionService(
+                new \AtlasTorrent\Repositories\PermissionRepository($connection),
+                new \AtlasTorrent\Repositories\RoleRepository($connection),
+                new \AtlasTorrent\Core\Cache\ArrayCache(),
+                $config,
+            );
+            $guard = new DownloadGuard($settings, $achievements, $permissions);
             $users->update($userId, ['credited_upload' => 0, 'downloaded' => 10 * $gib]);
             $account = $users->findById($userId);
             $publish = static function (string $status) use ($connection, $categorieId, $userId): int {
