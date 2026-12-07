@@ -41,5 +41,14 @@ return static function (TestRunner $test): void {
     $uri = TotpService::uri('alice', $secret);
     $test->assert('URI otpauth', str_starts_with($uri, 'otpauth://totp/Veldra:alice?'));
     $test->assert('URI : secret et paramètres', str_contains($uri, 'secret=' . $secret)
-        && str_contains($uri, 'issuer=Veldra') && str_contains($uri, 'digits=6') && str_contains($uri, 'period=30'));
+        && str_contains($uri, 'issuer=Veldra'));
+
+    foreach (['alice', str_repeat('a', 32), str_repeat('é', 32)] as $username) {
+        $uri = TotpService::uri($username, $secret);
+        $test->assert('URI TOTP tient dans un QR local', strlen($uri) <= 106);
+        parse_str((string) parse_url($uri, PHP_URL_QUERY), $parameters);
+        $test->same('secret TOTP conservé', $secret, $parameters['secret']);
+        $test->same('émetteur TOTP conservé', 'Veldra', $parameters['issuer']);
+        $test->assert('QR TOTP généré sans erreur', str_starts_with(AtlasTorrent\Support\QrCode::svg($uri), '<svg'));
+    }
 };
