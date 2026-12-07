@@ -173,7 +173,7 @@ entièrement sur le serveur. Chaque route ci-dessous vérifie, à chaque appel :
 2. la **permission exacte** que le site exige pour la même action
    (`MobileGuard::requireAdmin`), relue en base à chaque requête : un retrait
    de droit prend effet immédiatement ;
-3. une **ressaisie du mot de passe** (champ `password`, ou `code` pour les anciennes applications) de moins de 15 minutes, propre à cette
+3. une **ressaisie du code de double authentification** (TOTP à six chiffres, champ `code`) de moins de 15 minutes, propre à cette
    session (`mobile_sessions.elevated_until`). Sans elle : `428`. C'est plus
    strict que le site (12 h, et seulement pour les permissions sensibles).
 
@@ -187,7 +187,7 @@ MySQL), maintenance, déploiement, suppression définitive de compte.
 | Méthode | Route | Permission |
 |---|---|---|
 | GET | `/admin` | un droit d'équipe ; modules accessibles et compteurs |
-| POST | `/admin/verifier` | `code` ; ouvre l'administration 15 minutes |
+| POST | `/admin/verifier` | `code` (TOTP) ; ouvre l'administration 15 minutes. `403 totp_requis` si le compte n'a pas activé la double authentification sur le site |
 | POST | `/admin/verrouiller` | referme l'administration |
 | GET / POST | `/admin/torrents`, `/admin/torrents/{id}/valider`, `/refuser` (`reason`) | `torrent.validate` |
 | GET | `/admin/torrents/{id}` : fiche d’un torrent **en attente** (description, NFO, attributs, étiquettes, captures, TMDB/IMDb/TVDB, fichiers, chemin de catégorie, auteur toujours nommé) | `torrent.validate` |

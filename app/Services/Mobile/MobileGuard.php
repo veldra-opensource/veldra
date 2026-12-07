@@ -89,7 +89,7 @@ final class MobileGuard
         $userId = $this->require($permission);
 
         if (!$this->context->mobileElevated()) {
-            throw new HttpException(self::ELEVATION_REQUIRED, 'Confirmez votre mot de passe pour continuer.');
+            throw new HttpException(self::ELEVATION_REQUIRED, 'Confirmez votre code de double authentification pour continuer.');
         }
 
         return $userId;

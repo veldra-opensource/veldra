@@ -95,8 +95,7 @@ ob_start();
 
     <p class="settings__note">
         Sans adresse email, ces codes sont le <strong>seul</strong> moyen de
-        récupérer votre compte si vous perdez votre mot de passe ou votre code
-        secret. Il vous en reste <strong><?= e($remainingCodes) ?></strong>.
+        récupérer votre compte si vous perdez votre mot de passe. Il vous en reste <strong><?= e($remainingCodes) ?></strong>.
     </p>
 
     <?php if ($remainingCodes <= 2) : ?>
@@ -121,6 +120,17 @@ ob_start();
             <button class="button button--ghost" type="submit">Générer un nouveau lot</button>
         </div>
     </form>
+</section>
+
+<section class="card settings__card">
+    <h3 class="settings__section">Double authentification</h3>
+
+    <p class="settings__note">
+        Un code temporaire généré par une application sur votre téléphone.
+        Obligatoire pour exercer des droits d'administration, de modération ou de staff.
+    </p>
+
+    <p><a class="button button--ghost" href="/parametres/double-authentification">Gérer la double authentification</a></p>
 </section>
 
 <section class="card settings__card">

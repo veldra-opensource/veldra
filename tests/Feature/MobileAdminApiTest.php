@@ -11,13 +11,14 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Security\Hash;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\TotpService;
 
 /**
  * Administration depuis l'application mobile : ce qui doit être impossible.
  *
  * Le code de l'application est public. Ce qui protège l'administration ne
  * peut donc être que le serveur : un membre sans droit est refusé, un membre
- * du staff doit ressaisir son mot de passe, les essais sont comptés, et aucun
+ * du staff doit ressaisir un code TOTP, les essais sont comptés, et aucun
  * secret ne sort dans les réponses.
  */
 return static function (TestRunner $test): void {
@@ -67,24 +68,42 @@ return static function (TestRunner $test): void {
         'username' => $nom, 'password' => 'Phrase de passe 42',
     ]))['token'] ?? '');
 
+    $totp = $container->make(TotpService::class);
+
     [$membre, $membreId] = $creer('member');
     [$admin, $adminId] = $creer('administrator');
+
+    // Code TOTP valide du moment. `last_step` est remis à zéro : le test enchaîne
+    // plusieurs vérifications dans la même fenêtre de 30 s, que la protection
+    // contre le rejeu refuserait sinon (elle est testée à part, dans TotpTest).
+    $secret = '';
+    $code = static function () use (&$secret, $connection, $adminId): string {
+        $connection->execute('UPDATE `user_totp` SET `last_step` = 0 WHERE `user_id` = :u', ['u' => $adminId]);
+
+        return TotpService::codeAt($secret, intdiv(time(), TotpService::PERIOD));
+    };
     $jetonMembre = $connexion($membre);
     $jeton = $connexion($admin);
 
+    // --- Sans double authentification activée, l'administration reste fermée --
+    $test->same('admin sans TOTP : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '123456'], $jeton)->status());
+
+    $secret = $totp->begin($adminId);
+    $totp->confirm($adminId, TotpService::codeAt($secret, intdiv(time(), TotpService::PERIOD)));
+
     // --- Un membre n'a aucun accès, même en connaissant les routes ----------
     $test->same('membre : accueil admin refusé', 403, $appel('GET', '/api/mobile/v1/admin', [], $jetonMembre)->status());
-    $test->same('membre : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jetonMembre)->status());
+    $test->same('membre : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '123456'], $jetonMembre)->status());
     $test->same('membre : liste des membres refusée', 403, $appel('GET', '/api/mobile/v1/admin/membres', [], $jetonMembre)->status());
     $test->same('membre : restriction refusée', 403, $appel('POST', '/api/mobile/v1/admin/membres/' . $adminId . '/restriction', ['level' => 3], $jetonMembre)->status());
     $test->same('sans jeton : 401', 401, $appel('GET', '/api/mobile/v1/admin/membres')->status());
 
-    // --- Le staff doit ressaisir son mot de passe ------------------------------
+    // --- Le staff doit ressaisir un code TOTP ------------------------------
     $accueil = $json($appel('GET', '/api/mobile/v1/admin', [], $jeton));
     $test->same('admin : accueil, non vérifié', false, $accueil['elevated'] ?? null);
     $test->same('admin : action bloquée tant que le code n’est pas ressaisi', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
-    $test->same('admin : mauvais mot de passe refusé', 422, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'mauvais mot de passe'], $jeton)->status());
-    $test->same('admin : bon mot de passe accepté', 200, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jeton)->status());
+    $test->same('admin : mauvais code refusé', 422, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '000000'], $jeton)->status());
+    $test->same('admin : bon code accepté', 200, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => $code()], $jeton)->status());
 
     $membres = $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton, ['q' => $membre]);
     $test->same('admin : liste des membres', 200, $membres->status());
@@ -161,18 +180,19 @@ return static function (TestRunner $test): void {
     $test->same('après verrouillage : code redemandé', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
 
     // Une vérification expirée ne vaut plus rien.
-    $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jeton);
+    $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => $code()], $jeton);
     $connection->execute('UPDATE `mobile_sessions` SET `elevated_until` = NOW() - INTERVAL 1 SECOND WHERE `user_id` = :u', ['u' => $adminId]);
     $test->same('vérification expirée : code redemandé', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
 
     // Trop d'essais ferment la session mobile.
     $statut = 0;
     for ($i = 0; $i < 5; $i++) {
-        $statut = $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'mauvais mot de passe'], $autre)->status();
+        $statut = $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '000000'], $autre)->status();
     }
     $test->same('5 mauvais codes : session fermée', 401, $statut);
     $test->same('session fermée : plus aucun accès', 401, $appel('GET', '/api/mobile/v1/moi', [], $autre)->status());
 
+    $connection->execute('DELETE FROM `user_totp` WHERE `user_id` = :u', ['u' => $adminId]);
     $connection->execute('DELETE FROM `staff_messages` WHERE `author_id` = :u', ['u' => $adminId]);
     $connection->execute('DELETE FROM `users` WHERE `id` IN (:a, :b)', ['a' => $adminId, 'b' => $membreId]);
 };

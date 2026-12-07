@@ -9,23 +9,30 @@ use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
+use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\TotpService;
 use AtlasTorrent\Middleware\RequirePermission;
 
 /**
- * Re-vérification du mot de passe pour les routes sensibles.
+ * Re-vérification en deux étapes (code TOTP) pour les routes sensibles.
  *
  * Saisie d'un facteur supplémentaire quand une session à privilèges franchit
  * le seuil de fraîcheur : la vérification n'est pas une seconde connexion,
  * elle refuse simplement de laisser une session vieillir sans repasser par le
- * mot de passe (en attendant la double authentification TOTP du staff).
+ * code de l'application d'authentification.
  */
 final class TwoFactorController extends Controller
 {
+    /** Essais de code avant de fermer la session. */
+    private const MAX_ATTEMPTS = 5;
+
     public function __construct(
         View $view,
         SessionStore $session,
         private readonly AuthService $auth,
+        private readonly TotpService $totp,
+        private readonly RateLimiter $limiter,
     ) {
         parent::__construct($view, $session);
     }
@@ -38,8 +45,15 @@ final class TwoFactorController extends Controller
             return $this->redirect($this->safeReturn($request->string('retour')));
         }
 
+        // La double authentification est obligatoire pour exercer ces droits :
+        // sans elle, on mène d'abord à son activation.
+        if (!$this->totp->isEnrolled((int) $this->auth->id())) {
+            return $this->redirect('/parametres/double-authentification?retour='
+                . rawurlencode($this->safeReturn($request->string('retour'))));
+        }
+
         return $this->render('admin.verify', [
-            'title' => 'Vérification du mot de passe',
+            'title' => 'Vérification en deux étapes',
             'retour' => $this->safeReturn($request->string('retour')),
         ]);
     }
@@ -47,23 +61,40 @@ final class TwoFactorController extends Controller
     public function verify(Request $request): Response
     {
         $data = $this->validate($request, [
-            'password' => 'required|string|max:255',
+            'code' => 'required|string|max:20',
             'retour' => 'nullable|string|max:255',
         ]);
 
         $userId = (int) $this->auth->id();
+        $retour = $this->safeReturn($request->string('retour'));
+        $cle = 'totp:verify:' . $userId;
 
-        if ($userId === 0 || !$this->auth->verifyPassword($userId, (string) $data['password'])) {
-            $this->flash('error', 'Mot de passe incorrect.');
+        // Un code à six chiffres se devine : les essais sont comptés, et la
+        // session se ferme au-delà.
+        if ($this->limiter->tooManyAttempts($cle, self::MAX_ATTEMPTS)) {
+            $this->auth->logout();
 
-            return $this->redirect(
-                '/administration/verifier?retour=' . rawurlencode($this->safeReturn($request->string('retour')))
-            );
+            return $this->redirect('/connexion');
         }
 
+        if ($userId === 0 || !$this->totp->verify($userId, (string) $data['code'])) {
+            $essais = $this->limiter->hit($cle, 900);
+
+            if ($essais >= self::MAX_ATTEMPTS) {
+                $this->auth->logout();
+
+                return $this->redirect('/connexion');
+            }
+
+            $this->flash('error', 'Code incorrect ou déjà utilisé.');
+
+            return $this->redirect('/administration/verifier?retour=' . rawurlencode($retour));
+        }
+
+        $this->limiter->clear($cle);
         $this->session->put('2fa_verified_at', time());
 
-        return $this->redirect($this->safeReturn($request->string('retour')));
+        return $this->redirect($retour);
     }
 
     /**
