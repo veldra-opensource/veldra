@@ -85,36 +85,25 @@ trait SocialGames
      */
     private function jackpot(int $userId, string $game, int $cost): array
     {
-        // Récupérer le pot actuel
-        $pot = $this->games->jackpotPot();
+        return $this->connection->transaction(function () use ($userId, $game, $cost): array {
+            $potBefore = $this->games->lockJackpotPot();
+            $contribution = $cost * 0.8;
+            $pot = $potBefore + $contribution;
+            $gagne = mt_rand(1, 100) <= 2;
+            $reward = $gagne ? (int) round($pot) : 0;
+            $potAfter = $gagne ? 0.0 : $pot;
+            $result = $this->settle(
+                $userId, $game, $cost, $reward, $gagne,
+                $gagne ? "JACKPOT ! Vous remportez le pot de {$reward} points !" : "Jackpot : pas de chance. Pot actuel : " . round($potAfter) . ' pts.',
+                ['pot_before' => $potBefore, 'pot_after' => $potAfter, 'contribution' => $contribution, 'won' => $gagne],
+            );
 
-        if ($pot === false) {
-            $pot = 0.0;
-        }
+            if ($result['ok']) {
+                $this->games->saveJackpotPot($potAfter);
+            }
 
-        // 80% de la mise va au pot
-        $contribution = $cost * 0.8;
-        $pot += $contribution;
-
-        // 2% de chance de gagner le pot
-        $gagne = mt_rand(1, 100) <= 2;
-        $reward = 0;
-
-        if ($gagne) {
-            $reward = (int) round($pot);
-            $pot = 0.0; // Reset
-        }
-
-        // Mettre à jour le pot
-        $this->games->saveJackpotPot($pot);
-
-        $result = $this->settle(
-            $userId, $game, $cost, $reward, $gagne,
-            $gagne ? "JACKPOT ! Vous remportez le pot de {$reward} points !" : "Jackpot : pas de chance. Pot actuel : " . round($pot) . ' pts.',
-            ['pot_before' => $pot + ($gagne ? $reward : 0), 'pot_after' => $pot, 'contribution' => $contribution, 'won' => $gagne],
-        );
-
-        return $result;
+            return $result;
+        });
     }
     /**
      * Battle 1v1 : affronte l'ordinateur. Le gagnant prend la mise des deux côtés.

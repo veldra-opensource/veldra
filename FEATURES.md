@@ -314,6 +314,10 @@ Utilisable pour :
 
 ### Mini-jeux
 
+L’encaissement clôture la partie de Mines ou de Tower dans la même transaction
+que le crédit des points. Le Jackpot met à jour son pot avec le règlement de
+la mise et du gain.
+
 Treize jeux d'argent, joués avec les points bonus. Chaque partie coûte des
 points (tarif configurable en administration) et peut en rapporter. Le RTP
 (retour théorique) est volontairement inférieur à 100 % : sur la durée, les

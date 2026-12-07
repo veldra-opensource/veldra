@@ -51,10 +51,12 @@ final class GameRepository extends Repository
     /**
      * @return array<string, mixed>|null
      */
-    public function findMinesGame(int $gameId): ?array
+    public function findMinesGame(int $gameId, bool $lock = false): ?array
     {
         return $this->connection->selectOne(
-            'SELECT * FROM `mines_games` WHERE `id` = :id LIMIT 1',
+            $lock
+                ? 'SELECT * FROM `mines_games` WHERE `id` = :id FOR UPDATE'
+                : 'SELECT * FROM `mines_games` WHERE `id` = :id LIMIT 1',
             ['id' => $gameId],
         );
     }
@@ -131,10 +133,12 @@ final class GameRepository extends Repository
     /**
      * @return array<string, mixed>|null
      */
-    public function findTowerGame(int $gameId): ?array
+    public function findTowerGame(int $gameId, bool $lock = false): ?array
     {
         return $this->connection->selectOne(
-            'SELECT * FROM `tower_games` WHERE `id` = :id LIMIT 1',
+            $lock
+                ? 'SELECT * FROM `tower_games` WHERE `id` = :id FOR UPDATE'
+                : 'SELECT * FROM `tower_games` WHERE `id` = :id LIMIT 1',
             ['id' => $gameId],
         );
     }
@@ -166,20 +170,24 @@ final class GameRepository extends Repository
     /**
      * Pot progressif actuel du Jackpot (0 s'il n'existe pas encore).
      */
-    public function jackpotPot(): float
+    public function lockJackpotPot(): float
     {
+        $this->connection->execute(
+            'INSERT INTO `settings` (`key`, `value`, `type`, `group`, `is_public`, `description`)
+             VALUES (\'games.jackpot_pot\', \'0\', \'string\', \'games\', 1, \'Pot progressif du Jackpot\')
+             ON DUPLICATE KEY UPDATE `key` = `key`',
+        );
+
         return (float) $this->connection->scalar(
-            'SELECT `value` FROM `settings` WHERE `key` = \'games.jackpot_pot\'',
+            'SELECT `value` FROM `settings` WHERE `key` = \'games.jackpot_pot\' FOR UPDATE',
         );
     }
 
     public function saveJackpotPot(float $pot): void
     {
         $this->connection->execute(
-            'INSERT INTO `settings` (`key`, `value`, `type`, `group`, `is_public`, `description`)
-             VALUES (\'games.jackpot_pot\', :pot, \'string\', \'games\', 1, \'Pot progressif du Jackpot\')
-             ON DUPLICATE KEY UPDATE `value` = :pot2',
-            ['pot' => (string) $pot, 'pot2' => (string) $pot],
+            'UPDATE `settings` SET `value` = :pot WHERE `key` = \'games.jackpot_pot\'',
+            ['pot' => (string) $pot],
         );
     }
 }

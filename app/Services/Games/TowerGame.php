@@ -82,36 +82,70 @@ trait TowerGame
             return $this->refus($blocked, GameCatalog::TOWER);
         }
 
-        $game = $this->games->findTowerGame($gameId);
+        return $this->connection->transaction(function () use ($userId, $gameId, $tile): array {
+            $game = $this->games->findTowerGame($gameId, lock: true);
 
-        if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
-            return $this->refus('Partie introuvable ou terminée.', GameCatalog::TOWER);
-        }
+            if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
+                return $this->refus('Partie introuvable ou terminée.', GameCatalog::TOWER);
+            }
 
-        $tiles = (int) $game['tiles'];
-        $traps = (int) $game['traps'];
-        $level = (int) $game['level'];
-        $currentFloor = (int) $game['current_floor'];
-        $floorTraps = json_decode((string) $game['floor_traps'], true, 512, JSON_THROW_ON_ERROR);
-        $multPerFloor = self::TOWER_LEVELS[$level]['mult_per_floor'];
-        $floors = 8;
+            $tiles = (int) $game['tiles'];
+            $traps = (int) $game['traps'];
+            $level = (int) $game['level'];
+            $currentFloor = (int) $game['current_floor'];
+            $floorTraps = json_decode((string) $game['floor_traps'], true, 512, JSON_THROW_ON_ERROR);
+            $multPerFloor = self::TOWER_LEVELS[$level]['mult_per_floor'];
+            $floors = 8;
 
-        if ($tile < 0 || $tile >= $tiles) {
-            return $this->refus('Tuile invalide.', GameCatalog::TOWER);
-        }
+            if ($tile < 0 || $tile >= $tiles) {
+                return $this->refus('Tuile invalide.', GameCatalog::TOWER);
+            }
 
-        $currentTraps = $floorTraps[$currentFloor] ?? [];
-        $isTrap = in_array($tile, $currentTraps, true);
+            $currentTraps = $floorTraps[$currentFloor] ?? [];
+            $isTrap = in_array($tile, $currentTraps, true);
 
-        if ($isTrap) {
-            // Game over
-            $this->games->explodeTowerGame($gameId);
+            if ($isTrap) {
+                // Game over
+                $this->games->explodeTowerGame($gameId);
+
+                return [
+                    'ok' => true,
+                    'message' => "Tower : piège à l'étage " . ($currentFloor + 1) . " — perdu !",
+                    'game' => GameCatalog::TOWER,
+                    'result' => 'lose',
+                    'reward' => 0,
+                    'cost' => (int) $game['cost'],
+                    'data' => [
+                        'game_id' => $gameId,
+                        'level' => $level,
+                        'tiles' => $tiles,
+                        'traps' => $traps,
+                        'current_floor' => $currentFloor,
+                        'tile' => $tile,
+                        'is_trap' => true,
+                        'floor_traps' => $currentTraps,
+                        'multiplier' => (float) $game['multiplier'],
+                        'status' => 'exploded',
+                    ],
+                ];
+            }
+
+            // Tuile sûre : monter d'un étage
+            $newFloor = $currentFloor + 1;
+            $multiplier = round($multPerFloor ** $newFloor, 2);
+
+            $this->games->advanceTowerGame($gameId, $newFloor, $multiplier);
+
+            // Si tous les étages sont franchis
+            if ($newFloor >= $floors) {
+                return $this->cashoutTower($userId, $gameId);
+            }
 
             return [
                 'ok' => true,
-                'message' => "Tower : piège à l'étage " . ($currentFloor + 1) . " — perdu !",
+                'message' => "Tower : étage " . ($newFloor) . " atteint — ×{$multiplier} !",
                 'game' => GameCatalog::TOWER,
-                'result' => 'lose',
+                'result' => 'win',
                 'reward' => 0,
                 'cost' => (int) $game['cost'],
                 'data' => [
@@ -119,46 +153,14 @@ trait TowerGame
                     'level' => $level,
                     'tiles' => $tiles,
                     'traps' => $traps,
-                    'current_floor' => $currentFloor,
+                    'current_floor' => $newFloor,
                     'tile' => $tile,
-                    'is_trap' => true,
-                    'floor_traps' => $currentTraps,
-                    'multiplier' => (float) $game['multiplier'],
-                    'status' => 'exploded',
+                    'is_trap' => false,
+                    'multiplier' => $multiplier,
+                    'status' => 'active',
                 ],
             ];
-        }
-
-        // Tuile sûre : monter d'un étage
-        $newFloor = $currentFloor + 1;
-        $multiplier = round($multPerFloor ** $newFloor, 2);
-
-        $this->games->advanceTowerGame($gameId, $newFloor, $multiplier);
-
-        // Si tous les étages sont franchis
-        if ($newFloor >= $floors) {
-            return $this->cashoutTower($userId, $gameId);
-        }
-
-        return [
-            'ok' => true,
-            'message' => "Tower : étage " . ($newFloor) . " atteint — ×{$multiplier} !",
-            'game' => GameCatalog::TOWER,
-            'result' => 'win',
-            'reward' => 0,
-            'cost' => (int) $game['cost'],
-            'data' => [
-                'game_id' => $gameId,
-                'level' => $level,
-                'tiles' => $tiles,
-                'traps' => $traps,
-                'current_floor' => $newFloor,
-                'tile' => $tile,
-                'is_trap' => false,
-                'multiplier' => $multiplier,
-                'status' => 'active',
-            ],
-        ];
+        });
     }
     public function cashoutTower(int $userId, int $gameId): array
     {
@@ -168,43 +170,42 @@ trait TowerGame
             return $this->refus($blocked, GameCatalog::TOWER);
         }
 
-        $game = $this->games->findTowerGame($gameId);
+        return $this->connection->transaction(function () use ($userId, $gameId): array {
+            $game = $this->games->findTowerGame($gameId, lock: true);
 
-        if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
-            return $this->refus('Partie introuvable ou terminée.', GameCatalog::TOWER);
-        }
+            if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
+                return $this->refus('Partie introuvable ou terminée.', GameCatalog::TOWER);
+            }
 
-        $multiplier = (float) $game['multiplier'];
-        $cost = (int) $game['cost'];
-        $reward = (int) round($cost * $multiplier);
-        $floorTraps = json_decode((string) $game['floor_traps'], true, 512, JSON_THROW_ON_ERROR);
+            $multiplier = (float) $game['multiplier'];
+            $cost = (int) $game['cost'];
+            $reward = (int) round($cost * $multiplier);
+            $floorTraps = json_decode((string) $game['floor_traps'], true, 512, JSON_THROW_ON_ERROR);
 
-        $this->connection->transaction(function () use ($userId, $reward): void {
+            $this->games->cashOutTowerGame($gameId);
             if ($reward > 0) {
                 $this->ledger->record($userId, $reward, self::REASON_GAME, GameCatalog::TOWER . '_win', null);
                 $this->bonus->refresh($userId);
             }
+
+            return [
+                'ok' => true,
+                'message' => "Tower : encaissement à ×{$multiplier} — +" . ($reward - $cost) . ' pts !',
+                'game' => GameCatalog::TOWER,
+                'result' => 'win',
+                'reward' => $reward,
+                'cost' => $cost,
+                'data' => [
+                    'game_id' => $gameId,
+                    'level' => (int) $game['level'],
+                    'tiles' => (int) $game['tiles'],
+                    'traps' => (int) $game['traps'],
+                    'current_floor' => (int) $game['current_floor'],
+                    'multiplier' => $multiplier,
+                    'floor_traps' => $floorTraps,
+                    'status' => 'cashed_out',
+                ],
+            ];
         });
-
-        $this->games->cashOutTowerGame($gameId);
-
-        return [
-            'ok' => true,
-            'message' => "Tower : encaissement à ×{$multiplier} — +" . ($reward - $cost) . ' pts !',
-            'game' => GameCatalog::TOWER,
-            'result' => 'win',
-            'reward' => $reward,
-            'cost' => $cost,
-            'data' => [
-                'game_id' => $gameId,
-                'level' => (int) $game['level'],
-                'tiles' => (int) $game['tiles'],
-                'traps' => (int) $game['traps'],
-                'current_floor' => (int) $game['current_floor'],
-                'multiplier' => $multiplier,
-                'floor_traps' => $floorTraps,
-                'status' => 'cashed_out',
-            ],
-        ];
     }
 }

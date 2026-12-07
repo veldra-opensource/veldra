@@ -102,41 +102,82 @@ trait MinesGame
             return $this->refus($blocked, GameCatalog::MINES);
         }
 
-        $game = $this->loadMinesGame($gameId);
+        return $this->connection->transaction(function () use ($userId, $gameId, $position): array {
+            $game = $this->games->findMinesGame($gameId, lock: true);
 
-        if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
-            return $this->refus('Partie introuvable ou terminée.', GameCatalog::MINES);
-        }
+            if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
+                return $this->refus('Partie introuvable ou terminée.', GameCatalog::MINES);
+            }
 
-        $gridSize = (int) $game['grid_size'];
-        $totalCells = $gridSize * $gridSize;
-        $mines = json_decode((string) $game['mines'], true, 512, JSON_THROW_ON_ERROR);
-        $revealed = json_decode((string) $game['revealed'], true, 512, JSON_THROW_ON_ERROR) ?? [];
-        $mineCount = (int) $game['mine_count'];
-        $level = (int) $game['level'];
-        $multPerSafe = self::MINES_LEVELS[$level]['mult_per_safe'];
+            $gridSize = (int) $game['grid_size'];
+            $totalCells = $gridSize * $gridSize;
+            $mines = json_decode((string) $game['mines'], true, 512, JSON_THROW_ON_ERROR);
+            $revealed = json_decode((string) $game['revealed'], true, 512, JSON_THROW_ON_ERROR) ?? [];
+            $mineCount = (int) $game['mine_count'];
+            $level = (int) $game['level'];
+            $multPerSafe = self::MINES_LEVELS[$level]['mult_per_safe'];
 
-        if ($position < 0 || $position >= $totalCells) {
-            return $this->refus('Position invalide.', GameCatalog::MINES);
-        }
+            if ($position < 0 || $position >= $totalCells) {
+                return $this->refus('Position invalide.', GameCatalog::MINES);
+            }
 
-        if (in_array($position, $revealed, true)) {
-            return $this->refus('Case déjà révélée.', GameCatalog::MINES);
-        }
+            if (in_array($position, $revealed, true)) {
+                return $this->refus('Case déjà révélée.', GameCatalog::MINES);
+            }
 
-        $isMine = in_array($position, $mines, true);
+            $isMine = in_array($position, $mines, true);
 
-        if ($isMine) {
-            // Game over : révéler toutes les mines
-            $this->games->explodeMinesGame($gameId, array_merge($revealed, [$position]));
+            if ($isMine) {
+                // Game over : révéler toutes les mines
+                $this->games->explodeMinesGame($gameId, array_merge($revealed, [$position]));
 
+                $safeCount = count($revealed);
+
+                return [
+                    'ok' => true,
+                    'message' => "Mines : BOOM ! Une mine après {$safeCount} case(s) sûre(s) — perdu.",
+                    'game' => GameCatalog::MINES,
+                    'result' => 'lose',
+                    'reward' => 0,
+                    'cost' => (int) $game['cost'],
+                    'data' => [
+                        'game_id' => $gameId,
+                        'level' => $level,
+                        'grid_size' => $gridSize,
+                        'mine_count' => $mineCount,
+                        'position' => $position,
+                        'is_mine' => true,
+                        'mines' => $mines,
+                        'revealed' => array_merge($revealed, [$position]),
+                        'safe_count' => $safeCount,
+                        'multiplier' => (float) $game['multiplier'],
+                        'hit' => true,
+                        'status' => 'exploded',
+                    ],
+                ];
+            }
+
+            // Case sûre : ajouter à revealed, mettre à jour le multiplicateur
+            $revealed[] = $position;
             $safeCount = count($revealed);
+            $multiplier = round($multPerSafe ** $safeCount, 2);
+
+            $this->games->advanceMinesGame($gameId, $revealed, $multiplier);
+
+            // Vérifier si toutes les cases sûres sont révélées (victoire automatique)
+            $safeCells = $totalCells - $mineCount;
+            $allSafeRevealed = $safeCount >= $safeCells;
+
+            if ($allSafeRevealed) {
+                // Encaissement automatique : toutes les cases sûres sont révélées
+                return $this->cashoutMines($userId, $gameId);
+            }
 
             return [
                 'ok' => true,
-                'message' => "Mines : BOOM ! Une mine après {$safeCount} case(s) sûre(s) — perdu.",
+                'message' => "Case sûre ! ×{$multiplier}",
                 'game' => GameCatalog::MINES,
-                'result' => 'lose',
+                'result' => 'win',
                 'reward' => 0,
                 'cost' => (int) $game['cost'],
                 'data' => [
@@ -145,54 +186,15 @@ trait MinesGame
                     'grid_size' => $gridSize,
                     'mine_count' => $mineCount,
                     'position' => $position,
-                    'is_mine' => true,
-                    'mines' => $mines,
-                    'revealed' => array_merge($revealed, [$position]),
+                    'is_mine' => false,
+                    'revealed' => $revealed,
                     'safe_count' => $safeCount,
-                    'multiplier' => (float) $game['multiplier'],
-                    'hit' => true,
-                    'status' => 'exploded',
+                    'multiplier' => $multiplier,
+                    'hit' => false,
+                    'status' => 'active',
                 ],
             ];
-        }
-
-        // Case sûre : ajouter à revealed, mettre à jour le multiplicateur
-        $revealed[] = $position;
-        $safeCount = count($revealed);
-        $multiplier = round($multPerSafe ** $safeCount, 2);
-
-        $this->games->advanceMinesGame($gameId, $revealed, $multiplier);
-
-        // Vérifier si toutes les cases sûres sont révélées (victoire automatique)
-        $safeCells = $totalCells - $mineCount;
-        $allSafeRevealed = $safeCount >= $safeCells;
-
-        if ($allSafeRevealed) {
-            // Encaissement automatique : toutes les cases sûres sont révélées
-            return $this->cashoutMines($userId, $gameId);
-        }
-
-        return [
-            'ok' => true,
-            'message' => "Case sûre ! ×{$multiplier}",
-            'game' => GameCatalog::MINES,
-            'result' => 'win',
-            'reward' => 0,
-            'cost' => (int) $game['cost'],
-            'data' => [
-                'game_id' => $gameId,
-                'level' => $level,
-                'grid_size' => $gridSize,
-                'mine_count' => $mineCount,
-                'position' => $position,
-                'is_mine' => false,
-                'revealed' => $revealed,
-                'safe_count' => $safeCount,
-                'multiplier' => $multiplier,
-                'hit' => false,
-                'status' => 'active',
-            ],
-        ];
+        });
     }
     /**
      * Encaisse les gains d'une partie de Mines en cours.
@@ -207,60 +209,49 @@ trait MinesGame
             return $this->refus($blocked, GameCatalog::MINES);
         }
 
-        $game = $this->loadMinesGame($gameId);
+        return $this->connection->transaction(function () use ($userId, $gameId): array {
+            $game = $this->games->findMinesGame($gameId, lock: true);
 
-        if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
-            return $this->refus('Partie introuvable ou terminée.', GameCatalog::MINES);
-        }
+            if ($game === null || (int) $game['user_id'] !== $userId || $game['status'] !== 'active') {
+                return $this->refus('Partie introuvable ou terminée.', GameCatalog::MINES);
+            }
 
-        $multiplier = (float) $game['multiplier'];
-        $cost = (int) $game['cost'];
-        $reward = (int) round($cost * $multiplier);
-        $level = (int) $game['level'];
-        $gridSize = (int) $game['grid_size'];
-        $mineCount = (int) $game['mine_count'];
-        $mines = json_decode((string) $game['mines'], true, 512, JSON_THROW_ON_ERROR);
-        $revealed = json_decode((string) $game['revealed'], true, 512, JSON_THROW_ON_ERROR) ?? [];
-        $safeCount = count($revealed);
+            $multiplier = (float) $game['multiplier'];
+            $cost = (int) $game['cost'];
+            $reward = (int) round($cost * $multiplier);
+            $level = (int) $game['level'];
+            $gridSize = (int) $game['grid_size'];
+            $mineCount = (int) $game['mine_count'];
+            $mines = json_decode((string) $game['mines'], true, 512, JSON_THROW_ON_ERROR);
+            $revealed = json_decode((string) $game['revealed'], true, 512, JSON_THROW_ON_ERROR) ?? [];
+            $safeCount = count($revealed);
 
-        // Créditer le gain atomiquement
-        $this->connection->transaction(function () use ($userId, $reward): void {
+            $this->games->cashOutMinesGame($gameId);
             if ($reward > 0) {
                 $this->ledger->record($userId, $reward, self::REASON_GAME, GameCatalog::MINES . '_win', null);
                 $this->bonus->refresh($userId);
             }
+
+            return [
+                'ok' => true,
+                'message' => "Mines : encaissement à ×{$multiplier} ({$safeCount} case(s) sûre(s)) — +" . ($reward - $cost) . ' pts !',
+                'game' => GameCatalog::MINES,
+                'result' => 'win',
+                'reward' => $reward,
+                'cost' => $cost,
+                'data' => [
+                    'game_id' => $gameId,
+                    'level' => $level,
+                    'grid_size' => $gridSize,
+                    'mine_count' => $mineCount,
+                    'mines' => $mines,
+                    'revealed' => $revealed,
+                    'safe_count' => $safeCount,
+                    'multiplier' => $multiplier,
+                    'hit' => false,
+                    'status' => 'cashed_out',
+                ],
+            ];
         });
-
-        $this->games->cashOutMinesGame($gameId);
-
-        return [
-            'ok' => true,
-            'message' => "Mines : encaissement à ×{$multiplier} ({$safeCount} case(s) sûre(s)) — +" . ($reward - $cost) . ' pts !',
-            'game' => GameCatalog::MINES,
-            'result' => 'win',
-            'reward' => $reward,
-            'cost' => $cost,
-            'data' => [
-                'game_id' => $gameId,
-                'level' => $level,
-                'grid_size' => $gridSize,
-                'mine_count' => $mineCount,
-                'mines' => $mines,
-                'revealed' => $revealed,
-                'safe_count' => $safeCount,
-                'multiplier' => $multiplier,
-                'hit' => false,
-                'status' => 'cashed_out',
-            ],
-        ];
-    }
-    /**
-     * Charge une partie de Mines depuis la base.
-     *
-     * @return array<string, mixed>|null
-     */
-    private function loadMinesGame(int $gameId): ?array
-    {
-        return $this->games->findMinesGame($gameId);
     }
 }
