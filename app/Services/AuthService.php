@@ -248,9 +248,11 @@ final class AuthService
      * Sert quand la connexion est refusée après coup : le compte est bien
      * authentifié, mais on ne veut pas lui ouvrir le site.
      */
-    public function forget(): void
+    public function forget(bool $clearRemembered = true): void
     {
-        $this->remember?->clear();
+        if ($clearRemembered) {
+            $this->remember?->clear();
+        }
         $this->session->forget(self::SESSION_USER);
         $this->session->forget(self::SESSION_PROOF);
         $this->session->forget('__remember_proof');
@@ -274,7 +276,9 @@ final class AuthService
         $stored = $this->session->get(self::SESSION_PROOF);
         $current = $this->credentialProof($id);
         if (!is_string($stored) || $current === null || !hash_equals($current, $stored)) {
-            $this->forget();
+            // Une session antérieure au correctif peut avoir un jeton persistant
+            // valide ; sa preuve sera vérifiée indépendamment lors de la restauration.
+            $this->forget(clearRemembered: is_string($stored) || $current === null);
 
             return null;
         }

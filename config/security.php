@@ -53,7 +53,7 @@ return [
     // connexions par heure. Le compteur est volatil et haché — jamais
     // persisté, aucune IP (politique Zero Log).
     'success_limit' => [
-        'max_per_window' => (int) Env::get('AUTH_SUCCESS_MAX_PER_WINDOW', 6),
+        'max_per_window' => (int) Env::get('AUTH_SUCCESS_MAX_PER_WINDOW', 24),
         'window_seconds' => (int) Env::get('AUTH_SUCCESS_WINDOW_SECONDS', 3600),
     ],
 

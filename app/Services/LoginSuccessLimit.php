@@ -52,7 +52,7 @@ final class LoginSuccessLimit
 
     public function maxPerWindow(): int
     {
-        return max(1, (int) $this->config->get('security.success_limit.max_per_window', 6));
+        return max(1, (int) $this->config->get('security.success_limit.max_per_window', 24));
     }
 
     public function windowSeconds(): int

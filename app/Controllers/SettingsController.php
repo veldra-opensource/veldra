@@ -98,11 +98,10 @@ final class SettingsController extends Controller
         $userId = $this->userId();
 
         return $this->guarded(
-            fn () => $this->account->changeSecretCode(
-                $userId,
-                (string) $data['current_password'],
-                (string) $data['secret_code'],
-            ),
+            function () use ($userId, $data): void {
+                $this->account->changeSecretCode($userId, (string) $data['current_password'], (string) $data['secret_code']);
+                $this->auth->login($userId);
+            },
             'Code secret modifié.',
         );
     }
