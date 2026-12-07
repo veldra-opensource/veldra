@@ -936,6 +936,16 @@ a.team-tag:hover {
     gap: var(--space-4);
 }
 
+.queue__seed-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.queue__seed-counts .badge {
+    white-space: normal;
+}
+
 .queue__item {
     display: flex;
     flex-direction: column;

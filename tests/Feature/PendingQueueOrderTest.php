@@ -106,7 +106,7 @@ return static function (TestRunner $test): void {
         $expectedIds = array_values($ids);
         sort($expectedIds);
         $test->same('seulement mes envois dans le suivi', $expectedIds, $ownIds);
-        $file = $queue->page(1, PendingQueueService::FILE_MAX);
+        $file = $queue->page(1, 500);
         $ordre = array_values(array_filter(
             array_map(static fn (array $item): int => (int) $item['id'], $file['items']),
             static fn (int $id): bool => in_array($id, $ids, true),
@@ -124,6 +124,19 @@ return static function (TestRunner $test): void {
 
         $petite = $queue->page(1, 1);
         $test->same('page de 1 : la première publication en seed', $ids['seed-ancien'], (int) $petite['items'][0]['id']);
+        // Les 505 anciens envois repoussent les quatre premiers au-delà du lot de 500.
+        for ($i = 0; $i < 505; ++$i) {
+            $connection->execute(
+                "INSERT INTO torrents (category_id,uploader_id,title,info_hash,description,description_rendered,size_bytes,file_count,status,created_at)
+                 VALUES (:cat,:user,:title,:hash,'x','<p>x</p>',1,1,'pending',NOW() - INTERVAL 20 HOUR)",
+                ['cat' => $categorieId, 'user' => $userId, 'title' => $name . ' ancien ' . $i, 'hash' => bin2hex(random_bytes(20))],
+            );
+        }
+        $large = $queue->page(1, 2);
+        $test->same('les torrents en seed après la 500e position arrivent en tête',
+            [$ids['seed-ancien'], $ids['seed-recent']], array_map('intval', array_column($large['items'], 'id')));
+        $test->assert('compteurs sur la totalité de la file', $large['total'] >= 509
+            && array_sum($large['seedCounts']) === $large['total'] && $large['seedCounts']['seed'] >= 2);
     } finally {
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` = :u', ['u' => $userId]);
         $connection->execute('DELETE FROM `users` WHERE `id` = :u', ['u' => $userId]);

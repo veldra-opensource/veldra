@@ -62,6 +62,7 @@ final class TorrentQueueController extends Controller
             'page' => $file['page'],
             'pages' => $file['pages'],
             'total' => $file['total'],
+            'seedCounts' => $file['seedCounts'],
             // Les décisions récentes accompagnent la file plutôt que l'accueil
             // de la modération : c'est ici qu'on tranche, c'est donc ici que
             // savoir ce qui vient d'être tranché sert à quelque chose.

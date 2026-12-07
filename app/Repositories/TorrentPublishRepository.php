@@ -249,13 +249,12 @@ final class TorrentPublishRepository extends Repository
      *
      * @return list<array{id: int, uploader_id: int}>
      */
-    public function pendingRefs(int $limit): array
+    public function pendingRefs(): array
     {
         $rows = $this->connection->select(
             'SELECT `id`, `uploader_id` FROM `torrents`
              WHERE `status` = \'pending\'
-             ORDER BY `created_at` ASC, `id` ASC
-             LIMIT ' . max(1, $limit)
+             ORDER BY `created_at` ASC, `id` ASC'
         );
 
         return array_map(

@@ -39,6 +39,16 @@ $SEED_LABELS = [
     </div>
 </header>
 
+<?php if ($total > 0 && isset($seedCounts)) : ?>
+    <section class="card">
+        <div class="queue__seed-counts" aria-label="État de toute la file">
+            <?= $view->include('components.badge', ['label' => $seedCounts['seed'] . ' — Seed confirmé, prêts à examiner', 'tone' => 'success']) ?>
+            <?= $view->include('components.badge', ['label' => $seedCounts['no_seed'] . ' — Sans seed, validation bloquée', 'tone' => 'warning']) ?>
+            <?= $view->include('components.badge', ['label' => $seedCounts['unknown'] . ' — Seed non vérifiable', 'tone' => 'neutral']) ?>
+        </div>
+    </section>
+<?php endif; ?>
+
 <?php if ($items === []) : ?>
     <?= $view->include('components.empty', [
         'icon' => 'inbox',

@@ -13,14 +13,14 @@ use AtlasTorrent\Repositories\TorrentSeedReminderRepository;
  * Seule une publication dont l'auteur seede peut être mise en ligne : le staff
  * voit donc d'abord celles-là, puis celles dont l'état est inconnu (tracker
  * muet), puis celles sans seed. Dans chaque groupe, la plus ancienne passe en
- * premier. Le tri porte sur toute la file (bornée à FILE_MAX), pas seulement
+ * premier. Le tri porte sur toute la file, pas seulement
  * sur la page affichée : sinon une publication prête resterait cachée en
  * page 3 derrière des pages d'attente.
  */
 final class PendingQueueService
 {
-    /** Au-delà, les publications les plus récentes ne sont pas triées. */
-    public const FILE_MAX = 500;
+    /** Taille d'un lot de vérification, jamais une limite du catalogue. */
+    private const BATCH_SIZE = 500;
 
     private const RANG = [
         SeedVerificationService::SEEDE => 0,
@@ -39,16 +39,25 @@ final class PendingQueueService
      * `reminders` donne, par publication, la date de la dernière relance
      * automatique envoyée à son auteur (voir SeedReminderService).
      *
-     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int}
+     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int, seedCounts: array<string, int>}
      */
     public function page(int $page, int $perPage): array
     {
-        $refs = $this->publications->pendingRefs(self::FILE_MAX);
-        $total = max(count($refs), $this->publications->countPending());
+        $refs = $this->publications->pendingRefs();
+        $total = count($refs);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $pages));
 
-        $seeds = $this->seedCheck->statuses(array_column($refs, 'uploader_id', 'id'));
+        $seeds = [];
+        foreach (array_chunk($refs, self::BATCH_SIZE) as $batch) {
+            $seeds += $this->seedCheck->statuses(array_column($batch, 'uploader_id', 'id'));
+        }
+
+        $counts = ['seed' => 0, 'no_seed' => 0, 'unknown' => 0];
+        foreach ($refs as $ref) {
+            $status = $seeds[$ref['id']] ?? SeedVerificationService::INCONNU;
+            ++$counts[isset($counts[$status]) ? $status : 'unknown'];
+        }
 
         // usort est stable : l'ancienneté reste l'ordre dans chaque groupe.
         usort($refs, fn (array $a, array $b): int => $this->rang($seeds, $a['id']) <=> $this->rang($seeds, $b['id']));
@@ -56,11 +65,7 @@ final class PendingQueueService
         $offset = ($page - 1) * $perPage;
         $ids = array_column(array_slice($refs, $offset, $perPage), 'id');
 
-        // File plus longue que FILE_MAX : les pages suivantes restent dans
-        // l'ordre d'ancienneté.
-        $items = $ids === [] && $offset >= count($refs)
-            ? $this->publications->pending($perPage, $offset)
-            : $this->publications->pendingByIds($ids);
+        $items = $this->publications->pendingByIds($ids);
 
         foreach ($items as $item) {
             $seeds[(int) $item['id']] ??= $this->seedCheck->status((int) $item['id'], (int) $item['uploader_id']);
@@ -73,6 +78,7 @@ final class PendingQueueService
             'seeds' => array_intersect_key($seeds, array_flip($itemIds)),
             'reminders' => $this->reminders->lastSent($itemIds),
             'total' => $total,
+            'seedCounts' => $counts,
             'pages' => $pages,
             'page' => $page,
         ];
