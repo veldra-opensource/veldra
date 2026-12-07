@@ -136,7 +136,7 @@ final class InvitationService
         $user = $this->users->findById($userId);
         $role = $user === null ? null : $this->roles->find($user->primaryRoleId);
 
-        return ($role['name'] ?? null) === 'head_administrator';
+        return in_array($role['name'] ?? null, ['head_administrator', 'owner'], true);
     }
 
     /**
