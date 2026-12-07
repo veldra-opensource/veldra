@@ -103,10 +103,9 @@ return static function (TestRunner $test): void {
     $staffName = 'modstaff_' . bin2hex(random_bytes(3));
     $cibleName = 'cible_' . bin2hex(random_bytes(3));
     $password = 'une-phrase-de-passe-solide';
-    $secretCode = '42424242';
 
-    $auth->register($staffName, $password, $secretCode);
-    $auth->register($cibleName, $password, $secretCode);
+    $auth->register($staffName, $password);
+    $auth->register($cibleName, $password);
 
     $staff = $users->findByUsername($staffName);
     $cible = $users->findByUsername($cibleName);

@@ -126,7 +126,15 @@ Système :
 
 - Pseudo
 - Mot de passe
-- Code secret numérique (0 à 100000000)
+
+Le code secret numérique a été retiré : il bloquait des membres légitimes (oubli,
+blocage après trois essais) sans protéger davantage qu'un mot de passe solide.
+La colonne `secret_code_hash` subsiste, inutilisée, et ne reçoit plus pour les
+nouveaux comptes qu'un haché aléatoire : la supprimer invaliderait les sessions
+ouvertes et les jetons « rester connecté », qui en portent l'empreinte.
+Le mot de passe est redemandé avant les opérations sensibles (suppression de
+compte, QR code mobile, administration) ; la double authentification TOTP
+obligatoire pour le staff est prévue séparément.
 
 ### Mot de passe
 
@@ -136,19 +144,13 @@ Obligatoire :
 - sel unique
 - jamais en clair
 
-### Code secret
-
-Stockage : `secret_code_hash`
-
-Jamais : `secret_code`
-
 ---
 
 ## Protection brute force
 
 Mettre en place :
 
-- limitation des tentatives
+- limitation des tentatives (8 par pseudo et par fenêtre de 15 minutes par défaut, `AUTH_MAX_ATTEMPTS`)
 - délai progressif
 - blocage temporaire
 - protection par IP uniquement technique et temporaire si nécessaire
@@ -208,10 +210,10 @@ Utiliser :
 
 Changement de compte (bouton « Switch », `AccountSwitchService`) :
 
-- ajouter un compte exige les trois facteurs et passe par les mêmes contrôles que la connexion (`LoginGate` : blocage, plafond anti-scraper, maintenance)
+- ajouter un compte exige le pseudo et le mot de passe et passe par les mêmes contrôles que la connexion (`LoginGate` : blocage, plafond anti-scraper, maintenance)
 - 5 comptes au plus par navigateur, un seul actif à la fois
-- chaque bascule vide la session (re-vérification du code secret, console du propriétaire…), régénère l'identifiant et le jeton CSRF
-- un compte en attente garde une empreinte HMAC de ses secrets hachés : si le mot de passe ou le code secret change, il faut le reconnecter
+- chaque bascule vide la session (re-vérification du mot de passe, console du propriétaire…), régénère l'identifiant et le jeton CSRF
+- un compte en attente garde une empreinte HMAC de ses secrets hachés : si le mot de passe change, il faut le reconnecter
 
 Cookies :
 

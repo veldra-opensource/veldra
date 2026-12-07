@@ -11,22 +11,22 @@ use AtlasTorrent\Middleware\RequirePermission;
  * Le lien de secours pointait vers `/administration`, qui est justement la
  * route protégée par cette vérification : cliquer dessus y ramenait aussitôt.
  * De l'extérieur, le bouton semblait mort — et un membre qui avait oublié son
- * code secret restait enfermé sur cet écran, sans rien pour l'en sortir.
+ * mot de passe restait enfermé sur cet écran, sans rien pour l'en sortir.
  *
  * Le test garde les deux moitiés du correctif : aucune sortie ne mène derrière
- * la barrière, et le chemin de récupération du code est proposé.
+ * la barrière, et le chemin de récupération du mot de passe est proposé.
  */
 return static function (TestRunner $test): void {
     $basePath = dirname(__DIR__, 2);
 
-    $test->suite('Sortie de la vérification du code secret');
+    $test->suite('Sortie de la vérification du mot de passe');
 
     $view = new View($basePath . '/views');
     // Partagé par le layout : la mise en page l'attend sur chaque rendu.
     $view->share('csrfToken', 'jeton-de-test');
 
     $html = $view->render('admin.verify', [
-        'title' => 'Vérification du code secret',
+        'title' => 'Vérification du mot de passe',
         'retour' => '/administration',
         'csrfToken' => 'jeton-de-test',
     ]);
@@ -47,8 +47,8 @@ return static function (TestRunner $test): void {
     $test->same('aucune sortie ne renvoie derrière la barrière', [], $piegees);
 
     $test->assert(
-        'la récupération du code secret est proposée',
-        in_array('/code-secret-oublie', $liens, true),
+        'la récupération du mot de passe est proposée',
+        in_array('/compte-inaccessible', $liens, true),
     );
 
     $test->assert(
@@ -56,7 +56,7 @@ return static function (TestRunner $test): void {
         $liens !== [] && array_filter(
             $liens,
             static fn (string $href): bool => !str_starts_with($href, '/administration')
-                && $href !== '/code-secret-oublie',
+                && $href !== '/compte-inaccessible',
         ) !== [],
     );
 

@@ -14,13 +14,12 @@ Corps (JSON ou formulaire) :
 |---|---|---|
 | `username` | oui | Pseudo |
 | `password` | oui | Mot de passe |
-| `secret_code` | oui | Code secret (chiffres, zéros initiaux compris) |
 | `device` | non | Nom affiché de l'appareil (60 caractères au plus) |
 
 Réponses :
 
 - `200` : `{"token": "veldra_m_…", "expires_at": "AAAA-MM-JJ HH:MM:SS", "user": {…}}`
-- `401 identifiants_incorrects` : un seul message, quel que soit le facteur faux
+- `401 identifiants_incorrects` : un seul message, que le pseudo ou le mot de passe soit faux
 - `422` : champ manquant ou mal formé (`errors` détaille)
 - `429 trop_de_tentatives` (avec `retry_after` en secondes) ou `429 trop_de_connexions`
 - `503 maintenance` ou `503 mobile_desactive`
@@ -174,7 +173,7 @@ entièrement sur le serveur. Chaque route ci-dessous vérifie, à chaque appel :
 2. la **permission exacte** que le site exige pour la même action
    (`MobileGuard::requireAdmin`), relue en base à chaque requête : un retrait
    de droit prend effet immédiatement ;
-3. une **ressaisie du code secret** de moins de 15 minutes, propre à cette
+3. une **ressaisie du mot de passe** (champ `password`, ou `code` pour les anciennes applications) de moins de 15 minutes, propre à cette
    session (`mobile_sessions.elevated_until`). Sans elle : `428`. C'est plus
    strict que le site (12 h, et seulement pour les permissions sensibles).
 
@@ -228,7 +227,7 @@ lues, pour le staff les compteurs `pending_torrents` / `open_reports`, et avec
 ## Connexion par QR code
 
 Sur le site, **Paramètres → Accès**, section « Se connecter avec mon QR code » :
-le membre confirme son code secret et obtient un QR code (contenu
+le membre confirme son mot de passe et obtient un QR code (contenu
 `veldra-qr:` suivi de 256 bits aléatoires), généré sans service tiers
 (`Support\QrCode`). Il ne sert qu'une fois, expire en 2 minutes, et un nouveau
 code annule le précédent. Seule son empreinte est stockée (`mobile_qr_logins`).

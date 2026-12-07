@@ -13,12 +13,12 @@ use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Middleware\RequirePermission;
 
 /**
- * Re-vérification du code secret pour les routes sensibles.
+ * Re-vérification du mot de passe pour les routes sensibles.
  *
  * Saisie d'un facteur supplémentaire quand une session à privilèges franchit
  * le seuil de fraîcheur : la vérification n'est pas une seconde connexion,
  * elle refuse simplement de laisser une session vieillir sans repasser par le
- * code secret.
+ * mot de passe (en attendant la double authentification TOTP du staff).
  */
 final class TwoFactorController extends Controller
 {
@@ -39,7 +39,7 @@ final class TwoFactorController extends Controller
         }
 
         return $this->render('admin.verify', [
-            'title' => 'Vérification du code secret',
+            'title' => 'Vérification du mot de passe',
             'retour' => $this->safeReturn($request->string('retour')),
         ]);
     }
@@ -47,14 +47,14 @@ final class TwoFactorController extends Controller
     public function verify(Request $request): Response
     {
         $data = $this->validate($request, [
-            'code' => 'required|string|max:20',
+            'password' => 'required|string|max:255',
             'retour' => 'nullable|string|max:255',
         ]);
 
         $userId = (int) $this->auth->id();
 
-        if ($userId === 0 || !$this->auth->verifySecretCode($userId, (string) $data['code'])) {
-            $this->flash('error', 'Code secret incorrect.');
+        if ($userId === 0 || !$this->auth->verifyPassword($userId, (string) $data['password'])) {
+            $this->flash('error', 'Mot de passe incorrect.');
 
             return $this->redirect(
                 '/administration/verifier?retour=' . rawurlencode($this->safeReturn($request->string('retour')))

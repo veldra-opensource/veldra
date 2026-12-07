@@ -149,6 +149,7 @@ $router->group(
         $router->get('/inscription', [RegisterController::class, 'show'])->setName('register');
         $router->post('/inscription', [RegisterController::class, 'store'])->setName('register.store');
         $router->get('/inscription/codes-de-recuperation', [RegisterController::class, 'recoveryCodes'])->setName('register.recovery-codes');
+        $router->post('/inscription/codes-de-recuperation', [RegisterController::class, 'confirmRecoveryCodes'])->setName('register.recovery-codes.confirm');
     },
 );
 
@@ -156,8 +157,6 @@ $router->group(
 $router->get('/compte-inaccessible', [RecoveryController::class, 'choose'])->setName('recovery.choose');
 $router->get('/mot-de-passe-oublie', [RecoveryController::class, 'showPasswordReset'])->setName('recovery.password');
 $router->post('/mot-de-passe-oublie', [RecoveryController::class, 'resetPassword'])->setName('recovery.password.store');
-$router->get('/code-secret-oublie', [RecoveryController::class, 'showSecretCodeReset'])->setName('recovery.secret-code');
-$router->post('/code-secret-oublie', [RecoveryController::class, 'resetSecretCode'])->setName('recovery.secret-code.store');
 $router->get('/contacter-le-staff', [RecoveryController::class, 'showSupport'])->setName('recovery.support');
 $router->post('/contacter-le-staff', [RecoveryController::class, 'support'])->setName('recovery.support.store');
 
@@ -190,7 +189,6 @@ $router->get('/parametres', static fn () => new \AtlasTorrent\Core\Http\Redirect
 // Sécurité.
 $router->get('/parametres/securite', [SettingsController::class, 'security'])->setName('settings.security');
 $router->post('/parametres/mot-de-passe', [SettingsController::class, 'changePassword'])->setName('settings.password');
-$router->post('/parametres/code-secret', [SettingsController::class, 'changeSecretCode'])->setName('settings.secret-code');
 $router->post('/parametres/codes-recuperation', [SettingsController::class, 'regenerateRecoveryCodes'])->setName('settings.recovery-codes');
 
 // Préférences.

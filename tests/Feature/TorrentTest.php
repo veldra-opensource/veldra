@@ -163,14 +163,14 @@ return static function (TestRunner $test): void {
 
     $memberRoleId = (int) $roles->idByName('member');
     $name = 'torrent_' . bin2hex(random_bytes(3));
-    $auth->register($name, 'une-phrase-de-passe-solide', '42424242');
+    $auth->register($name, 'une-phrase-de-passe-solide');
     $user = $users->findByUsername($name);
     $userId = (int) $user?->id;
 
     // Un second membre pour voter le commentaire du premier : un auteur ne
     // vote pas sa propre création.
     $voterName = 'torrent_' . bin2hex(random_bytes(3));
-    $auth->register($voterName, 'une-phrase-de-passe-solide', '42424242');
+    $auth->register($voterName, 'une-phrase-de-passe-solide');
     $voter = $users->findByUsername($voterName);
     $voterId = (int) $voter?->id;
 

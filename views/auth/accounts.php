@@ -58,7 +58,7 @@ $view->start('content');
     </ul>
 
     <p class="accounts__note">
-        « Déconnexion » ferme tous les comptes de ce navigateur. Un compte dont le mot de passe ou le code secret change doit être reconnecté.
+        « Déconnexion » ferme tous les comptes de ce navigateur. Un compte dont le mot de passe change doit être reconnecté.
     </p>
 </section>
 
@@ -82,14 +82,6 @@ $view->start('content');
                 'type' => 'password',
                 'required' => true,
                 'attributes' => ['autocomplete' => 'off'],
-            ]) ?>
-
-            <?= $view->include('components.field', [
-                'name' => 'secret_code',
-                'label' => 'Code secret',
-                'type' => 'password',
-                'required' => true,
-                'attributes' => ['inputmode' => 'numeric', 'maxlength' => 9, 'autocomplete' => 'off'],
             ]) ?>
 
             <button class="button button--primary" type="submit">Connecter ce compte</button>

@@ -45,7 +45,6 @@ final class RequireAuthentication implements Middleware
         '/inscription/codes-de-recuperation',
         '/compte-inaccessible',
         '/mot-de-passe-oublie',
-        '/code-secret-oublie',
         '/contacter-le-staff',
 
         // Veldra Upload ouvre ici la session de son navigateur intégré, avec

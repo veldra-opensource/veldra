@@ -17,8 +17,7 @@ $view->start('content');
 
     <div class="alert alert--warning" role="alert">
         Cette page ne sera plus jamais affichée. Sans adresse email, ces codes sont
-        le seul moyen de récupérer votre compte si vous perdez votre mot de passe
-        ou votre code secret.
+        le seul moyen de récupérer votre compte si vous perdez votre mot de passe.
     </div>
 
     <ul class="recovery-codes">
@@ -33,11 +32,18 @@ $view->start('content');
     </p>
 
     <div class="credential-export" data-credential-export-confirmed="<?= e($credentialExportId ?? '') ?>">
-        <p class="credential-export__note">Si le téléchargement des identifiants est indisponible, conservez le pseudo, le mot de passe et le code secret que vous avez saisis.</p>
+        <p class="credential-export__note">Si le téléchargement des identifiants est indisponible, conservez le pseudo et le mot de passe que vous avez saisis.</p>
     </div>
 
-    <a class="button button--primary button--block" href="/connexion">
-        J'ai conservé mes codes, aller à la connexion
-    </a>
+    <form class="form" method="post" action="/inscription/codes-de-recuperation">
+        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <div class="field field--checkbox">
+            <input class="field__checkbox" type="checkbox" id="champ-saved" name="saved" value="1" required>
+            <label class="field__label" for="champ-saved">
+                J'ai conservé mes codes de récupération en lieu sûr.
+            </label>
+        </div>
+        <button class="button button--primary button--block" type="submit">Aller à la connexion</button>
+    </form>
 </section>
 <?php $view->stop(); ?>

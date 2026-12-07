@@ -29,14 +29,10 @@ Connexion uniquement avec :
 
 - pseudo
 - mot de passe
-- code secret numérique
 
-Le code secret :
-
-- entre 0 et 100000000
-- agit comme un second mot de passe
-- est stocké sous forme de hash
-- n'est jamais affiché
+Le code secret numérique n'existe plus. Les codes de récupération à usage
+unique, remis à l'inscription, restent la seule voie de secours ; la page qui
+les affiche exige de cocher « J'ai conservé mes codes » avant de continuer.
 
 ### Inscription
 
@@ -45,15 +41,12 @@ Lors de la création du compte, demander :
 - pseudo
 - mot de passe
 - confirmation mot de passe
-- code secret
-- confirmation code secret
 - acceptation règlement
 
 Vérifications :
 
 - pseudo disponible
 - mot de passe sécurisé
-- code valide
 - protection anti-bot
 
 ### Anti-scraping
@@ -101,7 +94,7 @@ Conséquences :
 ### Personnalisation profil
 
 Dans Paramètres → Profil, un membre peut changer son pseudo après confirmation
-de son mot de passe et de son code secret. Le nouveau pseudo sert à la
+de son mot de passe. Le nouveau pseudo sert à la
 connexion. Les publications et les droits restent liés au même compte.
 Les anciens pseudos sont réservés pour empêcher leur réutilisation.
 
@@ -884,7 +877,7 @@ Verrous, tous côté serveur :
 
 - console allumée et rôle principal « propriétaire » (compte d'aperçu exclu),
   sinon la page répond 404 ;
-- permission `admin.maintenance` et code secret re-vérifié, comme toute page
+- permission `admin.maintenance` et mot de passe re-vérifié, comme toute page
   d'administration sensible ;
 - mot de passe ressaisi, valable 15 minutes, 5 essais par quart d'heure ;
 - jeton CSRF, durée et taille de sortie bornées, réponses `no-store`.
@@ -1015,8 +1008,8 @@ Routes `/api/v1` :
 ### Application mobile
 
 L'application mobile Veldra (Android, code source public) parle à
-`/api/mobile/v1`. La connexion demande les **trois mêmes facteurs** que le site
-(pseudo, mot de passe, code secret) et subit les mêmes limites (blocage après
+`/api/mobile/v1`. La connexion demande les **mêmes éléments** que le site
+(pseudo, mot de passe) et subit les mêmes limites (blocage après
 trop d'échecs par pseudo et par origine, plafond de connexions réussies,
 maintenance). Elle délivre un **jeton de session mobile** (préfixe `veldra_m_`)
 valable `mobile.session_days` jours (30 par défaut), révocable depuis

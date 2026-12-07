@@ -6,7 +6,6 @@ declare(strict_types=1);
  * Réinitialisation du mot de passe.
  *
  * @var AtlasTorrent\Core\View\View $view
- * @var int $secretCodeMax
  * @var string $csrfToken
  */
 
@@ -16,8 +15,8 @@ $view->start('content');
 <section class="auth-card auth-card--wide">
     <h1 class="auth-card__title">Nouveau mot de passe</h1>
     <p class="auth-card__subtitle">
-        Prouvez que le compte est le vôtre avec votre code secret, ou avec l’un
-        des codes de récupération reçus à l’inscription.
+        Prouvez que le compte est le vôtre avec l’un des codes de récupération
+        reçus à l’inscription.
     </p>
 
     <form class="form" method="post" action="/mot-de-passe-oublie" autocomplete="off">
@@ -33,7 +32,7 @@ $view->start('content');
 
         <?= $view->include('components.field', [
             'name' => 'proof',
-            'label' => 'Code secret ou code de récupération',
+            'label' => 'Code de récupération',
             'type' => 'password',
             'required' => true,
             'hint' => 'Un code de récupération ne sert qu’une fois : il sera consommé.',

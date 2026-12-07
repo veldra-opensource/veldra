@@ -14,7 +14,7 @@ $view->start('content');
 ?>
 <section class="auth-card">
     <h1 class="auth-card__title">Connexion</h1>
-    <p class="auth-card__subtitle">Trois éléments vous sont demandés : pseudo, mot de passe et code secret.</p>
+    <p class="auth-card__subtitle">Renseignez votre pseudo et votre mot de passe.</p>
 
     <?php if ($previewUser ?? false) : ?>
         <div class="auth-card__preview">
@@ -22,13 +22,12 @@ $view->start('content');
             <dl class="auth-card__preview-creds">
                 <dt>Pseudo</dt><dd>Test</dd>
                 <dt>Mot de passe</dt><dd>12345678</dd>
-                <dt>Code secret</dt><dd>12345678</dd>
             </dl>
             <p class="auth-card__preview-note">Ce compte est en lecture seule.</p>
         </div>
     <?php endif; ?>
 
-    <form class="form" method="post" action="/connexion" autocomplete="off">
+    <form class="form" method="post" action="/connexion">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
 
         <?= $view->include('components.field', [
@@ -47,15 +46,6 @@ $view->start('content');
             'attributes' => ['autocomplete' => 'current-password'],
         ]) ?>
 
-        <?= $view->include('components.field', [
-            'name' => 'secret_code',
-            'label' => 'Code secret',
-            'type' => 'password',
-            'required' => true,
-            'hint' => 'Votre nombre secret, entre 0 et 100 000 000.',
-            'attributes' => ['inputmode' => 'numeric', 'maxlength' => 9, 'autocomplete' => 'off'],
-        ]) ?>
-
         <label class="field">
             <span><input type="checkbox" name="remember" value="1"> Rester connecté pendant 30 jours</span>
             <small>Uniquement sur un appareil personnel.</small>
@@ -65,7 +55,7 @@ $view->start('content');
 
     <div class="auth-card__footer">
         <p class="auth-card__recovery">
-            <a href="/compte-inaccessible">Mot de passe ou code secret oublié ?</a>
+            <a href="/compte-inaccessible">Mot de passe oublié ?</a>
         </p>
 
         <?php // Le lien disparaît quand les inscriptions sont fermées : mener à

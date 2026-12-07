@@ -17,7 +17,7 @@ use AtlasTorrent\Repositories\UserRepository;
  *
  * Le code de l'application est public. Ce qui protège l'administration ne
  * peut donc être que le serveur : un membre sans droit est refusé, un membre
- * du staff doit ressaisir son code secret, les essais sont comptés, et aucun
+ * du staff doit ressaisir son mot de passe, les essais sont comptés, et aucun
  * secret ne sort dans les réponses.
  */
 return static function (TestRunner $test): void {
@@ -64,7 +64,7 @@ return static function (TestRunner $test): void {
     };
     $json = static fn (Response $r): array => (array) json_decode($r->content(), true);
     $connexion = static fn (string $nom): string => (string) ($json($appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $nom, 'password' => 'Phrase de passe 42', 'secret_code' => '24681357',
+        'username' => $nom, 'password' => 'Phrase de passe 42',
     ]))['token'] ?? '');
 
     [$membre, $membreId] = $creer('member');
@@ -74,17 +74,17 @@ return static function (TestRunner $test): void {
 
     // --- Un membre n'a aucun accès, même en connaissant les routes ----------
     $test->same('membre : accueil admin refusé', 403, $appel('GET', '/api/mobile/v1/admin', [], $jetonMembre)->status());
-    $test->same('membre : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '24681357'], $jetonMembre)->status());
+    $test->same('membre : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jetonMembre)->status());
     $test->same('membre : liste des membres refusée', 403, $appel('GET', '/api/mobile/v1/admin/membres', [], $jetonMembre)->status());
     $test->same('membre : restriction refusée', 403, $appel('POST', '/api/mobile/v1/admin/membres/' . $adminId . '/restriction', ['level' => 3], $jetonMembre)->status());
     $test->same('sans jeton : 401', 401, $appel('GET', '/api/mobile/v1/admin/membres')->status());
 
-    // --- Le staff doit ressaisir son code secret ------------------------------
+    // --- Le staff doit ressaisir son mot de passe ------------------------------
     $accueil = $json($appel('GET', '/api/mobile/v1/admin', [], $jeton));
     $test->same('admin : accueil, non vérifié', false, $accueil['elevated'] ?? null);
     $test->same('admin : action bloquée tant que le code n’est pas ressaisi', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
-    $test->same('admin : mauvais code refusé', 422, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '11111111'], $jeton)->status());
-    $test->same('admin : bon code accepté', 200, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '2468 1357'], $jeton)->status());
+    $test->same('admin : mauvais mot de passe refusé', 422, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'mauvais mot de passe'], $jeton)->status());
+    $test->same('admin : bon mot de passe accepté', 200, $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jeton)->status());
 
     $membres = $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton, ['q' => $membre]);
     $test->same('admin : liste des membres', 200, $membres->status());
@@ -161,14 +161,14 @@ return static function (TestRunner $test): void {
     $test->same('après verrouillage : code redemandé', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
 
     // Une vérification expirée ne vaut plus rien.
-    $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '24681357'], $jeton);
+    $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'Phrase de passe 42'], $jeton);
     $connection->execute('UPDATE `mobile_sessions` SET `elevated_until` = NOW() - INTERVAL 1 SECOND WHERE `user_id` = :u', ['u' => $adminId]);
     $test->same('vérification expirée : code redemandé', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
 
     // Trop d'essais ferment la session mobile.
     $statut = 0;
     for ($i = 0; $i < 5; $i++) {
-        $statut = $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '00000000'], $autre)->status();
+        $statut = $appel('POST', '/api/mobile/v1/admin/verifier', ['password' => 'mauvais mot de passe'], $autre)->status();
     }
     $test->same('5 mauvais codes : session fermée', 401, $statut);
     $test->same('session fermée : plus aucun accès', 401, $appel('GET', '/api/mobile/v1/moi', [], $autre)->status());

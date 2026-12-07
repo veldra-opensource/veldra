@@ -93,9 +93,9 @@ return static function (TestRunner $test): void {
     $activeName = 'actif_' . bin2hex(random_bytes(3));
     $password = 'une-phrase-de-passe-solide';
 
-    $auth->register($adminName, $password, '42424242');
-    $auth->register($memberName, $password, '42424242');
-    $auth->register($activeName, $password, '42424242');
+    $auth->register($adminName, $password);
+    $auth->register($memberName, $password);
+    $auth->register($activeName, $password);
 
     $admin = $users->findByUsername($adminName);
     $member = $users->findByUsername($memberName);

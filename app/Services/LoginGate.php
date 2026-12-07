@@ -56,7 +56,6 @@ final class LoginGate
         Request $request,
         string $username,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
     ): int {
         $isPreview = $this->users->findByUsername($username)?->isPreview ?? false;
 
@@ -68,7 +67,7 @@ final class LoginGate
             ));
         }
 
-        $userId = $this->auth->verifyCredentials($username, $password, $secretCode);
+        $userId = $this->auth->verifyCredentials($username, $password);
 
         if ($userId === null) {
             if (!$isPreview) {

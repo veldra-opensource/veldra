@@ -78,7 +78,7 @@ return static function (TestRunner $test): void {
     );
 
     $name = 'ratio_' . bin2hex(random_bytes(3));
-    $auth->register($name, 'une-phrase-de-passe-solide', '42424242');
+    $auth->register($name, 'une-phrase-de-passe-solide');
     $user = $users->findByUsername($name);
     $userId = (int) $user?->id;
 

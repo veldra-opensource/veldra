@@ -45,11 +45,11 @@ Veldra est plus qu'un catalogue de torrents : c'est un lieu de partage, d'entrai
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/captures/connexion.png" alt="Connexion par pseudo, mot de passe et code secret"></td>
+    <td width="50%"><img src="docs/captures/connexion.png" alt="Connexion par pseudo et mot de passe"></td>
     <td width="50%"><img src="docs/captures/forum.png" alt="Forum communautaire"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Connexion sans email : pseudo, mot de passe et code secret</sub></td>
+    <td align="center"><sub>Connexion sans email : pseudo et mot de passe</sub></td>
     <td align="center"><sub>Forum : présentations, entraide, annonces</sub></td>
   </tr>
   <tr>
@@ -68,7 +68,7 @@ Veldra est plus qu'un catalogue de torrents : c'est un lieu de partage, d'entrai
 
 | | |
 |---|---|
-| **Comptes** | Inscription sans email (pseudo, mot de passe, code secret), codes de récupération à usage unique, limitation des tentatives sans stockage d'IP |
+| **Comptes** | Inscription sans email (pseudo, mot de passe), codes de récupération à usage unique, limitation des tentatives sans stockage d'IP |
 | **Catalogue** | Catégories et attributs (qualité, source, codec, langue…), recherche plein texte, favoris, commentaires, NFO, fiches enrichies |
 | **Upload** | Validation du fichier `.torrent`, contrôle du seed, file de validation par l'équipe, releases d'équipes |
 | **Ratio** | Ratio, temps de seed, Hit & Run avec rattrapage possible, freeleech global, par torrent ou acheté |
@@ -139,7 +139,7 @@ php database/migrate.php --seed      # catégories, rôles, données de démonst
 php -S 127.0.0.1:8000 -t public public/router.php
 ```
 
-Le site répond sur `http://127.0.0.1:8000`. Hors production, les seeders créent un compte de démonstration : `Demo` / `veldra2025` / code secret `12345678`. Ces comptes ne sont **jamais** créés quand `APP_ENV=production`.
+Le site répond sur `http://127.0.0.1:8000`. Hors production, les seeders créent un compte de démonstration : `Demo` / `veldra2025`. Ces comptes ne sont **jamais** créés quand `APP_ENV=production`.
 
 ### En production
 

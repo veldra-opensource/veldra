@@ -67,7 +67,6 @@ final class AccountSwitchController extends Controller
                 $request,
                 (string) $data['username'],
                 (string) $data['password'],
-                (string) $data['secret_code'],
             );
         } catch (ForbiddenException $refus) {
             $this->session->flash('old', ['username' => $request->string('username')]);

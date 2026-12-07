@@ -28,7 +28,7 @@ $view->start('content');
 
 <?php if (!$two_factor_fresh) : ?>
     <div class="alert alert--warning" role="alert">
-        Votre code secret doit être re-vérifié pour exercer les droits
+        Votre mot de passe doit être re-vérifié pour exercer les droits
         d'administration :
         <a href="/administration/verifier">confirmer maintenant</a>.
     </div>

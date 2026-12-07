@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Validators;
 
-use AtlasTorrent\Services\AuthService;
-
 /**
  * Normalisation des identifiants avant validation.
  *
@@ -28,7 +26,7 @@ final class CredentialsInput
      *
      * @var array<int, string>
      */
-    private const NUMERIC_FIELDS = ['secret_code', 'secret_code_confirmation'];
+    private const NUMERIC_FIELDS = [];
 
     /**
      * Champs simplement débarrassés des espaces de bordure.
@@ -74,7 +72,6 @@ final class CredentialsInput
         return [
             'username' => 'required|string|max:32',
             'password' => 'required|string|max:255',
-            'secret_code' => 'required|integer|range:0,' . AuthService::SECRET_CODE_MAX,
         ];
     }
 
@@ -86,9 +83,6 @@ final class CredentialsInput
         return [
             'username.required' => 'Renseignez votre pseudo.',
             'password.required' => 'Renseignez votre mot de passe.',
-            'secret_code.required' => 'Renseignez votre code secret.',
-            'secret_code.integer' => 'Le code secret est un nombre : il ne peut contenir que des chiffres.',
-            'secret_code.range' => 'Le code secret doit être compris entre 0 et ' . AuthService::SECRET_CODE_MAX . '.',
         ];
     }
 }

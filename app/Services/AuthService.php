@@ -19,8 +19,10 @@ use SensitiveParameter;
 /**
  * Authentification : inscription, connexion, déconnexion.
  *
- * Trois facteurs, sans adresse email (FEATURES.md) : pseudo, mot de passe et
- * code secret numérique. Les deux secrets sont hachés en Argon2id.
+ * Sans adresse email (FEATURES.md) : pseudo et mot de passe, haché en Argon2id.
+ * Le code secret numérique a été retiré (SECURITY.md) ; la colonne
+ * `secret_code_hash` subsiste, inutilisée, pour ne pas invalider les sessions
+ * et jetons « rester connecté » existants, qui en portent l'empreinte.
  *
  * Aucune méthode de cette classe ne journalise quoi que ce soit sur
  * l'utilisateur : ni tentative, ni pseudo, ni horodatage de connexion
@@ -31,9 +33,6 @@ final class AuthService
     /** Clé de session portant l'identifiant du compte connecté. */
     private const SESSION_USER = '__user_id';
     private const SESSION_PROOF = '__credential_proof';
-
-    /** Borne haute du code secret, imposée par FEATURES.md. */
-    public const SECRET_CODE_MAX = 100000000;
 
     public function __construct(
         private readonly UserRepository $users,
@@ -65,7 +64,6 @@ final class AuthService
     public function register(
         string $username,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
         ?int $primaryRoleId = null,
         ?string $createdAt = null,
         ?callable $completeRegistration = null,
@@ -74,11 +72,11 @@ final class AuthService
 
         $buffer = $this->settings->integer('user.initial_buffer', 0);
 
-        $codes = $this->connection->transaction(function () use ($username, $password, $secretCode, $buffer, $primaryRoleId, $createdAt, $completeRegistration, &$userId): array {
+        $codes = $this->connection->transaction(function () use ($username, $password, $buffer, $primaryRoleId, $createdAt, $completeRegistration, &$userId): array {
             $userId = $this->users->create(
                 username: trim($username),
                 passwordHash: $this->hash->make($password),
-                secretCodeHash: $this->hash->make($this->secretCode($secretCode)),
+                secretCodeHash: $this->unusedSecretHash(),
                 passkey: $this->passkeys->generate(),
                 primaryRoleId: $primaryRoleId ?? $this->roles->defaultRoleId(),
                 creditedUpload: $buffer,
@@ -107,7 +105,7 @@ final class AuthService
     }
 
     /**
-     * Vérifie les trois facteurs et ouvre la session.
+     * Vérifie le pseudo et le mot de passe, puis ouvre la session.
      *
      * Retourne null en cas d'échec, sans distinguer la cause : révéler qu'un
      * pseudo existe, ou que seul le code secret est faux, guiderait une attaque
@@ -116,9 +114,8 @@ final class AuthService
     public function attempt(
         string $username,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
     ): ?User {
-        $userId = $this->verifyCredentials($username, $password, $secretCode);
+        $userId = $this->verifyCredentials($username, $password);
 
         if ($userId === null) {
             return null;
@@ -130,83 +127,54 @@ final class AuthService
     }
 
     /**
-     * Vérifie les trois facteurs sans ouvrir de session.
+     * Vérifie le pseudo et le mot de passe sans ouvrir de session.
      *
      * Sert à l'application mobile, qui reçoit un jeton de session et non un
-     * cookie : la preuve exigée est exactement la même que sur le site, mêmes
-     * hachages, même temps de réponse quel que soit le facteur faux.
+     * cookie : la preuve exigée est exactement la même que sur le site, même
+     * haché, même temps de réponse que le pseudo existe ou non.
      */
     public function verifyCredentials(
         string $username,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
     ): ?int {
         $credentials = $this->credentials->findCredentials($username);
 
         if ($credentials === null) {
             // Compte inexistant : on effectue quand même le travail de hachage,
-            // et exactement autant de fois que sur un compte réel — deux
-            // vérifications, une par facteur. Une seule suffirait à rendre la
-            // réponse mesurablement plus rapide, ce qui révélerait qu'aucun
-            // compte ne porte ce pseudo.
+            // sans quoi la réponse serait mesurablement plus rapide et
+            // révélerait qu'aucun compte ne porte ce pseudo.
             $this->hash->verifyDummy($password);
-            $this->hash->verifyDummy($this->secretCode($secretCode));
 
             return null;
         }
 
-        $passwordValid = $this->hash->verify($password, $credentials['password_hash']);
-
-        // Le code est vérifié tel qu'il est saisi. En cas d'échec, on retente
-        // la forme historique — celle où les zéros initiaux étaient rabotés —
-        // pour ne pas enfermer dehors les comptes créés avant la correction.
-        $codeValid = $this->hash->verify($this->secretCode($secretCode), $credentials['secret_code_hash']);
-        $codeHerite = false;
-
-        if (!$codeValid) {
-            $codeHerite = $this->hash->verify(
-                $this->legacySecretCode($secretCode),
-                $credentials['secret_code_hash'],
-            );
-            $codeValid = $codeHerite;
-        }
-
-        // Les deux vérifications sont menées systématiquement : s'arrêter à la
-        // première erreur rendrait mesurable lequel des deux facteurs a échoué.
-        if (!$passwordValid || !$codeValid) {
+        if (!$this->hash->verify($password, $credentials['password_hash'])) {
             return null;
         }
 
-        $this->rehashIfNeeded($credentials['id'], $password, $secretCode, $credentials, $codeHerite);
+        $this->rehashIfNeeded($credentials['id'], $password, $credentials);
 
         return $credentials['id'];
     }
 
     /**
-     * Vérifie le code secret d'un compte déjà authentifié.
+     * Vérifie le mot de passe d'un compte déjà authentifié.
      *
-     * Sert à la re-vérification des sessions à privilèges : le code secret ne
-     * protège pas seulement la connexion, il protège aussi l'usage des droits
-     * élevés quand la session dure. Comme `attempt()`, aucun indice n'est
-     * donné sur la cause d'un échec.
+     * Sert à la re-vérification des sessions à privilèges et aux opérations
+     * sensibles. Comme `verifyCredentials()`, aucun indice n'est donné sur la
+     * cause d'un échec.
      */
-    public function verifySecretCode(int $userId, #[SensitiveParameter] string $code): bool
+    public function verifyPassword(int $userId, #[SensitiveParameter] string $password): bool
     {
         $credentials = $this->credentials->findCredentialsById($userId);
 
         if ($credentials === null) {
-            $this->hash->verifyDummy($this->secretCode($code));
+            $this->hash->verifyDummy($password);
 
             return false;
         }
 
-        if ($this->hash->verify($this->secretCode($code), $credentials['secret_code_hash'])) {
-            return true;
-        }
-
-        // Forme historique — zéros initiaux rabotés — pour ne pas enfermer
-        // dehors les comptes créés avant la correction (voir `attempt`).
-        return $this->hash->verify($this->legacySecretCode($code), $credentials['secret_code_hash']);
+        return $this->hash->verify($password, $credentials['password_hash']);
     }
 
     /**
@@ -321,56 +289,28 @@ final class AuthService
     }
 
     /**
-     * Code secret tel qu'il est saisi, débarrassé des espaces.
+     * Haché d'un secret aléatoire que personne ne connaît.
      *
-     * Le code n'est pas un nombre mais une suite de chiffres : « 06651213 » et
-     * « 6651213 » sont deux codes différents. L'ancienne normalisation les
-     * confondait — elle passait par `(int)` — ce qui rabotait les zéros
-     * initiaux et réduisait d'autant l'espace de recherche : tout code
-     * commençant par zéro devenait équivalent à un code plus court.
+     * La colonne `secret_code_hash` reste NOT NULL : un compte créé sans code
+     * secret y porte un haché inverifiable, jamais utilisé pour s'authentifier.
      */
-    private function secretCode(#[SensitiveParameter] string $code): string
+    private function unusedSecretHash(): string
     {
-        return trim($code);
+        return $this->hash->make(bin2hex(random_bytes(32)));
     }
 
     /**
-     * Forme historique du code, avec les zéros initiaux rabotés.
-     *
-     * Les comptes créés avant la correction portent le haché de cette
-     * forme-là. On la garde le temps qu'ils se reconnectent : les enfermer
-     * dehors pour corriger un défaut qui n'est pas le leur serait pire que le
-     * défaut.
-     */
-    private function legacySecretCode(#[SensitiveParameter] string $code): string
-    {
-        return (string) (int) trim($code);
-    }
-
-    /**
-     * Remet les secrets au coût courant si la configuration a été durcie.
+     * Remet le mot de passe au coût courant si la configuration a été durcie.
      *
      * @param array{id: int, password_hash: string, secret_code_hash: string} $credentials
      */
     private function rehashIfNeeded(
         int $userId,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
         array $credentials,
-        bool $codeHerite = false,
     ): void {
         if ($this->hash->needsRehash($credentials['password_hash'])) {
             $this->credentials->updatePasswordHash($userId, $this->hash->make($password));
-        }
-
-        // Le compte vient d'ouvrir avec la forme historique : on le fait passer
-        // à la forme exacte, sans qu'il ait rien à faire. La migration se fait
-        // ainsi compte par compte, à la première connexion.
-        if ($codeHerite || $this->hash->needsRehash($credentials['secret_code_hash'])) {
-            $this->credentials->updateSecretCodeHash(
-                $userId,
-                $this->hash->make($this->secretCode($secretCode)),
-            );
         }
     }
 }

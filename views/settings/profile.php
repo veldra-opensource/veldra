@@ -59,11 +59,6 @@ ob_start();
             <input class="field__input" id="username-password" name="current_password" type="password"
                    autocomplete="current-password" maxlength="255" required>
         </div>
-        <div class="field">
-            <label class="field__label" for="username-secret-code">Code secret</label>
-            <input class="field__input" id="username-secret-code" name="secret_code" type="password"
-                   inputmode="numeric" autocomplete="off" maxlength="9" required>
-        </div>
         <div class="form-actions">
             <button class="button button--primary" type="submit">Changer mon pseudo</button>
         </div>
@@ -232,7 +227,7 @@ ob_start();
         <div>
             <p class="danger-zone__label">Ce qui disparaît</p>
             <ul class="settings__list">
-                <li>Le compte lui-même : pseudo, mot de passe, code secret, clé d’announce</li>
+                <li>Le compte lui-même : pseudo, mot de passe, clé d’announce</li>
                 <li>Vos sujets et vos messages du forum, avec leurs pièces jointes</li>
                 <li>Vos messages privés et vos conversations</li>
                 <li>Vos commentaires, réactions et signalements</li>
@@ -278,15 +273,6 @@ ob_start();
                 'type' => 'password',
                 'required' => true,
                 'attributes' => ['autocomplete' => 'current-password'],
-            ]) ?>
-
-            <?= $view->include('components.field', [
-                'name' => 'secret_code',
-                'label' => 'Code secret',
-                'type' => 'password',
-                'required' => true,
-                'hint' => 'Les deux vous sont demandés : c’est irréversible.',
-                'attributes' => ['inputmode' => 'numeric', 'maxlength' => 9, 'autocomplete' => 'off'],
             ]) ?>
 
             <?= $view->include('components.field', [

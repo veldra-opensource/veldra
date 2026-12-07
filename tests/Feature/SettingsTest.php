@@ -116,9 +116,8 @@ return static function (TestRunner $test): void {
     $name = 'set_' . bin2hex(random_bytes(4));
     $password = 'une-phrase-de-passe-solide';
     $newPassword = 'une-autre-phrase-tout-aussi-solide';
-    $secretCode = '42424242';
 
-    $auth->register($name, $password, $secretCode);
+    $auth->register($name, $password);
     $userId = (int) $users->findByUsername($name)?->id;
 
     try {
@@ -148,49 +147,20 @@ return static function (TestRunner $test): void {
 
         $test->assert(
             'connexion avec le nouveau mot de passe',
-            $auth->attempt($name, $newPassword, $secretCode) !== null,
+            $auth->attempt($name, $newPassword) !== null,
         );
         $auth->logout();
 
         $test->assert(
             'l’ancien mot de passe ne vaut plus',
-            $auth->attempt($name, $password, $secretCode) === null,
+            $auth->attempt($name, $password) === null,
         );
 
-        // --- Code secret ----------------------------------------------------------
-        // Les exigences de force sont celles de l'inscription : le changement
-        // depuis les paramètres était le chemin permissif qui les contournait.
-        $test->throws(
-            'un code secret faible est refusé',
-            ForbiddenException::class,
-            static fn () => $account->changeSecretCode($userId, $newPassword, '777'),
-        );
-
-        $test->throws(
-            'un code secret en suite est refusé',
-            ForbiddenException::class,
-            static fn () => $account->changeSecretCode($userId, $newPassword, '12345678'),
-        );
-
+        // --- Force du mot de passe -----------------------------------------------
         $test->throws(
             'un mot de passe faible est refusé',
             ForbiddenException::class,
             static fn () => $account->changePassword($userId, $newPassword, 'aaaaaaaaaaaaaa'),
-        );
-
-        // Zéro initial conservé : « 06651213 » et « 6651213 » sont deux codes
-        // différents, et la normalisation par (int) les confondait.
-        $account->changeSecretCode($userId, $newPassword, '06651213');
-
-        $test->assert(
-            'connexion avec le nouveau code secret',
-            $auth->attempt($name, $newPassword, '06651213') !== null,
-        );
-        $auth->logout();
-
-        $test->assert(
-            'l’ancien code secret ne vaut plus',
-            $auth->attempt($name, $newPassword, $secretCode) === null,
         );
 
         // --- Codes de récupération -------------------------------------------------
@@ -341,23 +311,23 @@ return static function (TestRunner $test): void {
         );
         $newName = $name . '_renamed';
         $test->throws(
-            'le changement de pseudo exige le code secret',
+            'le changement de pseudo exige le bon mot de passe',
             ForbiddenException::class,
-            fn () => $account->changeUsername($userId, $newName, $newPassword, '789', $auth),
+            fn () => $account->changeUsername($userId, $newName, 'mauvais-mot-de-passe', $auth),
         );
         $test->throws(
             'le changement de pseudo refuse les noms réservés',
             ForbiddenException::class,
-            fn () => $account->changeUsername($userId, 'admin', $newPassword, '06651213', $auth),
+            fn () => $account->changeUsername($userId, 'admin', $newPassword, $auth),
         );
-        $account->changeUsername($userId, $newName, $newPassword, '06651213', $auth);
-        $test->same('le nouveau pseudo conserve le compte', $userId, $auth->verifyCredentials($newName, $newPassword, '06651213'));
-        $test->same('l’ancien pseudo ne permet plus la connexion', null, $auth->verifyCredentials($name, $newPassword, '06651213'));
+        $account->changeUsername($userId, $newName, $newPassword, $auth);
+        $test->same('le nouveau pseudo conserve le compte', $userId, $auth->verifyCredentials($newName, $newPassword));
+        $test->same('l’ancien pseudo ne permet plus la connexion', null, $auth->verifyCredentials($name, $newPassword));
         $test->assert('l’ancien pseudo reste indisponible, quelle que soit la casse', $users->usernameExists(strtoupper($name)));
         $test->throws(
             'l’inscription ne peut pas reprendre un ancien pseudo',
             ForbiddenException::class,
-            fn () => $auth->register(strtoupper($name), $password, $secretCode),
+            fn () => $auth->register(strtoupper($name), $password),
         );
     } finally {
         $connection->execute('DELETE FROM `users` WHERE `id` = :id', ['id' => $userId]);

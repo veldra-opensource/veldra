@@ -51,7 +51,7 @@ final class SettingsController extends Controller
         parent::__construct($view, $session);
     }
 
-    /** Sécurité : mot de passe, code secret, codes de récupération. */
+    /** Sécurité : mot de passe, codes de récupération. */
     public function security(): Response
     {
         return $this->render('settings.security', [
@@ -82,27 +82,6 @@ final class SettingsController extends Controller
                 $this->auth->login($userId);
             },
             'Mot de passe modifié.',
-        );
-    }
-
-    public function changeSecretCode(Request $request): Response
-    {
-        $data = $this->validate($request, [
-            'current_password' => 'required|string|max:255',
-            'secret_code' => 'required|integer|range:0,' . AuthService::SECRET_CODE_MAX . '|confirmed',
-        ], [
-            'secret_code.integer' => 'Le code secret est un nombre : il ne peut contenir que des chiffres.',
-            'secret_code.confirmed' => 'Les deux codes secrets ne correspondent pas.',
-        ]);
-
-        $userId = $this->userId();
-
-        return $this->guarded(
-            function () use ($userId, $data): void {
-                $this->account->changeSecretCode($userId, (string) $data['current_password'], (string) $data['secret_code']);
-                $this->auth->login($userId);
-            },
-            'Code secret modifié.',
         );
     }
 

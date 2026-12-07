@@ -51,16 +51,15 @@ final class AccountDeletionService
     }
 
     /**
-     * Supprime le compte après vérification des deux facteurs.
+     * Supprime le compte après vérification du mot de passe.
      *
-     * @throws ForbiddenException Si l'un des deux secrets ne correspond pas.
+     * @throws ForbiddenException Si le mot de passe ne correspond pas.
      */
     public function delete(
         int $userId,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
     ): void {
-        $this->assertBothFactors($userId, $password, $secretCode);
+        $this->assertPassword($userId, $password);
         $this->removeAccount($userId);
     }
 
@@ -177,31 +176,18 @@ final class AccountDeletionService
     }
 
     /**
-     * Exige le mot de passe **et** le code secret.
-     *
-     * Les deux sont vérifiés dans tous les cas : s'arrêter au premier échec
-     * rendrait mesurable lequel des deux est faux.
+     * Exige le mot de passe du compte.
      */
-    private function assertBothFactors(
-        int $userId,
-        #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
-    ): void {
+    private function assertPassword(int $userId, #[SensitiveParameter] string $password): void
+    {
         $credentials = $this->credentials->findCredentialsById($userId);
 
         if ($credentials === null) {
             throw new ForbiddenException('Ce compte n’existe plus.');
         }
 
-        $passwordValid = $this->hash->verify($password, $credentials['password_hash']);
-        $code = trim($secretCode);
-        $legacyCode = (string) (int) $code;
-        $codeValid = $this->hash->verify($code, $credentials['secret_code_hash'])
-            || ($legacyCode !== $code && ctype_digit($code)
-                && $this->hash->verify($legacyCode, $credentials['secret_code_hash']));
-
-        if (!$passwordValid || !$codeValid) {
-            throw new ForbiddenException('Mot de passe ou code secret incorrect.');
+        if (!$this->hash->verify($password, $credentials['password_hash'])) {
+            throw new ForbiddenException('Mot de passe incorrect.');
         }
     }
 

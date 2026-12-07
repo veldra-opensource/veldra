@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * Consentement « Se connecter avec Veldra » pour une application de bureau.
  *
- * L'application n'a vu ni le mot de passe ni le code secret : le membre s'est
+ * L'application n'a vu pas le mot de passe : le membre s'est
  * connecté ici même. Accepter crée un jeton limité à ce qui est listé,
  * révocable à tout moment depuis Paramètres › Accès.
  *
@@ -40,7 +40,7 @@ $action = '/application/' . rawurlencode($clientId) . '/autoriser/' . rawurlenco
             <?php endforeach; ?>
         </ul>
         <p class="app-consent__note">
-            L’application ne connaît ni votre mot de passe ni votre code secret.
+            L’application ne connaît ni votre mot de passe.
             Vous pourrez retirer cet accès à tout moment dans
             <a href="/parametres/acces">Paramètres › Accès</a>.
         </p>

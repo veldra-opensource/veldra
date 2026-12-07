@@ -14,7 +14,6 @@ use AtlasTorrent\Core\Validation\Validator;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Repositories\SupportRequestRepository;
 use AtlasTorrent\Services\AccountRecoveryService;
-use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\LoginThrottle;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\PermissionService;
@@ -59,19 +58,11 @@ final class RecoveryController extends Controller
     {
         return $this->render('auth.recovery-password', [
             'title' => 'Réinitialiser le mot de passe',
-            'secretCodeMax' => AuthService::SECRET_CODE_MAX,
-        ]);
-    }
-
-    public function showSecretCodeReset(): Response
-    {
-        return $this->render('auth.recovery-secret-code', [
-            'title' => 'Réinitialiser le code secret',
         ]);
     }
 
     /**
-     * Mot de passe oublié : preuve par le code secret ou un code de récupération.
+     * Mot de passe oublié : preuve par un code de récupération.
      */
     public function resetPassword(Request $request): Response
     {
@@ -81,7 +72,7 @@ final class RecoveryController extends Controller
             'password' => 'required|string|min:12|max:255|confirmed',
         ], [
             'username.required' => 'Renseignez votre pseudo.',
-            'proof.required' => 'Renseignez votre code secret ou un code de récupération.',
+            'proof.required' => 'Renseignez un code de récupération.',
             'password.min' => 'Le nouveau mot de passe doit faire au moins 12 caractères.',
             'password.confirmed' => 'Les deux mots de passe ne correspondent pas.',
         ])->validate();
@@ -95,14 +86,7 @@ final class RecoveryController extends Controller
         $preuve = trim((string) $data['proof']);
 
         try {
-            // Un code de récupération contient des lettres, un code secret non :
-            // la forme suffit à choisir le chemin, sans rien demander de plus
-            // à quelqu'un qui cherche déjà à rentrer chez lui.
-            if (preg_match('/^\d+$/', $preuve) === 1) {
-                $this->recovery->resetPasswordWithSecretCode($username, $preuve, (string) $data['password']);
-            } else {
-                $this->recovery->resetPasswordWithRecoveryCode($username, $preuve, (string) $data['password']);
-            }
+            $this->recovery->resetPasswordWithRecoveryCode($username, $preuve, (string) $data['password']);
         } catch (ForbiddenException $refus) {
             $this->throttle->recordFailure($username, $request);
 
@@ -113,55 +97,6 @@ final class RecoveryController extends Controller
         $this->flash('success', 'Mot de passe changé. Toutes les sessions ouvertes ont été fermées.');
 
         return $this->redirect('/connexion');
-    }
-
-    /**
-     * Code secret oublié : preuve par le mot de passe.
-     */
-    public function resetSecretCode(Request $request): Response
-    {
-        $data = Validator::make($request->all(), [
-            'username' => 'required|string|max:32',
-            'password' => 'required|string|max:255',
-            'secret_code' => 'required|string|max:20|confirmed',
-        ], [
-            'username.required' => 'Renseignez votre pseudo.',
-            'password.required' => 'Renseignez votre mot de passe.',
-            'secret_code.required' => 'Choisissez un nouveau code secret.',
-            'secret_code.confirmed' => 'Les deux codes secrets ne correspondent pas.',
-        ])->validate();
-
-        $username = (string) $data['username'];
-
-        if ($this->throttle->tooManyAttempts($username, $request)) {
-            return $this->reject($request, '/code-secret-oublie', $this->throttleMessage($username));
-        }
-
-        try {
-            $this->recovery->resetSecretCode(
-                $username,
-                (string) $data['password'],
-                (string) $data['secret_code'],
-            );
-        } catch (ValidationException $invalide) {
-            // Un code trop faible n'est pas une tentative d'intrusion : il ne
-            // doit pas consommer le quota de tentatives.
-            return $this->reject($request, '/code-secret-oublie', implode(' ', $invalide->errors()['secret_code'] ?? []));
-        } catch (ForbiddenException $refus) {
-            $this->throttle->recordFailure($username, $request);
-
-            return $this->reject($request, '/code-secret-oublie', $refus->getMessage());
-        }
-
-        $this->throttle->clear($username);
-        $this->flash('success', 'Code secret changé. Toutes les sessions ouvertes ont été fermées.');
-
-        return $this->redirect('/connexion');
-    }
-
-    public function showSupport(): Response
-    {
-        return $this->render('auth.support', ['title' => 'Contacter le staff']);
     }
 
     /**

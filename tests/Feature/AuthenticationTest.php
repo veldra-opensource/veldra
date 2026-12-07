@@ -81,9 +81,8 @@ return static function (TestRunner $test): void {
 
     $username = 'test_' . bin2hex(random_bytes(4));
     $password = 'une-phrase-de-passe-solide';
-    $secretCode = '42424242';
 
-    $codes = $auth->register($username, $password, $secretCode);
+    $codes = $auth->register($username, $password);
 
     $test->assert('inscription : compte créé', $users->usernameExists($username));
     $test->same('inscription : 8 codes de récupération', 8, count($codes));
@@ -100,7 +99,7 @@ return static function (TestRunner $test): void {
     );
 
     $test->assert('secrets hachés en Argon2id', str_starts_with((string) $stored['password_hash'], '$argon2id$'));
-    $test->assert('code secret haché', str_starts_with((string) $stored['secret_code_hash'], '$argon2id$'));
+    $test->assert('colonne héritée du code secret : haché inutilisable', str_starts_with((string) $stored['secret_code_hash'], '$argon2id$'));
     $test->assert('mot de passe illisible en base', !str_contains((string) $stored['password_hash'], $password));
 
     // Le modèle exposé aux vues ne doit porter aucun secret.
@@ -110,28 +109,22 @@ return static function (TestRunner $test): void {
             && !property_exists($user, 'passkey'),
     );
 
-    $test->assert('connexion : identifiants corrects', $auth->attempt($username, $password, $secretCode) !== null);
+    $test->assert('connexion : identifiants corrects', $auth->attempt($username, $password) !== null);
     $test->assert('connexion : session ouverte', $auth->check());
 
     $auth->logout();
     $test->assert('déconnexion : session fermée', !$auth->check());
 
-    $test->assert('rejet : mot de passe faux', $auth->attempt($username, 'mauvais-mot-de-passe', $secretCode) === null);
-    $test->assert('rejet : code secret faux', $auth->attempt($username, $password, '11111111') === null);
-    $test->assert('rejet : pseudo inexistant', $auth->attempt('absent_' . $username, $password, $secretCode) === null);
+    $test->assert('rejet : mot de passe faux', $auth->attempt($username, 'mauvais-mot-de-passe') === null);
+    $test->assert('rejet : pseudo inexistant', $auth->attempt('absent_' . $username, $password) === null);
     $test->assert('aucune session après un rejet', !$auth->check());
 
     $test->assert(
         'pseudo insensible à la casse',
-        $auth->attempt(strtoupper($username), $password, $secretCode) !== null,
+        $auth->attempt(strtoupper($username), $password) !== null,
     );
     $auth->logout();
 
-    $test->assert(
-        'code secret : zéros initiaux tolérés',
-        $auth->attempt($username, $password, '0' . $secretCode) !== null,
-    );
-    $auth->logout();
 
     $test->assert(
         'unicité du pseudo insensible à la casse',
@@ -198,9 +191,9 @@ return static function (TestRunner $test): void {
     $request = Request::create('POST', '/connexion', [], [], ['REMOTE_ADDR' => '203.0.113.10']);
     $other = Request::create('POST', '/connexion', [], [], ['REMOTE_ADDR' => '203.0.113.99']);
 
-    $max = (int) $config->get('security.auth.max_attempts', 3);
+    $max = (int) $config->get('security.auth.max_attempts', 8);
 
-    $test->same('trois tentatives avant blocage', 3, $max);
+    $test->same('huit tentatives avant blocage', 8, $max);
 
     for ($i = 0; $i < $max; ++$i) {
         $throttle->recordFailure('cible_' . $username, $request);
