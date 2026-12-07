@@ -74,6 +74,7 @@ use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\UploadController;
+use AtlasTorrent\Controllers\TotpSettingsController;
 use AtlasTorrent\Controllers\TwoFactorController;
 use AtlasTorrent\Controllers\WarningsController;
 use AtlasTorrent\Controllers\WikiController;
@@ -190,6 +191,10 @@ $router->get('/parametres', static fn () => new \AtlasTorrent\Core\Http\Redirect
 $router->get('/parametres/securite', [SettingsController::class, 'security'])->setName('settings.security');
 $router->post('/parametres/mot-de-passe', [SettingsController::class, 'changePassword'])->setName('settings.password');
 $router->post('/parametres/codes-recuperation', [SettingsController::class, 'regenerateRecoveryCodes'])->setName('settings.recovery-codes');
+$router->get('/parametres/double-authentification', [TotpSettingsController::class, 'index'])->setName('settings.totp');
+$router->post('/parametres/double-authentification/demarrer', [TotpSettingsController::class, 'start'])->setName('settings.totp.start');
+$router->post('/parametres/double-authentification/confirmer', [TotpSettingsController::class, 'confirm'])->setName('settings.totp.confirm');
+$router->post('/parametres/double-authentification/desactiver', [TotpSettingsController::class, 'disable'])->setName('settings.totp.disable');
 
 // Préférences.
 $router->get('/parametres/notifications', [SettingsController::class, 'notifications'])->setName('settings.notifications');

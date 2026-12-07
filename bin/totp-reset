@@ -1,0 +1,61 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Core\Config;
+use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Core\Env;
+use AtlasTorrent\Core\Log\Logger;
+use AtlasTorrent\Repositories\UserRepository;
+
+/**
+ * Réinitialise la double authentification (TOTP) d'un compte : téléphone perdu.
+ *
+ * Le compte garde son mot de passe ; à sa prochaine action sensible, il est
+ * mené à l'activation d'un nouvel appareil. Réservé à qui a un accès shell au
+ * serveur (le propriétaire) : aucune route web n'offre cette opération.
+ *
+ * Usage : php bin/totp-reset <pseudo>
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$pseudo = trim((string) ($argv[1] ?? ''));
+
+if ($pseudo === '') {
+    fwrite(STDERR, "Usage : php bin/totp-reset <pseudo>\n");
+    exit(1);
+}
+
+$basePath = dirname(__DIR__);
+
+require $basePath . '/vendor/autoload.php';
+
+Env::load($basePath . '/.env');
+
+$config = new Config($basePath . '/config');
+$config->load();
+
+$logger = new Logger(
+    $basePath . '/storage/logs',
+    (string) $config->get('log.level', 'error'),
+    (int) $config->get('log.retention_days', 14),
+);
+$connection = new Connection((array) $config->get('database.connections.web', []), $logger);
+
+$userId = $connection->scalar(
+    'SELECT `id` FROM `users` WHERE `username_canonical` = :c',
+    ['c' => UserRepository::canonicalize($pseudo)],
+);
+
+if ($userId === null || $userId === false) {
+    fwrite(STDERR, "Compte introuvable.\n");
+    exit(1);
+}
+
+$connection->execute('DELETE FROM `user_totp` WHERE `user_id` = :u', ['u' => (int) $userId]);
+
+echo "Double authentification réinitialisée : le compte devra en activer une nouvelle.\n";

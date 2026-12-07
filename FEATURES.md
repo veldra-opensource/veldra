@@ -34,6 +34,10 @@ Le code secret numérique n'existe plus. Les codes de récupération à usage
 unique, remis à l'inscription, restent la seule voie de secours ; la page qui
 les affiche exige de cocher « J'ai conservé mes codes » avant de continuer.
 
+La double authentification par application (TOTP) est obligatoire pour le staff
+(administration, modération) et facultative pour les membres : Paramètres →
+Sécurité → Double authentification. Voir SECURITY.md.
+
 ### Inscription
 
 Lors de la création du compte, demander :
@@ -877,9 +881,9 @@ Verrous, tous côté serveur :
 
 - console allumée et rôle principal « propriétaire » (compte d'aperçu exclu),
   sinon la page répond 404 ;
-- permission `admin.maintenance` et mot de passe re-vérifié, comme toute page
+- permission `admin.maintenance` et double authentification (TOTP) re-vérifiée, comme toute page
   d'administration sensible ;
-- mot de passe ressaisi, valable 15 minutes, 5 essais par quart d'heure ;
+- la console a sa propre ressaisie, valable 15 minutes, 5 essais par quart d'heure ;
 - jeton CSRF, durée et taille de sortie bornées, réponses `no-store`.
 
 Zero Log : ni commande, ni requête, ni résultat n'est enregistré, pas même en

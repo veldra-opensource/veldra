@@ -11,22 +11,22 @@ use AtlasTorrent\Middleware\RequirePermission;
  * Le lien de secours pointait vers `/administration`, qui est justement la
  * route protégée par cette vérification : cliquer dessus y ramenait aussitôt.
  * De l'extérieur, le bouton semblait mort — et un membre qui avait oublié son
- * mot de passe restait enfermé sur cet écran, sans rien pour l'en sortir.
+ * membre restait enfermé sur cet écran, sans rien pour l'en sortir.
  *
  * Le test garde les deux moitiés du correctif : aucune sortie ne mène derrière
- * la barrière, et le chemin de récupération du mot de passe est proposé.
+ * la barrière, et un retour hors administration est proposé.
  */
 return static function (TestRunner $test): void {
     $basePath = dirname(__DIR__, 2);
 
-    $test->suite('Sortie de la vérification du mot de passe');
+    $test->suite('Sortie de la vérification en deux étapes');
 
     $view = new View($basePath . '/views');
     // Partagé par le layout : la mise en page l'attend sur chaque rendu.
     $view->share('csrfToken', 'jeton-de-test');
 
     $html = $view->render('admin.verify', [
-        'title' => 'Vérification du mot de passe',
+        'title' => 'Vérification en deux étapes',
         'retour' => '/administration',
         'csrfToken' => 'jeton-de-test',
     ]);
@@ -47,16 +47,20 @@ return static function (TestRunner $test): void {
     $test->same('aucune sortie ne renvoie derrière la barrière', [], $piegees);
 
     $test->assert(
-        'la récupération du mot de passe est proposée',
-        in_array('/compte-inaccessible', $liens, true),
+        'le retour au tableau de bord est proposé',
+        in_array('/tableau-de-bord', $liens, true),
+    );
+
+    $test->assert(
+        'la page demande un code TOTP, pas un mot de passe',
+        str_contains($html, 'name="code"') && !str_contains($html, 'type="password"'),
     );
 
     $test->assert(
         'une sortie hors administration est proposée',
         $liens !== [] && array_filter(
             $liens,
-            static fn (string $href): bool => !str_starts_with($href, '/administration')
-                && $href !== '/compte-inaccessible',
+            static fn (string $href): bool => !str_starts_with($href, '/administration'),
         ) !== [],
     );
 

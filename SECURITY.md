@@ -133,8 +133,27 @@ La colonne `secret_code_hash` subsiste, inutilisée, et ne reçoit plus pour les
 nouveaux comptes qu'un haché aléatoire : la supprimer invaliderait les sessions
 ouvertes et les jetons « rester connecté », qui en portent l'empreinte.
 Le mot de passe est redemandé avant les opérations sensibles (suppression de
-compte, QR code mobile, administration) ; la double authentification TOTP
-obligatoire pour le staff est prévue séparément.
+compte, QR code mobile, activation ou retrait de la double authentification).
+
+### Double authentification (TOTP)
+
+Obligatoire pour tout compte qui détient un droit d'administration, de
+modération ou de staff (préfixes `admin.`, `moderation.`, `staff.`,
+`user.restrict`, `user.manage_roles`) ; facultative pour les autres membres.
+
+- RFC 6238 : HMAC-SHA1, 6 chiffres, pas de 30 s, tolérance d'un pas de chaque
+  côté, compatible avec toute application d'authentification ;
+- le secret est chiffré en base (AES-256-GCM, clé `STAFF_CHAT_KEY`) ; changer
+  cette clé rend les secrets illisibles, et chaque compte doit alors être
+  réinitialisé ;
+- un code ne sert qu'une fois (protection contre le rejeu, `last_step`) ;
+- le site redemande un code toutes les 12 h pour les droits sensibles, et
+  l'application mobile toutes les 15 min ; sans TOTP activé, le staff est mené
+  à l'activation et l'API mobile d'administration reste fermée (`403 totp_requis`) ;
+- 5 essais par quart d'heure, puis la session est fermée ;
+- le staff ne peut pas désactiver sa double authentification ;
+- téléphone perdu : le propriétaire exécute `php bin/totp-reset <pseudo>` sur
+  le serveur ; aucune route web n'offre cette opération.
 
 ### Mot de passe
 

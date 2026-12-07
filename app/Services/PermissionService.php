@@ -6,6 +6,7 @@ namespace AtlasTorrent\Services;
 
 use AtlasTorrent\Core\Cache\CacheInterface;
 use AtlasTorrent\Core\Config;
+use AtlasTorrent\Middleware\RequirePermission;
 use AtlasTorrent\Repositories\PermissionRepository;
 use AtlasTorrent\Repositories\RoleRepository;
 
@@ -50,6 +51,23 @@ final class PermissionService
     public function hasAny(?int $userId, array $permissions): bool
     {
         return array_intersect($permissions, $this->allFor($userId)) !== [];
+    }
+
+    /**
+     * Le compte détient-il un droit dont l'exercice exige la double
+     * authentification (administration, modération, staff) ?
+     */
+    public function hasSensitive(?int $userId): bool
+    {
+        foreach ($this->allFor($userId) as $permission) {
+            foreach (RequirePermission::SENSITIVE_PREFIXES as $prefix) {
+                if (str_starts_with($permission, $prefix)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

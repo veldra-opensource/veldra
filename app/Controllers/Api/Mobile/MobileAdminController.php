@@ -13,6 +13,7 @@ use AtlasTorrent\Core\Validation\Validator;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Services\Api\ApiContext;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\TotpService;
 use AtlasTorrent\Services\Mobile\MobileAdminPresenter;
 use AtlasTorrent\Services\Mobile\MobileGuard;
 use AtlasTorrent\Services\Mobile\MobileSessionService;
@@ -27,11 +28,11 @@ use AtlasTorrent\Services\Staff\StaffChatService;
  *
  * Toute route sauf l'accueil et la vérification passe par
  * MobileGuard::requireAdmin() : jeton valide, permission exacte du site, code
- * secret ressaisi depuis moins de 15 minutes sur cette session.
+ * code TOTP ressaisi depuis moins de 15 minutes sur cette session.
  */
 final class MobileAdminController
 {
-    /** Essais de mot de passe avant de fermer la session mobile. */
+    /** Essais de code avant de fermer la session mobile. */
     private const MAX_ATTEMPTS = 5;
 
     public function __construct(
@@ -46,6 +47,7 @@ final class MobileAdminController
         private readonly StaffChatService $staffChat,
         private readonly AnnouncementService $announcements,
         private readonly SiteSettingsService $settings,
+        private readonly TotpService $totp,
     ) {
     }
 
@@ -73,7 +75,7 @@ final class MobileAdminController
     }
 
     /**
-     * Ressaisie du mot de passe.
+     * Ressaisie du code de double authentification (TOTP).
      *
      * Après MAX_ATTEMPTS échecs, la session mobile est fermée : un téléphone
      * volé ne permet pas d'essayer des codes indéfiniment, même lentement.
@@ -84,14 +86,18 @@ final class MobileAdminController
         $sessionId = (int) $this->context->mobileSessionId();
         $cle = 'mobile:elevate:' . $userId;
 
-        // `code` : ancien nom du champ, que les applications déjà installées
-        // envoient encore. Le champ porte désormais le mot de passe.
-        $input = $request->all();
-        if (!isset($input['password']) && isset($input['code'])) {
-            $input['password'] = $input['code'];
-        }
+        // Le champ `code` porte désormais le code TOTP à six chiffres (il portait
+        // le code secret, puis le mot de passe, dans les versions précédentes).
+        $data = Validator::make($request->all(), ['code' => 'required|string|max:20'])->validate();
 
-        $data = Validator::make($input, ['password' => 'required|string|max:255'])->validate();
+        // La double authentification est obligatoire pour l'administration : sans
+        // elle activée sur le site, l'application ne peut rien déverrouiller.
+        if (!$this->totp->isEnrolled($userId)) {
+            return new JsonResponse([
+                'error' => 'totp_requis',
+                'message' => 'Activez la double authentification sur le site (Paramètres → Sécurité) pour utiliser l’administration.',
+            ], 403);
+        }
 
         if ($this->limiter->tooManyAttempts($cle, self::MAX_ATTEMPTS)) {
             $this->sessions->close($sessionId, $userId);
@@ -99,7 +105,7 @@ final class MobileAdminController
             return new JsonResponse(['error' => 'session_fermee', 'message' => 'Trop d’essais : reconnectez-vous.'], 401);
         }
 
-        if (!$this->auth->verifyPassword($userId, (string) $data['password'])) {
+        if (!$this->totp->verify($userId, (string) $data['code'])) {
             $essais = $this->limiter->hit($cle, 900);
 
             if ($essais >= self::MAX_ATTEMPTS) {
@@ -110,7 +116,7 @@ final class MobileAdminController
 
             return new JsonResponse([
                 'error' => 'code_incorrect',
-                'message' => sprintf('Mot de passe incorrect. Encore %d essai(s).', self::MAX_ATTEMPTS - $essais),
+                'message' => sprintf('Code incorrect ou déjà utilisé. Encore %d essai(s).', self::MAX_ATTEMPTS - $essais),
             ], 422);
         }
 
