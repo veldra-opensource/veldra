@@ -76,8 +76,8 @@ final class UserTotpRepository extends Repository
     {
         return $this->connection->execute(
             'UPDATE `user_totp` SET `last_step` = :step
-             WHERE `user_id` = :id AND `confirmed_at` IS NOT NULL AND `last_step` < :step',
-            ['id' => $userId, 'step' => $step],
+             WHERE `user_id` = :id AND `confirmed_at` IS NOT NULL AND `last_step` < :limit',
+            ['id' => $userId, 'step' => $step, 'limit' => $step],
         ) === 1;
     }
 

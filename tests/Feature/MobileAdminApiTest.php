@@ -76,11 +76,11 @@ return static function (TestRunner $test): void {
     // Code TOTP valide du moment. `last_step` est remis à zéro : le test enchaîne
     // plusieurs vérifications dans la même fenêtre de 30 s, que la protection
     // contre le rejeu refuserait sinon (elle est testée à part, dans TotpTest).
-    $secret = '';
-    $code = static function () use (&$secret, $connection, $adminId): string {
+    $cleTotp = '';
+    $code = static function () use (&$cleTotp, $connection, $adminId): string {
         $connection->execute('UPDATE `user_totp` SET `last_step` = 0 WHERE `user_id` = :u', ['u' => $adminId]);
 
-        return TotpService::codeAt($secret, intdiv(time(), TotpService::PERIOD));
+        return TotpService::codeAt($cleTotp, intdiv(time(), TotpService::PERIOD));
     };
     $jetonMembre = $connexion($membre);
     $jeton = $connexion($admin);
@@ -88,8 +88,8 @@ return static function (TestRunner $test): void {
     // --- Sans double authentification activée, l'administration reste fermée --
     $test->same('admin sans TOTP : vérification refusée', 403, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '123456'], $jeton)->status());
 
-    $secret = $totp->begin($adminId);
-    $totp->confirm($adminId, TotpService::codeAt($secret, intdiv(time(), TotpService::PERIOD)));
+    $cleTotp = $totp->begin($adminId);
+    $totp->confirm($adminId, TotpService::codeAt($cleTotp, intdiv(time(), TotpService::PERIOD)));
 
     // --- Un membre n'a aucun accès, même en connaissant les routes ----------
     $test->same('membre : accueil admin refusé', 403, $appel('GET', '/api/mobile/v1/admin', [], $jetonMembre)->status());
@@ -103,7 +103,7 @@ return static function (TestRunner $test): void {
     $test->same('admin : accueil, non vérifié', false, $accueil['elevated'] ?? null);
     $test->same('admin : action bloquée tant que le code n’est pas ressaisi', 428, $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton)->status());
     $test->same('admin : mauvais code refusé', 422, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => '000000'], $jeton)->status());
-    $test->same('admin : bon code accepté', 200, $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => $code()], $jeton)->status());
+    $r = $appel('POST', '/api/mobile/v1/admin/verifier', ['code' => $code()], $jeton); $test->same('admin : bon code accepté', 200, $r->status());
 
     $membres = $appel('GET', '/api/mobile/v1/admin/membres', [], $jeton, ['q' => $membre]);
     $test->same('admin : liste des membres', 200, $membres->status());
