@@ -38,6 +38,12 @@ La double authentification par application (TOTP) est obligatoire pour le staff
 (administration, modération) et facultative pour les membres : Paramètres →
 Sécurité → Double authentification. Voir SECURITY.md.
 
+### Connexion par téléphone
+
+Facultative : Paramètres → Sécurité → « Connexion avec le téléphone ». Depuis la
+page de connexion, « Se connecter avec mon téléphone » affiche un QR code à
+confirmer dans l'application, sans retaper le mot de passe.
+
 ### Inscription
 
 Lors de la création du compte, demander :

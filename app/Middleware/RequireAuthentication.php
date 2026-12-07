@@ -41,6 +41,8 @@ final class RequireAuthentication implements Middleware
      */
     private const PUBLIC_PATHS = [
         '/connexion',
+        '/connexion/telephone',
+        '/connexion/telephone/etat',
         '/inscription',
         '/inscription/codes-de-recuperation',
         '/compte-inaccessible',

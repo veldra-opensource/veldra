@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var AtlasTorrent\Models\User $user
  * @var int $remainingCodes
+ * @var bool $phoneLogin
  * @var array<int, string>|null $newCodes
  * @var string $section
  * @var string $csrfToken
@@ -131,6 +132,31 @@ ob_start();
     </p>
 
     <p><a class="button button--ghost" href="/parametres/double-authentification">Gérer la double authentification</a></p>
+</section>
+
+<section class="card settings__card">
+    <h3 class="settings__section">Connexion avec le téléphone</h3>
+
+    <p class="settings__note">
+        Depuis la page de connexion, affichez un QR code et confirmez-le dans
+        l'application Veldra, sans retaper votre mot de passe. Facultatif :
+        elle est <strong><?= $phoneLogin ? 'activée' : 'désactivée' ?></strong>.
+    </p>
+
+    <form class="form" method="post" action="/parametres/connexion-telephone" autocomplete="off">
+        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <input type="hidden" name="enabled" value="<?= $phoneLogin ? '0' : '1' ?>">
+        <?= $view->include('components.field', [
+            'name' => 'current_password',
+            'label' => 'Mot de passe actuel',
+            'type' => 'password',
+            'required' => true,
+            'attributes' => ['autocomplete' => 'current-password'],
+        ]) ?>
+        <div class="form-actions">
+            <button class="button button--ghost" type="submit"><?= $phoneLogin ? 'Désactiver' : 'Activer' ?></button>
+        </div>
+    </form>
 </section>
 
 <section class="card settings__card">

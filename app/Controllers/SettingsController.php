@@ -12,6 +12,7 @@ use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AccountService;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\PhoneLoginService;
 use AtlasTorrent\Services\PreferenceService;
 use AtlasTorrent\Services\RecoveryCodeService;
 
@@ -47,6 +48,7 @@ final class SettingsController extends Controller
         private readonly AccountService $account,
         private readonly PreferenceService $preferences,
         private readonly RecoveryCodeService $recoveryCodes,
+        private readonly PhoneLoginService $phoneLogin,
     ) {
         parent::__construct($view, $session);
     }
@@ -59,6 +61,7 @@ final class SettingsController extends Controller
             'active' => 'settings',
             'section' => 'securite',
             'remainingCodes' => $this->recoveryCodes->remainingFor($this->userId()),
+            'phoneLogin' => $this->phoneLogin->isEnabled($this->userId()),
             // Affichés une seule fois, juste après régénération.
             'newCodes' => $this->session->getFlash(self::RECOVERY_KEY),
         ]);
