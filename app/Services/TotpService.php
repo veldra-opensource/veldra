@@ -120,15 +120,16 @@ final class TotpService
      */
     public static function uri(string $username, #[SensitiveParameter] string $secret): string
     {
-        return sprintf(
-            'otpauth://totp/%s:%s?secret=%s&issuer=%s&algorithm=SHA1&digits=%d&period=%d',
-            rawurlencode(self::ISSUER),
-            rawurlencode($username),
-            $secret,
-            rawurlencode(self::ISSUER),
-            self::DIGITS,
-            self::PERIOD,
-        );
+        // SHA1, six chiffres et 30 secondes sont les valeurs standard TOTP.
+        // Les omettre garde le QR dans la capacité du générateur local (106 octets).
+        $issuer = rawurlencode(self::ISSUER);
+        $label = $issuer . ':' . rawurlencode($username);
+        $query = '?secret=' . $secret . '&issuer=' . $issuer;
+        $uri = 'otpauth://totp/' . $label . $query;
+
+        // Un pseudo long ou Unicode peut dépasser cette capacité après encodage.
+        // Seul le libellé affiché devient générique ; le secret reste identique.
+        return strlen($uri) <= 106 ? $uri : 'otpauth://totp/' . $issuer . $query;
     }
 
     // --- Cœur de l'algorithme (sans état, testable) -------------------------
