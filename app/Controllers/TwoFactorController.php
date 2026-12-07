@@ -12,6 +12,7 @@ use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\TotpService;
+use AtlasTorrent\Support\LocalPath;
 use AtlasTorrent\Middleware\RequirePermission;
 
 /**
@@ -115,12 +116,6 @@ final class TwoFactorController extends Controller
      */
     private function safeReturn(string $retour): string
     {
-        $retour = trim($retour);
-
-        if ($retour === '' || $retour[0] !== '/' || str_starts_with($retour, '//') || str_contains($retour, '://')) {
-            return '/administration';
-        }
-
-        return mb_substr($retour, 0, 255);
+        return LocalPath::sanitize($retour, '/administration');
     }
 }

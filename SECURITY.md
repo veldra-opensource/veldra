@@ -170,7 +170,7 @@ droits sensibles du staff exigent toujours leur code TOTP.
 
 Aucune adresse email n'est liée aux comptes. Un membre qui a perdu à la fois son
 mot de passe et ses codes de récupération ouvre une demande (`/contacter-le-staff`).
-Le staff qui a `user.restrict` (double authentification à jour) émet depuis la
+Le staff qui a `user.manage_roles` (les administrateurs ; double authentification à jour) émet depuis la
 fiche du membre un **code de récupération unique** qui remplace tous ses codes ;
 le membre le saisit sur `/mot-de-passe-oublie` avec son pseudo et choisit un
 nouveau mot de passe, ce qui ferme toutes ses sessions. Le staff ne voit ni ne

@@ -14,6 +14,7 @@ use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\PermissionService;
 use AtlasTorrent\Services\TotpService;
+use AtlasTorrent\Support\LocalPath;
 use AtlasTorrent\Support\QrCode;
 
 /**
@@ -185,12 +186,6 @@ final class TotpSettingsController extends Controller
     /** Destination de retour bornée à un chemin local du site. */
     private function safeReturn(string $retour): string
     {
-        $retour = trim($retour);
-
-        if ($retour === '' || $retour[0] !== '/' || str_starts_with($retour, '//') || str_contains($retour, '://')) {
-            return '';
-        }
-
-        return mb_substr($retour, 0, 255);
+        return LocalPath::sanitize($retour, '');
     }
 }

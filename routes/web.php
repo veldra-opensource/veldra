@@ -553,7 +553,6 @@ $router->group(
     ['prefix' => '/administration/utilisateurs/{id:\d+}', 'middleware' => [RequireUserRestrict::class]],
     static function (Router $router): void {
         $router->post('/restriction', [AdminUsersController::class, 'restrict'])->setName('admin.users.restrict');
-        $router->post('/reinitialiser-acces', [AdminUsersController::class, 'resetAccess'])->setName('admin.users.reset-access');
     },
 );
 
@@ -561,6 +560,7 @@ $router->group(
     ['prefix' => '/administration/utilisateurs/{id:\d+}', 'middleware' => [RequireUserManageRoles::class]],
     static function (Router $router): void {
         $router->post('/role', [AdminUsersController::class, 'role'])->setName('admin.users.role');
+        $router->post('/reinitialiser-acces', [AdminUsersController::class, 'resetAccess'])->setName('admin.users.reset-access');
         $router->post('/role-secondaire/accorder', [AdminUsersController::class, 'grantRole'])->setName('admin.users.grant-role');
         $router->post('/role-secondaire/retirer', [AdminUsersController::class, 'revokeRole'])->setName('admin.users.revoke-role');
     },
