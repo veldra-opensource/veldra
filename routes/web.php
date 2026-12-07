@@ -56,6 +56,8 @@ use AtlasTorrent\Controllers\StaffChatController;
 use AtlasTorrent\Controllers\StaffNoteController;
 use AtlasTorrent\Controllers\Auth\AccountSwitchController;
 use AtlasTorrent\Controllers\Auth\LoginController;
+use AtlasTorrent\Controllers\Auth\PhoneLoginController;
+use AtlasTorrent\Controllers\PhoneLoginSettingsController;
 use AtlasTorrent\Controllers\Auth\RecoveryController;
 use AtlasTorrent\Controllers\Auth\RegisterController;
 use AtlasTorrent\Controllers\Community\ChatController;
@@ -133,6 +135,8 @@ $router->group(
     static function (Router $router): void {
         $router->get('/connexion', [LoginController::class, 'show'])->setName('login');
         $router->post('/connexion', [LoginController::class, 'authenticate'])->setName('login.store');
+        $router->get('/connexion/telephone', [PhoneLoginController::class, 'show'])->setName('login.phone');
+        $router->get('/connexion/telephone/etat', [PhoneLoginController::class, 'status'])->setName('login.phone.status');
     },
 );
 
@@ -216,6 +220,7 @@ $router->post('/parametres/supprimer', [ProfileSettingsController::class, 'destr
 $router->get('/parametres/acces', [AccessSettingsController::class, 'index'])->setName('settings.access');
 $router->post('/parametres/acces/passkey', [AccessSettingsController::class, 'regeneratePasskey'])->setName('settings.passkey');
 $router->post('/parametres/acces/rss', [AccessSettingsController::class, 'regenerateRssKey'])->setName('settings.rss-key');
+$router->post('/parametres/connexion-telephone', [PhoneLoginSettingsController::class, 'toggle'])->setName('settings.phone-login');
 $router->post('/parametres/acces/qr-mobile', [AccessSettingsController::class, 'createMobileQr'])->setName('settings.mobile-qr');
 $router->post('/parametres/acces/jetons', [AccessSettingsController::class, 'createToken'])->setName('settings.token.create');
 $router->post('/parametres/acces/jetons/{id:\d+}/publication', [AccessSettingsController::class, 'toggleUploadScope'])->setName('settings.token.upload');

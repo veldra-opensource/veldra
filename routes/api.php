@@ -8,6 +8,7 @@ use AtlasTorrent\Controllers\Api\TorrentSubmissionController;
 use AtlasTorrent\Controllers\Api\V1Controller;
 use AtlasTorrent\Core\Routing\Router;
 use AtlasTorrent\Controllers\Api\Mobile\MobileAdminController;
+use AtlasTorrent\Controllers\Api\Mobile\MobileWebLoginController;
 use AtlasTorrent\Controllers\Api\Mobile\MobileAuthController;
 use AtlasTorrent\Controllers\Api\Mobile\MobileBugReportController;
 use AtlasTorrent\Controllers\Api\Mobile\MobileCatalogController;
@@ -80,6 +81,7 @@ $router->group(
     static function (Router $router): void {
         $router->get('/moi', [MobileAuthController::class, 'me'])->setName('api.mobile.me');
         $router->post('/deconnexion', [MobileAuthController::class, 'logout'])->setName('api.mobile.logout');
+        $router->post('/connexion-web/approuver', [MobileWebLoginController::class, 'approve'])->setName('api.mobile.web-login.approve');
         $router->get('/sessions', [MobileAuthController::class, 'sessions'])->setName('api.mobile.sessions');
         $router->post('/sessions/{id:\d+}/revoquer', [MobileAuthController::class, 'revoke'])
             ->setName('api.mobile.sessions.revoke');

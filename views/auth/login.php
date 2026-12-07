@@ -55,6 +55,9 @@ $view->start('content');
 
     <div class="auth-card__footer">
         <p class="auth-card__recovery">
+            <a href="/connexion/telephone">Se connecter avec mon téléphone</a>
+        </p>
+        <p class="auth-card__recovery">
             <a href="/compte-inaccessible">Mot de passe oublié ?</a>
         </p>
 

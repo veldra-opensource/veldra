@@ -37,6 +37,7 @@ declare(strict_types=1);
 
     <script src="<?= e(versioned_asset('/assets/js/main.js')) ?>" type="module"></script>
     <script src="<?= e(versioned_asset('/assets/js/registration-credentials.js')) ?>" type="module"></script>
+    <script src="<?= e(versioned_asset('/assets/js/phone-login.js')) ?>" type="module"></script>
     <?php $dragonVer = filemtime(__DIR__ . '/../../public/assets/js/dragon.js'); ?>
     <script src="<?= e(asset('/assets/js/dragon.js')) ?>?v=<?= (int) $dragonVer ?>" type="module"></script>
 </body>

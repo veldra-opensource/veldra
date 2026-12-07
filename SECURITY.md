@@ -155,6 +155,17 @@ modération ou de staff (préfixes `admin.`, `moderation.`, `staff.`,
 - téléphone perdu : le propriétaire exécute `php bin/totp-reset <pseudo>` sur
   le serveur ; aucune route web n'offre cette opération.
 
+### Connexion par confirmation sur téléphone
+
+Facultative, désactivée par défaut ; le membre l'active (mot de passe redemandé)
+dans Paramètres → Sécurité. La page `/connexion/telephone` affiche un QR code
+(`veldra-web:…`, 256 bits, empreinte seule en base, usage unique, 2 minutes) que
+l'application, où le membre est déjà connecté, scanne puis approuve
+(`POST /api/mobile/v1/connexion-web/approuver`). Seul le navigateur qui a affiché
+le code, et qui le garde dans sa session, peut ouvrir la session du site. Les
+mêmes refus que la connexion par mot de passe s'appliquent (maintenance). Les
+droits sensibles du staff exigent toujours leur code TOTP.
+
 ### Mot de passe
 
 Obligatoire :
