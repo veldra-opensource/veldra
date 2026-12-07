@@ -100,6 +100,11 @@ Conséquences :
 
 ### Personnalisation profil
 
+Dans Paramètres → Profil, un membre peut changer son pseudo après confirmation
+de son mot de passe et de son code secret. Le nouveau pseudo sert à la
+connexion. Les publications et les droits restent liés au même compte.
+Les anciens pseudos sont réservés pour empêcher leur réutilisation.
+
 L'utilisateur peut choisir :
 
 - avatar

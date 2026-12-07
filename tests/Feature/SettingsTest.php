@@ -337,8 +337,29 @@ return static function (TestRunner $test): void {
             ForbiddenException::class,
             fn () => $tokens->revoke($id, $userId),
         );
+        $newName = $name . '_renamed';
+        $test->throws(
+            'le changement de pseudo exige le code secret',
+            ForbiddenException::class,
+            fn () => $account->changeUsername($userId, $newName, $newPassword, '789', $auth),
+        );
+        $test->throws(
+            'le changement de pseudo refuse les noms réservés',
+            ForbiddenException::class,
+            fn () => $account->changeUsername($userId, 'admin', $newPassword, '06651213', $auth),
+        );
+        $account->changeUsername($userId, $newName, $newPassword, '06651213', $auth);
+        $test->same('le nouveau pseudo conserve le compte', $userId, $auth->verifyCredentials($newName, $newPassword, '06651213'));
+        $test->same('l’ancien pseudo ne permet plus la connexion', null, $auth->verifyCredentials($name, $newPassword, '06651213'));
+        $test->assert('l’ancien pseudo reste indisponible, quelle que soit la casse', $users->usernameExists(strtoupper($name)));
+        $test->throws(
+            'l’inscription ne peut pas reprendre un ancien pseudo',
+            ForbiddenException::class,
+            fn () => $auth->register(strtoupper($name), $password, $secretCode),
+        );
     } finally {
         $connection->execute('DELETE FROM `users` WHERE `id` = :id', ['id' => $userId]);
+        $connection->execute('DELETE FROM `reserved_former_usernames` WHERE `username_canonical` = :name', ['name' => $name]);
 
         foreach (glob($mediaDir . '/*.webp') ?: [] as $file) {
             @unlink($file);

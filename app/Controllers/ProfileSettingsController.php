@@ -9,6 +9,8 @@ use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
+use AtlasTorrent\Core\Security\RateLimiter;
+use AtlasTorrent\Core\Exceptions\ValidationException;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Models\User;
 use AtlasTorrent\Services\AccountDeletionService;
@@ -34,6 +36,7 @@ final class ProfileSettingsController extends Controller
         private readonly AccountDeletionService $deletion,
         private readonly ReputationService $reputation,
         private readonly BadgeService $badges,
+        private readonly RateLimiter $limiter,
     ) {
         parent::__construct($view, $session);
     }
@@ -65,6 +68,37 @@ final class ProfileSettingsController extends Controller
         $this->flash('success', 'Profil enregistré.');
 
         return $this->redirect('/parametres');
+    }
+
+    public function changeUsername(Request $request): Response
+    {
+        $user = $this->currentUser();
+        $url = '/parametres/profil#pseudo';
+
+        try {
+            $data = $this->validate($request, [
+                'username' => \AtlasTorrent\Validators\RegistrationValidator::USERNAME_RULE,
+                'current_password' => 'required|string|max:255',
+                'secret_code' => 'required|string|max:9',
+            ]);
+            if ($this->limiter->hit('change-username:' . $user->id, 900) > 5) {
+                throw new ForbiddenException('Trop de tentatives. Réessayez dans quelques minutes.');
+            }
+            $this->account->changeUsername($user->id, $data['username'], $data['current_password'], $data['secret_code'], $this->auth);
+        } catch (ValidationException $invalid) {
+            $errors = $invalid->errors();
+            $this->flash('danger', reset($errors)[0] ?? $invalid->getMessage());
+
+            return $this->redirect($url);
+        } catch (ForbiddenException $refusal) {
+            $this->flash('danger', $refusal->getMessage());
+
+            return $this->redirect($url);
+        }
+
+        $this->flash('success', 'Pseudo mis à jour. Utilisez-le lors de votre prochaine connexion.');
+
+        return $this->redirect($url);
     }
 
     public function updateAvatar(Request $request): Response

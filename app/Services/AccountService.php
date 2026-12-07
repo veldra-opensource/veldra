@@ -58,6 +58,30 @@ final class AccountService
         }
     }
 
+    public function changeUsername(
+        int $userId,
+        string $username,
+        #[SensitiveParameter] string $password,
+        #[SensitiveParameter] string $secretCode,
+        AuthService $auth,
+    ): void {
+        $this->connection->transaction(function () use ($userId, $username, $password, $secretCode, $auth): void {
+            $user = $this->users->lockActiveAccount($userId);
+            if ($user === null || UserRepository::isReserved($user->username)
+                || $auth->verifyCredentials($user->username, $password, $secretCode) !== $userId) {
+                throw new ForbiddenException('Impossible de confirmer votre identité.');
+            }
+
+            if ($user->username === $username) {
+                throw new ForbiddenException('Saisissez un pseudo différent de votre pseudo actuel.');
+            }
+
+            if (UserRepository::isReserved($username) || !$this->users->changeUsername($userId, $user->username, $username)) {
+                throw new ForbiddenException('Ce pseudo est indisponible.');
+            }
+        });
+    }
+
     /**
      * Change le mot de passe.
      *

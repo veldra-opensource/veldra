@@ -201,6 +201,7 @@ $router->post('/parametres/preferences-rapide', [SettingsController::class, 'qui
 
 // Profil.
 $router->get('/parametres/profil', [ProfileSettingsController::class, 'profile'])->setName('settings.profile');
+$router->post('/parametres/profil/pseudo', [ProfileSettingsController::class, 'changeUsername'])->setName('settings.username');
 $router->post('/parametres/profil/modifier', [ProfileSettingsController::class, 'updateProfile'])->setName('settings.profile.update');
 $router->post('/parametres/profil/avatar', [ProfileSettingsController::class, 'updateAvatar'])->setName('settings.avatar');
 $router->post('/parametres/profil/avatar/supprimer', [ProfileSettingsController::class, 'removeAvatar'])->setName('settings.avatar.remove');

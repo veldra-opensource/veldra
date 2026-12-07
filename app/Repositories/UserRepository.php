@@ -159,12 +159,63 @@ final class UserRepository extends Repository
         );
     }
 
+    public function changeUsername(int $userId, string $oldUsername, string $username): bool
+    {
+        $canonical = self::canonicalize($username);
+        $changed = $this->connection->execute(
+            'UPDATE IGNORE `users` SET `username` = :username, `username_canonical` = :canonical WHERE `id` = :id',
+            ['username' => $username, 'canonical' => $canonical, 'id' => $userId],
+        );
+        if ($changed !== 1) {
+            return false;
+        }
+
+        // Une correction de casse ne libère aucun identifiant de connexion.
+        if ($this->findByUsername($oldUsername) !== null) {
+            return true;
+        }
+
+        if (!$this->usernameCanBeClaimed($canonical)) {
+            return false;
+        }
+        $this->reserveUsername(self::canonicalize($oldUsername));
+
+        return true;
+    }
+
     public function usernameExists(string $username): bool
     {
+        $canonical = self::canonicalize($username);
+
         return (int) $this->connection->scalar(
             'SELECT COUNT(*) FROM `users` WHERE `username_canonical` = :u',
-            ['u' => self::canonicalize($username)],
-        ) > 0;
+            ['u' => $canonical],
+        ) > 0 || $this->connection->selectOne(
+            'SELECT 1 FROM `reserved_former_usernames` WHERE `username_canonical` = :canonical',
+            ['canonical' => $canonical],
+        ) !== null;
+    }
+
+    private function reserveUsername(string $canonical): bool
+    {
+        return $this->connection->execute(
+            'INSERT IGNORE INTO `reserved_former_usernames` (`username_canonical`) VALUES (:canonical)',
+            ['canonical' => $canonical],
+        ) === 1;
+    }
+
+    private function usernameCanBeClaimed(string $canonical): bool
+    {
+        if (!$this->reserveUsername($canonical)) {
+            return false;
+        }
+
+        $this->connection->execute(
+            'DELETE FROM `reserved_former_usernames` WHERE `username_canonical` = :canonical',
+            ['canonical' => $canonical],
+        );
+
+        return true;
     }
 
     /**
@@ -225,7 +276,17 @@ final class UserRepository extends Repository
             $attributes['created_at'] = $createdAt;
         }
 
-        return $this->insert($attributes);
+        return $this->connection->transaction(function () use ($attributes): int {
+            $id = $this->insert($attributes);
+
+            // L'index des comptes sérialise la prise du pseudo avec un renommage
+            // concurrent. L'index des réservations empêche ensuite sa reprise.
+            if (!$this->usernameCanBeClaimed($attributes['username_canonical'])) {
+                throw new \AtlasTorrent\Core\Exceptions\ForbiddenException('Ce pseudo est indisponible.');
+            }
+
+            return $id;
+        });
     }
 
     /**

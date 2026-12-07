@@ -16,6 +16,8 @@ use AtlasTorrent\Services\AuthService;
  */
 final class RegistrationValidator
 {
+    public const USERNAME_RULE = 'required|string|alpha_dash|between:3,32';
+
     /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>
@@ -26,7 +28,7 @@ final class RegistrationValidator
         $input = CredentialsInput::normalize($input);
 
         $data = Validator::make($input, [
-            'username' => 'required|string|alpha_dash|between:3,32',
+            'username' => self::USERNAME_RULE,
             'password' => 'required|string|min:' . CredentialStrength::PASSWORD_MIN . '|max:255|confirmed',
             'secret_code' => 'required|integer|range:0,' . AuthService::SECRET_CODE_MAX . '|confirmed',
             'terms' => 'required|accepted',

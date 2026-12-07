@@ -47,10 +47,27 @@ ob_start();
         </div>
     </dl>
 
-    <p class="settings__note">
-        Le pseudo ne se change pas : il identifie vos messages et vos échanges
-        auprès des autres membres.
-    </p>
+    <form class="form" id="pseudo" method="post" action="/parametres/profil/pseudo">
+        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <div class="field">
+            <label class="field__label" for="new-username">Nouveau pseudo</label>
+            <input class="field__input" id="new-username" name="username" type="text"
+                   autocomplete="off" minlength="3" maxlength="32" required>
+        </div>
+        <div class="field">
+            <label class="field__label" for="username-password">Mot de passe actuel</label>
+            <input class="field__input" id="username-password" name="current_password" type="password"
+                   autocomplete="current-password" maxlength="255" required>
+        </div>
+        <div class="field">
+            <label class="field__label" for="username-secret-code">Code secret</label>
+            <input class="field__input" id="username-secret-code" name="secret_code" type="password"
+                   inputmode="numeric" autocomplete="off" maxlength="9" required>
+        </div>
+        <div class="form-actions">
+            <button class="button button--primary" type="submit">Changer mon pseudo</button>
+        </div>
+    </form>
 </section>
 
 <?php if ($reputation['breakdown'] !== []) : ?>
