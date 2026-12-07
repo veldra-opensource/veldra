@@ -11,6 +11,7 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AccountDeletionService;
+use AtlasTorrent\Services\Staff\AccessResetService;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Staff\AdminUserService;
 use AtlasTorrent\Services\Staff\UserNoteService;
@@ -32,6 +33,7 @@ final class AdminUsersController extends Controller
         private readonly AdminUserService $admin,
         private readonly UserNoteService $userNotes,
         private readonly AccountDeletionService $deletion,
+        private readonly AccessResetService $accessReset,
     ) {
         parent::__construct($view, $session);
     }
@@ -57,6 +59,9 @@ final class AdminUsersController extends Controller
             'title' => 'Dossier utilisateur',
             'active' => 'admin-users',
             'data' => $data,
+            'canResetAccess' => $this->accessReset->canReset((int) $this->auth->id(), (int) $data['user']->id),
+            // Affiché une seule fois, juste après l'émission.
+            'issuedCode' => $this->session->getFlash('staff_recovery_code'),
             'canDeleteAccount' => $this->deletion->canDeleteAdministratively($this->auth->user(), $data['user']),
             'levels' => AdminUserService::RESTRICTION_LEVELS,
             'roles' => $this->admin->roles(),
@@ -105,6 +110,24 @@ final class AdminUsersController extends Controller
         $this->flash('success', 'Niveau de restriction mis à jour.');
 
         return $this->back($request, '/administration/utilisateurs');
+    }
+
+    /** Émet un code de récupération à transmettre à un membre qui a tout perdu. */
+    public function resetAccess(Request $request): Response
+    {
+        $userId = (int) $request->route('id');
+
+        try {
+            $code = $this->accessReset->issue((int) $this->auth->id(), $userId);
+        } catch (ForbiddenException $refusal) {
+            $this->flash('danger', $refusal->getMessage());
+
+            return $this->redirect('/administration/utilisateurs/' . $userId);
+        }
+
+        $this->session->flash('staff_recovery_code', $code);
+
+        return $this->redirect('/administration/utilisateurs/' . $userId . '#reinitialisation');
     }
 
     public function role(Request $request): Response

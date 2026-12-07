@@ -15,6 +15,8 @@ declare(strict_types=1);
  * @var string $csrfToken
  * @var callable(string): bool $can
  * @var bool $canDeleteAccount
+ * @var bool $canResetAccess
+ * @var string|null $issuedCode
  */
 
 $view->extend('layouts.app');
@@ -463,6 +465,29 @@ foreach ($roles as $r) {
         </div>
     </form>
 </section>
+<?php if ($canResetAccess || is_string($issuedCode)) : ?>
+    <section id="reinitialisation" class="card">
+        <h2 class="settings__section">Réinitialiser l'accès</h2>
+        <?php if (is_string($issuedCode)) : ?>
+            <div class="alert alert--warning" role="alert">
+                Code de récupération à transmettre au membre. <strong>Il n'est affiché qu'une fois.</strong>
+                Le membre le saisit sur « Mot de passe oublié » avec son pseudo, puis choisit un nouveau mot de passe.
+            </div>
+            <p><code><?= e($issuedCode) ?></code></p>
+        <?php endif; ?>
+        <?php if ($canResetAccess) : ?>
+            <p>Pour un membre qui a perdu son mot de passe <strong>et</strong> ses codes de récupération : émet un code
+                à usage unique, qui remplace tous ses codes actuels. Transmettez-le par l'adresse de contact de sa demande de support.</p>
+            <form class="form" method="post" action="/administration/utilisateurs/<?= e($user->id) ?>/reinitialiser-acces">
+                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                <div class="form__actions">
+                    <button class="button button--ghost" type="submit"
+                            data-confirm="Émettre un code de récupération pour ce compte ?">Émettre un code</button>
+                </div>
+            </form>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
 <?php if ($canDeleteAccount) : ?>
     <section id="suppression" class="card">
         <h2 class="settings__section">Suppression définitive du compte</h2>

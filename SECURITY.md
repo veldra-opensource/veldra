@@ -166,6 +166,19 @@ le code, et qui le garde dans sa session, peut ouvrir la session du site. Les
 mêmes refus que la connexion par mot de passe s'appliquent (maintenance). Les
 droits sensibles du staff exigent toujours leur code TOTP.
 
+### Perte du mot de passe et des codes de récupération
+
+Aucune adresse email n'est liée aux comptes. Un membre qui a perdu à la fois son
+mot de passe et ses codes de récupération ouvre une demande (`/contacter-le-staff`).
+Le staff qui a `user.restrict` (double authentification à jour) émet depuis la
+fiche du membre un **code de récupération unique** qui remplace tous ses codes ;
+le membre le saisit sur `/mot-de-passe-oublie` avec son pseudo et choisit un
+nouveau mot de passe, ce qui ferme toutes ses sessions. Le staff ne voit ni ne
+choisit jamais le mot de passe. Même hiérarchie que les restrictions (rôle
+strictement supérieur, jamais soi-même, jamais le compte de démonstration ni les
+pseudos réservés) ; chaque émission est consignée au journal de modération
+(`user.access_reset`).
+
 ### Mot de passe
 
 Obligatoire :
