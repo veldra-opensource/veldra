@@ -44,6 +44,12 @@ Facultative : Paramètres → Sécurité → « Connexion avec le téléphone »
 page de connexion, « Se connecter avec mon téléphone » affiche un QR code à
 confirmer dans l'application, sans retaper le mot de passe.
 
+### Réinitialisation de l'accès par le staff
+
+Fiche d'un membre (Administration → Utilisateurs) → « Réinitialiser l'accès » :
+émet un code de récupération à usage unique, affiché une seule fois, à
+transmettre au membre qui a tout perdu. Voir SECURITY.md.
+
 ### Inscription
 
 Lors de la création du compte, demander :

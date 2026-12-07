@@ -553,6 +553,7 @@ $router->group(
     ['prefix' => '/administration/utilisateurs/{id:\d+}', 'middleware' => [RequireUserRestrict::class]],
     static function (Router $router): void {
         $router->post('/restriction', [AdminUsersController::class, 'restrict'])->setName('admin.users.restrict');
+        $router->post('/reinitialiser-acces', [AdminUsersController::class, 'resetAccess'])->setName('admin.users.reset-access');
     },
 );
 
