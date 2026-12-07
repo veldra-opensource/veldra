@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services;
 
+use AtlasTorrent\Core\Config;
 use AtlasTorrent\Repositories\WebLoginRepository;
 use SensitiveParameter;
 
@@ -19,6 +20,11 @@ use SensitiveParameter;
  * 2 minutes de validité ; seule la session qui a affiché le code peut le
  * consommer. Un code vu par un tiers ne lui ouvre rien : s'il l'approuve avec
  * son propre téléphone, c'est son propre compte qui s'ouvrirait.
+ *
+ * Limite connue de tout QR de connexion : un attaquant qui montre SON QR à une
+ * victime lui fait ouvrir la session de l'attaquant sur le compte de la victime.
+ * Le nombre à confirmer (`number_match`) rend l'attaque plus difficile ; il ne
+ * remplace pas la vigilance du membre.
  */
 final class PhoneLoginService
 {
@@ -27,8 +33,26 @@ final class PhoneLoginService
 
     public const TTL_SECONDS = 120;
 
-    public function __construct(private readonly WebLoginRepository $requests)
+    public function __construct(
+        private readonly WebLoginRepository $requests,
+        private readonly ?Config $config = null,
+    ) {
+    }
+
+    /** Le nombre affiché sur la page doit-il être saisi dans l'application ? */
+    public function numberRequired(): bool
     {
+        return (bool) $this->config?->get('security.phone_login.number_match', false);
+    }
+
+    /**
+     * Nombre à deux chiffres dérivé du code : le navigateur l'affiche, le
+     * membre le confirme dans l'application. Un QR code montré à quelqu'un
+     * d'autre, sans la page qui l'accompagne, ne suffit plus à le faire approuver.
+     */
+    public function number(#[SensitiveParameter] string $code): string
+    {
+        return sprintf('%02d', hexdec(substr(hash('sha256', 'veldra-web-number:' . $code), 0, 6)) % 100);
     }
 
     public function isEnabled(int $userId): bool
@@ -56,9 +80,17 @@ final class PhoneLoginService
     }
 
     /** Appelé depuis l'application : le membre confirme la demande. */
-    public function approve(int $userId, #[SensitiveParameter] string $code): bool
+    public function approve(int $userId, #[SensitiveParameter] string $code, ?string $number = null): bool
     {
-        return $this->valid($code) && $this->requests->approve($this->fingerprint($code), $userId);
+        if (!$this->valid($code)) {
+            return false;
+        }
+
+        if ($this->numberRequired() && !hash_equals($this->number($code), trim((string) $number))) {
+            return false;
+        }
+
+        return $this->requests->approve($this->fingerprint($code), $userId);
     }
 
     /** 'pending' | 'approved' | 'gone'. */

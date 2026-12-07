@@ -51,6 +51,7 @@ final class PhoneLoginController extends Controller
             'title' => 'Connexion avec le téléphone',
             'qr' => QrCode::svg($code, 260),
             'minutes' => intdiv(PhoneLoginService::TTL_SECONDS, 60),
+            'number' => $this->phoneLogin->numberRequired() ? $this->phoneLogin->number($code) : null,
         ])->withHeaders(['Cache-Control' => 'private, no-store']);
     }
 

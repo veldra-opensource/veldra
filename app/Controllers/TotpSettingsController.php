@@ -13,6 +13,7 @@ use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\PermissionService;
+use AtlasTorrent\Services\Staff\ModerationLogService;
 use AtlasTorrent\Services\TotpService;
 use AtlasTorrent\Support\LocalPath;
 use AtlasTorrent\Support\QrCode;
@@ -39,6 +40,7 @@ final class TotpSettingsController extends Controller
         private readonly TotpService $totp,
         private readonly PermissionService $permissions,
         private readonly RateLimiter $limiter,
+        private readonly ModerationLogService $log,
     ) {
         parent::__construct($view, $session);
     }
@@ -123,6 +125,13 @@ final class TotpSettingsController extends Controller
         // L'activation vient de prouver la possession du second facteur : la
         // session est re-vérifiée, on ne redemande pas un code aussitôt.
         $this->session->put('2fa_verified_at', time());
+        // Premier facteur posé sur un compte à droits sensibles : consigné, pour
+        // qu'un second téléphone lié par quelqu'un qui connaît le mot de passe
+        // laisse une trace que le propriétaire peut relire.
+        if ($this->permissions->hasSensitive($userId)) {
+            $this->log->record($userId, 'totp.enabled', 'user', $userId, 'Double authentification activée');
+        }
+
         $this->flash('success', 'Double authentification activée.');
 
         return $this->redirect($retour !== '' ? $retour : '/parametres/double-authentification');

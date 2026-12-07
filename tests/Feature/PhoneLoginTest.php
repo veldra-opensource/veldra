@@ -8,6 +8,8 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Core\Security\Hash;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Core\Config;
+use AtlasTorrent\Repositories\WebLoginRepository;
 use AtlasTorrent\Services\PhoneLoginService;
 
 /**
@@ -70,6 +72,17 @@ return static function (TestRunner $test): void {
     $expire = $service->start();
     $connection->execute('UPDATE `web_login_requests` SET `expires_at` = NOW() - INTERVAL 1 SECOND WHERE `used_at` IS NULL AND `approved_at` IS NULL');
     $test->same('demande expirée refusée', false, $service->approve($userId, $expire));
+
+    // Nombre à confirmer : avec l'option, l'approbation exige le nombre de la page.
+    $config = new Config(dirname(__DIR__, 2) . '/config');
+    $config->load();
+    $config->set('security.phone_login.number_match', true);
+    $strict = new PhoneLoginService($container->make(WebLoginRepository::class), $config);
+    $nombre = $strict->start();
+    $test->same('nombre exigé : absent refusé', false, $strict->approve($userId, $nombre));
+    $test->same('nombre exigé : faux refusé', false, $strict->approve($userId, $nombre, $strict->number($nombre) === '00' ? '01' : '00'));
+    $test->same('nombre exigé : bon nombre accepté', true, $strict->approve($userId, $nombre, $strict->number($nombre)));
+    $test->assert('le nombre a deux chiffres', preg_match('/^\d{2}$/', $strict->number($nombre)) === 1);
 
     // Désactiver retire la fonction et annule ce qui était approuvé.
     $prete = $service->start();
