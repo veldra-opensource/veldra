@@ -404,7 +404,7 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                             ?>
                             <?= $view->include('components.badge', ['label' => $label, 'tone' => $tone]) ?>
                             <?php if ($status === 'no_seed') : ?>
-                                <span class="upload__queue-meta">Démarrez le partage sur le tracker Veldra.</span>
+                                <span class="upload__queue-meta">Dans votre client BitTorrent, vérifiez que les fichiers sont à 100 %, démarrez le partage et vérifiez que le tracker Veldra est fonctionnel.</span>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

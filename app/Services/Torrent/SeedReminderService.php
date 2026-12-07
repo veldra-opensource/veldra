@@ -36,7 +36,7 @@ final class SeedReminderService
 
     private const ECART_MIN_HEURES = 3;
 
-    /** Publications examinées au plus par passe. */
+    /** Taille d’un lot de vérifications auprès du tracker. */
     private const LOT = 500;
 
     private const TITRE_MAX = 50;
@@ -76,34 +76,39 @@ final class SeedReminderService
             return $counts;
         }
 
-        $dues = [];
-
-        foreach ($this->reminders->pendingSince($paliers[0], self::LOT) as $ref) {
-            $palier = $this->palierAtteint($ref['age_minutes'], $paliers);
-
-            if ($palier > $ref['level']) {
-                $dues[$ref['id']] = $ref + ['due' => $palier];
-            }
-        }
-
-        if ($dues === []) {
-            return $counts;
-        }
-
-        $seeds = $this->seedCheck->statuses(array_column($dues, 'uploader_id', 'id'));
         $parAuteur = [];
+        $afterId = 0;
 
-        foreach ($dues as $id => $ref) {
-            $statut = $seeds[$id] ?? SeedVerificationService::INCONNU;
+        do {
+            $page = $this->reminders->pendingSince($paliers[0], self::LOT, $afterId);
+            $dues = [];
 
-            if ($statut === SeedVerificationService::NON_SEEDE) {
-                $parAuteur[$ref['uploader_id']][] = $ref;
-            } elseif ($statut === SeedVerificationService::SEEDE) {
-                $counts['seeding']++;
-            } else {
-                $counts['unknown']++;
+            foreach ($page as $ref) {
+                $afterId = $ref['id'];
+                $palier = $this->palierAtteint($ref['age_minutes'], $paliers);
+
+                if ($palier > $ref['level']) {
+                    $dues[$ref['id']] = $ref + ['due' => $palier];
+                }
             }
-        }
+
+            if ($dues === []) {
+                continue;
+            }
+
+            $seeds = $this->seedCheck->statuses(array_column($dues, 'uploader_id', 'id'));
+            foreach ($dues as $id => $ref) {
+                $statut = $seeds[$id] ?? SeedVerificationService::INCONNU;
+
+                if ($statut === SeedVerificationService::NON_SEEDE) {
+                    $parAuteur[$ref['uploader_id']][] = $ref;
+                } elseif ($statut === SeedVerificationService::SEEDE) {
+                    $counts['seeding']++;
+                } else {
+                    $counts['unknown']++;
+                }
+            }
+        } while (count($page) === self::LOT);
 
         foreach ($parAuteur as $auteurId => $refs) {
             $precedente = $this->history->latestOfType($auteurId, self::TYPE);
@@ -119,7 +124,7 @@ final class SeedReminderService
                 continue;
             }
 
-            $this->notifications->notify($auteurId, self::TYPE, $this->message($refs, $rejectHours), '/upload');
+            $this->notifications->notify($auteurId, self::TYPE, $this->message($refs, $rejectHours), '/upload#mes-envois');
             $this->marquer($refs, true);
             $counts['notified']++;
         }
@@ -138,11 +143,11 @@ final class SeedReminderService
 
         $texte = $seule
             ? sprintf(
-                'Attention : votre publication « %s » n’est pas en seed. Mettez-la en seed pour qu’elle soit validée',
+                'Aucun partage détecté sur Veldra pour « %s ». Démarrez votre client pour débloquer la validation',
                 mb_strimwidth($refs[0]['title'], 0, self::TITRE_MAX, '…'),
             )
             : sprintf(
-                'Attention : %d de vos publications ne sont pas en seed. Mettez-les en seed pour qu’elles soient validées',
+                'Veldra ne détecte aucun partage pour %d de vos publications. Démarrez votre client pour débloquer la validation',
                 count($refs),
             );
 

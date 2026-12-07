@@ -152,6 +152,10 @@ return static function (TestRunner $test): void {
         $compte = $service->run();
         $titres = $relances();
         $test->same('une seule notification regroupée', 1, count($titres));
+        $test->same('la relance ouvre directement les envois', '/upload#mes-envois', $connection->scalar(
+            'SELECT `url` FROM `notifications` WHERE `user_id` = :u AND `type` = :t',
+            ['u' => $userId, 't' => SeedReminderService::TYPE],
+        ));
         $test->assert('elle compte les deux publications sans seed', str_contains($titres[0] ?? '', '2 de vos publications'));
         $test->assert('elle annonce le refus de la plus ancienne', str_contains($titres[0] ?? '', 'refusée dans environ 41 h'));
         $test->same('palier 1 h noté', 1, $palier('deux-heures'));

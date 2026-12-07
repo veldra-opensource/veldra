@@ -22,7 +22,7 @@ final class TorrentSeedReminderRepository extends Repository
      *
      * @return list<array{id: int, uploader_id: int, title: string, age_minutes: int, level: int}>
      */
-    public function pendingSince(int $minHours, int $limit): array
+    public function pendingSince(int $minHours, int $limit, int $afterId): array
     {
         $rows = $this->connection->select(
             'SELECT t.`id`, t.`uploader_id`, t.`title`,
@@ -31,14 +31,15 @@ final class TorrentSeedReminderRepository extends Repository
              FROM `torrents` t
              LEFT JOIN `torrent_seed_reminders` r ON r.`torrent_id` = t.`id`
              WHERE t.`status` = \'pending\'
+               AND t.`id` > :after_id
                AND t.`created_at` < (NOW() - INTERVAL :hours HOUR)
                AND NOT EXISTS (
                    SELECT 1 FROM `validated_torrent_publications` v
                    WHERE v.`user_id` = t.`uploader_id` AND v.`info_hash` = t.`info_hash`
                )
-             ORDER BY t.`created_at` ASC, t.`id` ASC
+             ORDER BY t.`id` ASC
              LIMIT ' . max(1, $limit),
-            ['hours' => max(1, $minHours)],
+            ['hours' => max(1, $minHours), 'after_id' => $afterId],
         );
 
         return array_map(
