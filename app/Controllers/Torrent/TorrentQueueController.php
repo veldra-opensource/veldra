@@ -47,7 +47,12 @@ final class TorrentQueueController extends Controller
     {
         // Les publications dont l'auteur seede passent en tête : ce sont les
         // seules que le staff peut mettre en ligne tout de suite.
-        $file = $this->queue->page(max(1, (int) $request->query('page', 1)), self::PER_PAGE);
+        $filter = $request->query('seed', '');
+        $file = $this->queue->page(
+            max(1, (int) $request->query('page', 1)),
+            self::PER_PAGE,
+            is_string($filter) ? $filter : '',
+        );
 
         // La file est ouverte : toutes les alertes « torrent à valider »,
         // qui menaient ici, sont vues.
@@ -63,6 +68,7 @@ final class TorrentQueueController extends Controller
             'pages' => $file['pages'],
             'total' => $file['total'],
             'seedCounts' => $file['seedCounts'],
+            'seedFilter' => $file['filter'],
             // Les décisions récentes accompagnent la file plutôt que l'accueil
             // de la modération : c'est ici qu'on tranche, c'est donc ici que
             // savoir ce qui vient d'être tranché sert à quelque chose.

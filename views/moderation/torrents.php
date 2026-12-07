@@ -39,21 +39,31 @@ $SEED_LABELS = [
     </div>
 </header>
 
-<?php if ($total > 0 && isset($seedCounts)) : ?>
+<?php $seedFilter ??= ''; ?>
+<?php if (isset($seedCounts) && array_sum($seedCounts) > 0) : ?>
     <section class="card">
-        <div class="queue__seed-counts" aria-label="État de toute la file">
-            <?= $view->include('components.badge', ['label' => $seedCounts['seed'] . ' — Seed confirmé, prêts à examiner', 'tone' => 'success']) ?>
-            <?= $view->include('components.badge', ['label' => $seedCounts['no_seed'] . ' — Sans seed, validation bloquée', 'tone' => 'warning']) ?>
-            <?= $view->include('components.badge', ['label' => $seedCounts['unknown'] . ' — Seed non vérifiable', 'tone' => 'neutral']) ?>
-        </div>
+        <nav class="queue__seed-counts" aria-label="Filtrer les publications par état du seed">
+            <?php foreach ([
+                '' => ['Tous', array_sum($seedCounts)],
+                'seed' => ['Prêts à valider', $seedCounts['seed']],
+                'no_seed' => ['Validation bloquée : sans seed', $seedCounts['no_seed']],
+                'unknown' => ['Seed non vérifiable', $seedCounts['unknown']],
+            ] as $key => [$label, $count]) : ?>
+                <a class="button button--small <?= $seedFilter === $key ? 'button--primary' : 'button--ghost' ?>"
+                   href="/moderation/torrents<?= $key === '' ? '' : '?seed=' . e($key) ?>"
+                   <?= $seedFilter === $key ? 'aria-current="page"' : '' ?>>
+                    <?= e($label) ?> (<?= e($count) ?>)
+                </a>
+            <?php endforeach; ?>
+        </nav>
     </section>
 <?php endif; ?>
 
 <?php if ($items === []) : ?>
     <?= $view->include('components.empty', [
         'icon' => 'inbox',
-        'title' => 'La file est vide',
-        'text' => 'Toutes les publications ont été traitées.',
+        'title' => $seedFilter === '' ? 'La file est vide' : 'Aucune publication dans ce filtre',
+        'text' => $seedFilter === '' ? 'Toutes les publications ont été traitées.' : 'Choisissez Tous pour afficher les autres publications.',
     ]) ?>
 <?php else : ?>
     <form id="queue-bulk" method="post" action="/moderation/torrents/valider-masse" class="queue__bulk">
@@ -166,7 +176,7 @@ $SEED_LABELS = [
 
     <?= $view->include('components.pagination', [
         'url' => '/moderation/torrents',
-        'query' => [],
+        'query' => $seedFilter === '' ? [] : ['seed' => $seedFilter],
         'page' => $page,
         'pages' => $pages,
     ]) ?>

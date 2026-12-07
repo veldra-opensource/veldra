@@ -39,14 +39,11 @@ final class PendingQueueService
      * `reminders` donne, par publication, la date de la dernière relance
      * automatique envoyée à son auteur (voir SeedReminderService).
      *
-     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int, seedCounts: array<string, int>}
+     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int, seedCounts: array<string, int>, filter: string}
      */
-    public function page(int $page, int $perPage): array
+    public function page(int $page, int $perPage, string $filter = ''): array
     {
         $refs = $this->publications->pendingRefs();
-        $total = count($refs);
-        $pages = max(1, (int) ceil($total / $perPage));
-        $page = max(1, min($page, $pages));
 
         $seeds = [];
         foreach (array_chunk($refs, self::BATCH_SIZE) as $batch) {
@@ -56,8 +53,20 @@ final class PendingQueueService
         $counts = ['seed' => 0, 'no_seed' => 0, 'unknown' => 0];
         foreach ($refs as $ref) {
             $status = $seeds[$ref['id']] ?? SeedVerificationService::INCONNU;
-            ++$counts[isset($counts[$status]) ? $status : 'unknown'];
+            if (!isset($counts[$status])) {
+                $status = SeedVerificationService::INCONNU;
+            }
+            $seeds[$ref['id']] = $status;
+            ++$counts[$status];
         }
+
+        $filter = isset($counts[$filter]) ? $filter : '';
+        if ($filter !== '') {
+            $refs = array_values(array_filter($refs, static fn (array $ref): bool => $seeds[$ref['id']] === $filter));
+        }
+        $total = count($refs);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = max(1, min($page, $pages));
 
         // usort est stable : l'ancienneté reste l'ordre dans chaque groupe.
         usort($refs, fn (array $a, array $b): int => $this->rang($seeds, $a['id']) <=> $this->rang($seeds, $b['id']));
@@ -79,6 +88,7 @@ final class PendingQueueService
             'reminders' => $this->reminders->lastSent($itemIds),
             'total' => $total,
             'seedCounts' => $counts,
+            'filter' => $filter,
             'pages' => $pages,
             'page' => $page,
         ];

@@ -137,6 +137,11 @@ return static function (TestRunner $test): void {
             [$ids['seed-ancien'], $ids['seed-recent']], array_map('intval', array_column($large['items'], 'id')));
         $test->assert('compteurs sur la totalité de la file', $large['total'] >= 509
             && array_sum($large['seedCounts']) === $large['total'] && $large['seedCounts']['seed'] >= 2);
+        $ready = $queue->page(1, 1, 'seed');
+        $test->same('filtre seed : première page', $ids['seed-ancien'], (int) $ready['items'][0]['id']);
+        $test->same('filtre seed : seconde page', $ids['seed-recent'], (int) $queue->page(2, 1, 'seed')['items'][0]['id']);
+        $test->same('filtre seed : compte global inchangé', $large['seedCounts'], $ready['seedCounts']);
+        $test->same('filtre sans seed : publication concernée', $ids['sans'], (int) $queue->page(1, 1, 'no_seed')['items'][0]['id']);
     } finally {
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` = :u', ['u' => $userId]);
         $connection->execute('DELETE FROM `users` WHERE `id` = :u', ['u' => $userId]);
