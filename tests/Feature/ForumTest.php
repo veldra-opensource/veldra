@@ -169,13 +169,12 @@ return static function (TestRunner $test): void {
     );
 
     $password = 'une-phrase-de-passe-solide';
-    $secretCode = '42424242';
 
     $aName = 'forum_a_' . bin2hex(random_bytes(3));
     $bName = 'forum_b_' . bin2hex(random_bytes(3));
 
-    $auth->register($aName, $password, $secretCode);
-    $auth->register($bName, $password, $secretCode);
+    $auth->register($aName, $password);
+    $auth->register($bName, $password);
 
     $author = $users->findByUsername($aName);
     $replier = $users->findByUsername($bName);

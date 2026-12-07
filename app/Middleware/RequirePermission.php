@@ -30,7 +30,7 @@ use Closure;
  */
 abstract class RequirePermission implements Middleware
 {
-    /** Durée de validité d'une re-vérification du code secret. */
+    /** Durée de validité d'une re-vérification du mot de passe. */
     public const TWO_FACTOR_TTL_SECONDS = 43200; // 12 h
 
     /** Préfixes de permissions dont l'exercice exige la fraîcheur du facteur. */
@@ -57,7 +57,7 @@ abstract class RequirePermission implements Middleware
         if ($this->sensitive($permission) && !$this->fresh()) {
             if ($request->isMethod('POST')) {
                 throw new ForbiddenException(
-                    'Votre code secret doit être re-vérifié avant cette action. '
+                    'Votre mot de passe doit être re-vérifié avant cette action. '
                     . 'Ouvrez « Administration » pour le confirmer, puis recommencez.'
                 );
             }

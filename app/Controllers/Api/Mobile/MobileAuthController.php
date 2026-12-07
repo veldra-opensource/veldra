@@ -26,7 +26,7 @@ use AtlasTorrent\Validators\CredentialsInput;
 /**
  * Connexion de l'application mobile.
  *
- * Mêmes trois facteurs que le site (pseudo, mot de passe, code secret), mêmes
+ * Mêmes éléments que le site (pseudo, mot de passe), mêmes
  * garde-fous : blocage après trop d'échecs par pseudo et par origine,
  * plafond de connexions réussies, maintenance. Seule différence : au lieu
  * d'ouvrir une session de navigateur, on délivre un jeton de session mobile.
@@ -131,14 +131,10 @@ final class MobileAuthController
         $data = Validator::make(CredentialsInput::normalize($request->all()), [
             'username' => 'required|string|max:32',
             'password' => 'required|string|max:255',
-            'secret_code' => 'required|integer|range:0,' . AuthService::SECRET_CODE_MAX,
             'device' => 'nullable|string|max:60',
         ], [
             'username.required' => 'Renseignez votre pseudo.',
             'password.required' => 'Renseignez votre mot de passe.',
-            'secret_code.required' => 'Renseignez votre code secret.',
-            'secret_code.integer' => 'Le code secret ne contient que des chiffres.',
-            'secret_code.range' => 'Le code secret doit être compris entre 0 et ' . AuthService::SECRET_CODE_MAX . '.',
         ])->validate();
 
         $username = (string) $data['username'];
@@ -158,7 +154,7 @@ final class MobileAuthController
             ], 429, ['Retry-After' => (string) $attente]);
         }
 
-        $userId = $this->auth->verifyCredentials($username, (string) $data['password'], (string) $data['secret_code']);
+        $userId = $this->auth->verifyCredentials($username, (string) $data['password']);
 
         if ($userId === null) {
             if (!$isPreview) {

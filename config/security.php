@@ -26,12 +26,13 @@ return [
     // Protection brute force. Le message d'échec reste identique quelle que
     // soit la cause, pour ne jamais révéler l'existence d'un pseudo.
     //
-    // Trois essais : le compteur est commun à la connexion et à la
-    // récupération, sinon un compte bloqué d'un côté resterait attaquable de
+    // Huit essais : sans code secret, une faute de frappe sur le mot de passe
+    // ne doit pas fermer le compte pour un quart d'heure. Le compteur est
+    // commun à la connexion et à la récupération, sinon un compte bloqué d'un côté resterait attaquable de
     // l'autre. Il n'est pas repoussé par les tentatives suivantes — un tiers
     // pourrait sinon maintenir le compte d'autrui fermé indéfiniment.
     'auth' => [
-        'max_attempts' => (int) Env::get('AUTH_MAX_ATTEMPTS', 3),
+        'max_attempts' => (int) Env::get('AUTH_MAX_ATTEMPTS', 8),
         'decay_seconds' => (int) Env::get('AUTH_DECAY_SECONDS', 900),
     ],
 

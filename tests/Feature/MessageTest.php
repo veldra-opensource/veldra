@@ -135,14 +135,13 @@ return static function (TestRunner $test): void {
     );
 
     $password = 'une-phrase-de-passe-solide';
-    $secretCode = '42424242';
 
     $names = [];
     $ids = [];
 
     foreach (['a', 'b', 'c', 'd'] as $suffix) {
         $name = 'msg_' . $suffix . '_' . bin2hex(random_bytes(3));
-        $auth->register($name, $password, $secretCode);
+        $auth->register($name, $password);
         $names[$suffix] = $name;
         $ids[$suffix] = (int) $users->findByUsername($name)?->id;
     }

@@ -83,8 +83,8 @@ return static function (TestRunner $test): void {
 
     // Comptes créés au niveau le plus bas, puis promus au rôle voulu : la
     // permission `staff.chat` ne doit venir que du rôle, pas du seeder.
-    $auth->register($adminName, $password, '42424242');
-    $auth->register($memberName, $password, '42424242');
+    $auth->register($adminName, $password);
+    $auth->register($memberName, $password);
 
     $admin = $users->findByUsername($adminName);
     $member = $users->findByUsername($memberName);

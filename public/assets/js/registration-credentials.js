@@ -149,7 +149,7 @@ function bouton(libelle, titre) {
  * l'écran suivant. Le fichier le dit, plutôt que de laisser croire qu'il
  * contient tout.
  */
-function contenu(pseudo, mdp, code) {
+function contenu(pseudo, mdp) {
     const date = new Date().toLocaleString('fr-FR');
 
     return [
@@ -158,7 +158,6 @@ function contenu(pseudo, mdp, code) {
         '',
         `Pseudo        : ${pseudo}`,
         `Mot de passe  : ${mdp}`,
-        `Code secret   : ${code}`,
         '',
         '-----------------------------------------------------------',
         'Ce fichier est en clair. Quiconque a accès à cet ordinateur a',
@@ -174,8 +173,8 @@ function contenu(pseudo, mdp, code) {
     ].join('\n');
 }
 
-function telecharger(pseudo, mdp, code) {
-    const blob = new Blob([contenu(pseudo, mdp, code)], { type: 'text/plain;charset=utf-8' });
+function telecharger(pseudo, mdp) {
+    const blob = new Blob([contenu(pseudo, mdp)], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const lien = document.createElement('a');
 
@@ -244,7 +243,6 @@ function installerExport(formulaire) {
                 id,
                 pseudo: champs.username.value.trim(),
                 mdp: champs.password.value,
-                code: champs.secret_code.value.replace(/\s+/gu, ''),
             }));
             champs.credential_export_id.value = id;
         } catch {
@@ -272,7 +270,7 @@ function proposerExport() {
     const note = document.createElement('p');
     note.className = 'credential-export__note';
     note.textContent = 'Ce fichier contient vos identifiants en clair. Rangez-les dans un gestionnaire de mots de passe, puis supprimez le fichier.';
-    action.addEventListener('click', () => telecharger(sauvegarde.pseudo, sauvegarde.mdp, sauvegarde.code));
+    action.addEventListener('click', () => telecharger(sauvegarde.pseudo, sauvegarde.mdp));
     zone.replaceChildren(action, note);
 }
 

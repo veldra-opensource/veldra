@@ -36,7 +36,7 @@ final class AccessSettingsController extends Controller
     /** Clé de session portant le QR code de connexion à afficher une fois. */
     private const QR_KEY = '__mobile_qr';
 
-    /** Essais du code secret avant de fermer la session. */
+    /** Essais du mot de passe avant de fermer la session. */
     private const QR_MAX_ATTEMPTS = 5;
 
     public function __construct(
@@ -117,17 +117,17 @@ final class AccessSettingsController extends Controller
     /**
      * Crée un QR code de connexion pour l'application mobile.
      *
-     * Le code secret est redemandé : le QR code ouvre une session, il ne doit
+     * Le mot de passe est redemandé : le QR code ouvre une session, il ne doit
      * pas pouvoir être obtenu d'un simple coup d'œil sur un navigateur resté
      * ouvert.
      */
     public function createMobileQr(Request $request): Response
     {
-        $data = $this->validate($request, ['secret_code' => 'required|string|max:20']);
-        $code = preg_replace('/\s+/u', '', (string) $data['secret_code']) ?? '';
+        $data = $this->validate($request, ['password' => 'required|string|max:255']);
+        $code = (string) $data['password'];
         $cle = 'qr-mobile:secret:' . $this->userId();
 
-        // Le code secret est le second facteur : on ne le laisse pas deviner
+        // Le mot de passe est redemandé : on ne le laisse pas deviner
         // depuis une session de navigateur restée ouverte. Après 5 essais
         // faux, la session est fermée.
         if ($this->limiter?->tooManyAttempts($cle, self::QR_MAX_ATTEMPTS)) {
@@ -136,7 +136,7 @@ final class AccessSettingsController extends Controller
             return $this->redirect('/connexion');
         }
 
-        if ($this->mobileQr === null || !$this->auth->verifySecretCode($this->userId(), $code)) {
+        if ($this->mobileQr === null || !$this->auth->verifyPassword($this->userId(), $code)) {
             $essais = $this->limiter?->hit($cle, 900) ?? 0;
 
             if ($essais >= self::QR_MAX_ATTEMPTS) {
@@ -145,7 +145,7 @@ final class AccessSettingsController extends Controller
                 return $this->redirect('/connexion');
             }
 
-            $this->flash('danger', 'Code secret incorrect.');
+            $this->flash('danger', 'Mot de passe incorrect.');
 
             return $this->redirect('/parametres/acces#qr-mobile');
         }

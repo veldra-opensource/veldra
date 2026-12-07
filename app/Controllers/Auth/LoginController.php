@@ -20,7 +20,7 @@ use AtlasTorrent\Validators\CredentialsInput;
 /**
  * Connexion.
  *
- * Trois facteurs : pseudo, mot de passe, code secret numérique (FEATURES.md).
+ * Pseudo et mot de passe (FEATURES.md).
  */
 final class LoginController extends Controller
 {
@@ -66,7 +66,6 @@ final class LoginController extends Controller
                 $request,
                 (string) $data['username'],
                 (string) $data['password'],
-                (string) $data['secret_code'],
             );
         } catch (ForbiddenException $refus) {
             return $this->reject($request, $refus->getMessage());
@@ -100,8 +99,8 @@ final class LoginController extends Controller
 
         $this->flash('danger', $message);
 
-        // Le pseudo est réaffiché pour éviter une double saisie ; les deux
-        // secrets ne sont jamais renvoyés au navigateur.
+        // Le pseudo est réaffiché pour éviter une double saisie ; le mot
+        // de passe n'est jamais renvoyé au navigateur.
         $this->session->flash('old', ['username' => $request->string('username')]);
 
         return $this->redirect('/connexion');

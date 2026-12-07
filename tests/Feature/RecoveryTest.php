@@ -38,34 +38,6 @@ return static function (TestRunner $test): void {
     $config = new Config($basePath . '/config');
     $config->load();
 
-    // --- Solidité du code secret : indépendante de la base -------------------
-    $test->suite('Solidité du code secret');
-
-    // Paires plutôt que clés : une clé numérique devient un entier, et le
-    // passer à un paramètre `string` en mode strict lève un TypeError au lieu
-    // de la ValidationException qu'on veut observer.
-    $faibles = [
-        ['12345678', 'une suite croissante'],
-        ['87654321', 'une suite décroissante'],
-        ['00000000', 'un chiffre unique'],
-        ['12121212', 'deux chiffres alternés'],
-        ['19901990', 'un bloc répété'],
-        ['1234', 'un code trop court'],
-    ];
-
-    foreach ($faibles as [$code, $libelle]) {
-        $test->throws(
-            $libelle . ' est refusé',
-            ValidationException::class,
-            static fn () => RegistrationValidator::assertSecretCodeStrength($code),
-        );
-    }
-
-    foreach (['48207193', '30859823', '90218374'] as $solide) {
-        RegistrationValidator::assertSecretCodeStrength($solide);
-        $test->assert('« ' . $solide .' » est accepté', true);
-    }
-
     $logger = new Logger($basePath . '/storage/logs', 'critical');
     $connection = new Connection((array) $config->get('database.connections.migration', []), $logger);
 
@@ -115,73 +87,47 @@ return static function (TestRunner $test): void {
 
     $nom = 'rec_' . bin2hex(random_bytes(4));
     $motDePasse = 'une-phrase-de-passe-solide';
-    $codeSecret = '48207193';
 
-    $codes = $auth->register($nom, $motDePasse, $codeSecret);
+    $codes = $auth->register($nom, $motDePasse);
     $userId = (int) $users->findByUsername($nom)?->id;
 
     try {
         // --- Une preuve fausse ne change rien --------------------------------
         $test->throws(
-            'un code secret faux est refusé',
+            'un code de récupération faux est refusé',
             ForbiddenException::class,
-            static fn () => $recovery->resetPasswordWithSecretCode($nom, '11223344', 'un-mot-de-passe-neuf'),
+            static fn () => $recovery->resetPasswordWithRecoveryCode($nom, 'faux-code-de-recuperation', 'un-mot-de-passe-neuf'),
         );
 
         $test->throws(
             'un pseudo inconnu est refusé de la même façon',
             ForbiddenException::class,
-            static fn () => $recovery->resetPasswordWithSecretCode('personne-ici', $codeSecret, 'un-mot-de-passe-neuf'),
+            static fn () => $recovery->resetPasswordWithRecoveryCode('personne-ici', $codes[1], 'un-mot-de-passe-neuf'),
         );
 
         $test->assert(
             'après un échec, l’ancien mot de passe fonctionne toujours',
-            $auth->attempt($nom, $motDePasse, $codeSecret) !== null,
+            $auth->attempt($nom, $motDePasse) !== null,
         );
-
-        // --- Mot de passe réinitialisé par le code secret ----------------------
-        $nouveau = 'mon-nouveau-mot-de-passe';
-        $recovery->resetPasswordWithSecretCode($nom, $codeSecret, $nouveau);
-
-        $test->same('l’ancien mot de passe ne fonctionne plus', null, $auth->attempt($nom, $motDePasse, $codeSecret));
-        $test->assert('le nouveau fonctionne', $auth->attempt($nom, $nouveau, $codeSecret) !== null);
 
         // Un mot de passe faible est refusé, comme à l'inscription.
         $test->throws(
             'un nouveau mot de passe trop court est refusé',
             ForbiddenException::class,
-            static fn () => $recovery->resetPasswordWithSecretCode($nom, $codeSecret, 'court'),
+            static fn () => $recovery->resetPasswordWithRecoveryCode($nom, $codes[1], 'court'),
         );
 
         // --- Mot de passe réinitialisé par un code de récupération -------------
         $encore = 'encore-un-autre-mot-de-passe';
         $recovery->resetPasswordWithRecoveryCode($nom, $codes[0], $encore);
 
-        $test->assert('le code de récupération ouvre le mot de passe', $auth->attempt($nom, $encore, $codeSecret) !== null);
+        $test->assert('le code de récupération ouvre le mot de passe', $auth->attempt($nom, $encore) !== null);
 
         $test->throws(
             'le même code de récupération ne sert pas deux fois',
             ForbiddenException::class,
             static fn () => $recovery->resetPasswordWithRecoveryCode($nom, $codes[0], 'un-mot-de-passe-de-plus'),
         );
-
-        // --- Code secret réinitialisé par le mot de passe ------------------------
-        $test->throws(
-            'un mot de passe faux ne change pas le code secret',
-            ForbiddenException::class,
-            static fn () => $recovery->resetSecretCode($nom, 'mauvais-mot-de-passe', '90218374'),
-        );
-
-        $test->throws(
-            'un nouveau code secret devinable est refusé',
-            ValidationException::class,
-            static fn () => $recovery->resetSecretCode($nom, $encore, '12345678'),
-        );
-
-        $recovery->resetSecretCode($nom, $encore, '90218374');
-
-        $test->same('l’ancien code secret ne fonctionne plus', null, $auth->attempt($nom, $encore, $codeSecret));
-        $test->assert('le nouveau code secret fonctionne', $auth->attempt($nom, $encore, '90218374') !== null);
 
         // --- Les sessions sont fermées -------------------------------------------
         // Sur le stockage réel, c'est-à-dire des fichiers. Ce test insérait une
@@ -197,7 +143,7 @@ return static function (TestRunner $test): void {
         $voisin = $dossier . '/sess_test' . bin2hex(random_bytes(8));
         file_put_contents($voisin, sprintf('__user_id|i:%d;', $userId + 999000));
 
-        $recovery->resetPasswordWithSecretCode($nom, '90218374', 'dernier-mot-de-passe-choisi');
+        $recovery->resetPasswordWithRecoveryCode($nom, $codes[2], 'dernier-mot-de-passe-choisi');
 
         $test->assert('la réinitialisation ferme la session du compte', !file_exists($fichier));
         $test->assert('les sessions des autres comptes survivent', file_exists($voisin));

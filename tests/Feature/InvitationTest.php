@@ -99,7 +99,6 @@ return static function (TestRunner $test): void {
             static fn () => $auth->register(
                 $registrationName,
                 'Une phrase de passe pour les tests',
-                '123456',
                 completeRegistration: static function (int $userId): void {
                     throw new ForbiddenException('Finalisation refusée.');
                 },

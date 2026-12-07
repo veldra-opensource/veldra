@@ -123,9 +123,8 @@ return static function (TestRunner $test): void {
 
     $name = 'del_' . bin2hex(random_bytes(4));
     $password = 'une-phrase-de-passe-solide';
-    $secretCode = '42424242';
 
-    $auth->register($name, $password, $secretCode);
+    $auth->register($name, $password);
     $userId = (int) $users->findByUsername($name)?->id;
 
     $test->assert('pseudo du compte système réservé', UserRepository::isReserved('compte-supprime'));
@@ -184,17 +183,11 @@ return static function (TestRunner $test): void {
     }
 
     try {
-        // --- Les deux facteurs sont exigés ---------------------------------------
+        // --- Le mot de passe est exigé ---------------------------------------
         $test->throws(
             'un mot de passe faux bloque la fermeture',
             ForbiddenException::class,
-            fn () => $deletion->delete($userId, 'mauvais', $secretCode),
-        );
-
-        $test->throws(
-            'un code secret faux bloque aussi',
-            ForbiddenException::class,
-            fn () => $deletion->delete($userId, $password, '11111111'),
+            fn () => $deletion->delete($userId, 'mauvais'),
         );
 
         $test->assert(
@@ -205,10 +198,10 @@ return static function (TestRunner $test): void {
         // --- Fermeture -------------------------------------------------------------
         $http->available = false;
         $test->throws('tracker indisponible : fermeture refusée', ForbiddenException::class,
-            fn () => $deletion->delete($userId, $password, $secretCode));
+            fn () => $deletion->delete($userId, $password));
         $test->assert('échec de révocation : compte conservé', $users->findById($userId) !== null);
         $http->available = true;
-        $deletion->delete($userId, $password, $secretCode);
+        $deletion->delete($userId, $password);
         $test->same('clé révoquée avant fermeture', 'https://tracker.invalid/api/internal/users/' . $userId, end($http->deleted));
 
         $test->same('le pseudo n’existe plus', null, $users->findByUsername($name));
@@ -222,7 +215,7 @@ return static function (TestRunner $test): void {
         $test->same(
             'les anciens identifiants ne connectent plus',
             null,
-            $auth->attempt($name, $password, $secretCode),
+            $auth->attempt($name, $password),
         );
 
         $test->same(
@@ -303,8 +296,8 @@ return static function (TestRunner $test): void {
 
     $adminName = 'admin_del_' . bin2hex(random_bytes(4));
     $targetName = 'del_' . bin2hex(random_bytes(4));
-    $auth->register($adminName, $password, $secretCode);
-    $auth->register($targetName, $password, $secretCode);
+    $auth->register($adminName, $password);
+    $auth->register($targetName, $password);
     $adminId = $users->findByUsername($adminName)->id;
     $target = $users->findByUsername($targetName);
 

@@ -18,8 +18,9 @@ use AtlasTorrent\Validators\RegistrationValidator;
 /**
  * Inscription.
  *
- * Sans adresse email (FEATURES.md) : pseudo, mot de passe, code secret
- * numérique, et acceptation du règlement.
+ * Sans adresse email (FEATURES.md) : pseudo, mot de passe et acceptation du
+ * règlement. Les codes de récupération, seule voie de secours, doivent être
+ * confirmés comme conservés avant de passer à la connexion.
  */
 final class RegisterController extends Controller
 {
@@ -50,7 +51,6 @@ final class RegisterController extends Controller
 
         return $this->render('auth.register', [
             'title' => 'Inscription',
-            'secretCodeMax' => AuthService::SECRET_CODE_MAX,
             'inviteOnly' => $this->invitations->inviteOnly(),
             'inviteCode' => preg_match('/^[A-Za-z0-9]{0,40}$/', $code) === 1 ? $code : '',
         ]);
@@ -100,7 +100,6 @@ final class RegisterController extends Controller
             $codes = $this->auth->register(
                 (string) $data['username'],
                 (string) $data['password'],
-                (string) $data['secret_code'],
                 completeRegistration: function (int $userId) use ($invitation): void {
                     if ($invitation !== null && !$this->invitations->consume((string) $invitation['code'], $userId)) {
                         throw new ForbiddenException('Cette invitation est invalide, expirée ou déjà utilisée.');
@@ -146,5 +145,21 @@ final class RegisterController extends Controller
             'codes' => $codes,
             'credentialExportId' => $this->session->getFlash(self::EXPORT_KEY),
         ])->withHeaders(['Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Confirmation de la conservation des codes de récupération.
+     *
+     * Les codes ne s'affichent qu'une fois : la page exige donc une case
+     * cochée avant de laisser partir, côté navigateur (`required`) comme côté
+     * serveur.
+     */
+    public function confirmRecoveryCodes(Request $request): Response
+    {
+        if ($request->string('saved') !== '1') {
+            $this->flash('danger', 'Confirmez que vous avez conservé vos codes de récupération.');
+        }
+
+        return $this->redirect('/connexion');
     }
 }

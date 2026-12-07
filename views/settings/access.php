@@ -158,7 +158,7 @@ ob_start();
 
     <p class="settings__note">
         Connectez l’application mobile Veldra sans retaper votre mot de passe :
-        confirmez votre code secret, puis scannez le QR code depuis l’écran de
+        confirmez votre mot de passe, puis scannez le QR code depuis l’écran de
         connexion de l’application. Il ne sert qu’une fois et expire au bout de
         <?= e($mobileQrMinutes) ?> minutes. Ne le montrez à personne : il ouvre
         une session sur votre compte.
@@ -174,9 +174,9 @@ ob_start();
         <form class="form settings__inline-form" method="post" action="/parametres/acces/qr-mobile">
             <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
             <div class="field">
-                <label class="field__label" for="qr-secret-code">Code secret</label>
-                <input class="field__input" id="qr-secret-code" type="password" name="secret_code"
-                       inputmode="numeric" autocomplete="off" maxlength="20" required>
+                <label class="field__label" for="qr-password">Mot de passe</label>
+                <input class="field__input" id="qr-password" type="password" name="password"
+                       autocomplete="current-password" maxlength="255" required>
             </div>
             <div class="form-actions">
                 <button class="button button--primary" type="submit">Afficher mon QR code</button>

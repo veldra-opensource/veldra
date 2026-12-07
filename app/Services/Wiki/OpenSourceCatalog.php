@@ -82,7 +82,7 @@ final class OpenSourceCatalog
                 ['label' => 'Tests', 'value' => 'Lancés par GitHub à chaque modification'],
             ],
             'features' => [
-                ['title' => 'Comptes sans e-mail', 'text' => 'Pseudo, mot de passe et code secret, '
+                ['title' => 'Comptes sans e-mail', 'text' => 'Pseudo et mot de passe, '
                     . 'codes de récupération à usage unique.'],
                 ['title' => 'Catalogue et ratio', 'text' => 'Recherche, fiches enrichies, Hit & Run '
                     . 'avec rattrapage, freeleech.'],
@@ -228,7 +228,7 @@ final class OpenSourceCatalog
                 'Le jeton ne part que dans l’en-tête de la requête, jamais dans une adresse, '
                     . 'et uniquement en https.',
                 'Le site s’affiche dans un navigateur privé et isolé : l’application ne lit '
-                    . 'jamais votre mot de passe, votre code secret ni vos cookies.',
+                    . 'jamais votre mot de passe ni vos cookies.',
                 'Les mises à jour ne s’installent qu’avec votre accord, après vérification '
                     . 'de leur empreinte SHA-256.',
             ],

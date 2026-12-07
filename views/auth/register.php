@@ -7,7 +7,6 @@ declare(strict_types=1);
  *
  * @var AtlasTorrent\Core\View\View $view
  * @var string $csrfToken
- * @var int $secretCodeMax
  */
 
 use AtlasTorrent\Validators\CredentialStrength;
@@ -29,8 +28,7 @@ $view->start('content');
             'title' => 'Bien choisir ses identifiants',
             'items' => [
                 'Le pseudo est public : tout le monde le voit sur le forum et les classements.',
-                'Le mot de passe ne se récupère pas. Aucun email n\'est lié au compte : s\'il est oublié, le code secret seul permet de reprendre la main.',
-                'Le code secret doit rester personnel. Il ne sert pas de mot de passe de rechange à partager.',
+                'Le mot de passe ne se récupère pas. Aucun email n\'est lié au compte : s\'il est oublié, seuls les codes de récupération affichés après l\'inscription permettent de reprendre la main.',
             ],
         ]) ?>
 
@@ -75,32 +73,6 @@ $view->start('content');
             'type' => 'password',
             'required' => true,
             'attributes' => ['autocomplete' => 'new-password'],
-        ]) ?>
-
-        <?= $view->include('components.field', [
-            'name' => 'secret_code',
-            'label' => 'Code secret',
-            'type' => 'password',
-            'required' => true,
-            'hint' => 'Exactement ' . CredentialStrength::SECRET_CODE_DIGITS . ' chiffres. Il sert de second mot de passe, et suffit à reprendre le compte : évitez une date.',
-            'attributes' => [
-                'inputmode' => 'numeric',
-                'maxlength' => CredentialStrength::SECRET_CODE_DIGITS,
-                'autocomplete' => 'off',
-                'data-force' => 'secret',
-            ],
-        ]) ?>
-
-        <?= $view->include('components.field', [
-            'name' => 'secret_code_confirmation',
-            'label' => 'Confirmer le code secret',
-            'type' => 'password',
-            'required' => true,
-            'attributes' => [
-                'inputmode' => 'numeric',
-                'maxlength' => CredentialStrength::SECRET_CODE_DIGITS,
-                'autocomplete' => 'off',
-            ],
         ]) ?>
 
         <div class="field field--checkbox">

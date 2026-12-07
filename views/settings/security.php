@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * Réglages — sécurité : secrets, codes de récupération, clé d'announce.
+ * Réglages — sécurité : mot de passe, codes de récupération, clé d'announce.
  *
  * Chaque opération exige le mot de passe actuel : une session ouverte ne suffit
  * pas à reprendre un compte.
@@ -50,7 +50,7 @@ ob_start();
             'title' => 'Bien choisir son mot de passe',
             'items' => [
                 'Une phrase entière est plus longue à deviner et plus facile à retenir qu\'un « mot de passe » court.',
-                'Aucun email n\'est lié au compte : le mot de passe ne se récupère pas. C\'est le code secret qui reprend la main en cas d\'oubli.',
+                'Aucun email n\'est lié au compte : le mot de passe ne se récupère pas. Ce sont les codes de récupération qui reprennent la main en cas d\'oubli.',
                 'Les identifiants actuels restent valables : la modification ne déconnecte pas les appareils.',
             ],
         ]) ?>
@@ -86,55 +86,6 @@ ob_start();
 
         <div class="form-actions">
             <button class="button button--primary" type="submit">Changer le mot de passe</button>
-        </div>
-    </form>
-</section>
-
-<section class="card settings__card">
-    <h3 class="settings__section">Code secret</h3>
-    <p class="settings__note">
-        Votre second facteur, demandé à chaque connexion en plus du mot de passe.
-    </p>
-
-    <form class="form" method="post" action="/parametres/code-secret" autocomplete="off" data-live-errors>
-        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-
-        <?= $view->include('components.field', [
-            'name' => 'current_password',
-            'label' => 'Mot de passe actuel',
-            'type' => 'password',
-            'required' => true,
-            'attributes' => ['autocomplete' => 'current-password'],
-        ]) ?>
-
-        <?= $view->include('components.field', [
-            'name' => 'secret_code',
-            'label' => 'Nouveau code secret',
-            'type' => 'password',
-            'required' => true,
-            'hint' => 'Exactement ' . CredentialStrength::SECRET_CODE_DIGITS . ' chiffres. Il suffit, avec votre pseudo, à reprendre le compte : évitez une date.',
-            'attributes' => [
-                'inputmode' => 'numeric',
-                'maxlength' => CredentialStrength::SECRET_CODE_DIGITS,
-                'autocomplete' => 'off',
-                'data-force' => 'secret',
-            ],
-        ]) ?>
-
-        <?= $view->include('components.field', [
-            'name' => 'secret_code_confirmation',
-            'label' => 'Confirmer le nouveau code',
-            'type' => 'password',
-            'required' => true,
-            'attributes' => [
-                'inputmode' => 'numeric',
-                'maxlength' => CredentialStrength::SECRET_CODE_DIGITS,
-                'autocomplete' => 'off',
-            ],
-        ]) ?>
-
-        <div class="form-actions">
-            <button class="button button--primary" type="submit">Changer le code secret</button>
         </div>
     </form>
 </section>

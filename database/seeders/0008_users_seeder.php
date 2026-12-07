@@ -23,7 +23,7 @@ return static function (Connection $db): int {
     // Demo user credentials:
     // Username: Demo
     // Password: veldra2025
-    // Secret code: 12345678
+    // (code secret retiré : colonne inutilisée)
     // All passwords use Argon2id
 
     $exists = $db->scalar('SELECT `id` FROM `users` WHERE `username_canonical` = ?', ['demo']);

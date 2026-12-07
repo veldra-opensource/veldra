@@ -77,22 +77,22 @@ return static function (TestRunner $test): void {
 
     // --- Connexion -----------------------------------------------------------
     $faux = $appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $username, 'password' => 'Phrase de passe 42', 'secret_code' => '1234567',
+        'username' => $username, 'password' => 'mauvais mot de passe',
     ]);
-    $test->same('code faux (zéro initial manquant) : 401', 401, $faux->status());
-    $test->same('code faux : message neutre', 'Identifiants incorrects.', $json($faux)['message'] ?? null);
-    $test->assert('code faux : aucun jeton', !isset($json($faux)['token']));
+    $test->same('mot de passe faux : 401', 401, $faux->status());
+    $test->same('mot de passe faux : message neutre', 'Identifiants incorrects.', $json($faux)['message'] ?? null);
+    $test->assert('mot de passe faux : aucun jeton', !isset($json($faux)['token']));
 
-    $incomplet = $appel('POST', '/api/mobile/v1/connexion', ['username' => $username, 'password' => 'x']);
-    $test->same('code absent : 422', 422, $incomplet->status());
+    $incomplet = $appel('POST', '/api/mobile/v1/connexion', ['username' => $username]);
+    $test->same('mot de passe absent : 422', 422, $incomplet->status());
 
     $ok = $appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $username, 'password' => 'Phrase de passe 42', 'secret_code' => '0123 4567', 'device' => "Pixel\n8",
+        'username' => $username, 'password' => 'Phrase de passe 42', 'device' => "Pixel\n8",
     ]);
     $corps = $json($ok);
     $jeton = (string) ($corps['token'] ?? '');
 
-    $test->same('trois facteurs justes : 200', 200, $ok->status());
+    $test->same('identifiants justes : 200', 200, $ok->status());
     $test->assert('un jeton mobile est délivré', str_starts_with($jeton, 'veldra_m_'));
     $test->same('le profil accompagne le jeton', $username, $corps['user']['username'] ?? null);
     $test->same('seule l’empreinte est stockée', 0, (int) $connection->scalar(
@@ -120,20 +120,20 @@ return static function (TestRunner $test): void {
     $test->same('QR : contenu étranger refusé', 401, $appel('POST', '/api/mobile/v1/connexion/qr/apercu', ['code' => 'https://exemple.test'])->status());
     $connection->execute('DELETE FROM `mobile_sessions` WHERE `device_name` = :d', ['d' => 'Test QR']);
 
-    // Côté site : le QR code n'est délivré qu'après le code secret.
+    // Côté site : le QR code n'est délivré qu'après le mot de passe.
     $sessionWeb = $container->make(\AtlasTorrent\Core\Session\SessionStore::class);
     $container->make(\AtlasTorrent\Services\AuthService::class)->login($userId);
     $page = $container->make(\AtlasTorrent\Controllers\AccessSettingsController::class);
-    $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['secret_code' => '99999999']));
-    $test->same('site : mauvais code secret, pas de QR', 0, (int) $connection->scalar('SELECT COUNT(*) FROM `mobile_qr_logins` WHERE `user_id` = :u AND `used_at` IS NULL AND `expires_at` > NOW()', ['u' => $userId]));
-    $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['secret_code' => '0123 4567']));
-    $test->same('site : bon code secret, un QR valable', 1, (int) $connection->scalar('SELECT COUNT(*) FROM `mobile_qr_logins` WHERE `user_id` = :u AND `used_at` IS NULL AND `expires_at` > NOW()', ['u' => $userId]));
+    $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['password' => 'mauvais mot de passe']));
+    $test->same('site : mauvais mot de passe, pas de QR', 0, (int) $connection->scalar('SELECT COUNT(*) FROM `mobile_qr_logins` WHERE `user_id` = :u AND `used_at` IS NULL AND `expires_at` > NOW()', ['u' => $userId]));
+    $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['password' => 'Phrase de passe 42']));
+    $test->same('site : bon mot de passe, un QR valable', 1, (int) $connection->scalar('SELECT COUNT(*) FROM `mobile_qr_logins` WHERE `user_id` = :u AND `used_at` IS NULL AND `expires_at` > NOW()', ['u' => $userId]));
     $container->make(\AtlasTorrent\Core\View\View::class)->share('csrfToken', 'test');
     $test->assert('site : la page affiche le QR code une fois', str_contains($page->index()->content(), '<svg'));
     for ($i = 0; $i < 5; $i++) {
-        $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['secret_code' => '99999999']));
+        $page->createMobileQr(Request::create('POST', '/parametres/acces/qr-mobile', [], ['password' => 'mauvais mot de passe']));
     }
-    $test->same('site : 5 codes secrets faux ferment la session', null, $sessionWeb->get('__user_id'));
+    $test->same('site : 5 mots de passe faux ferment la session', null, $sessionWeb->get('__user_id'));
     $sessionWeb->forget('__user_id');
 
     // --- Accès avec le jeton -------------------------------------------------
@@ -455,7 +455,7 @@ return static function (TestRunner $test): void {
 
     // Une session expirée ne vaut plus rien, même jamais révoquée.
     $autre = $json($appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $username, 'password' => 'Phrase de passe 42', 'secret_code' => '01234567',
+        'username' => $username, 'password' => 'Phrase de passe 42',
     ]))['token'] ?? '';
     $connection->execute(
         'UPDATE `mobile_sessions` SET `expires_at` = NOW() - INTERVAL 1 MINUTE WHERE `user_id` = :u',
@@ -465,7 +465,7 @@ return static function (TestRunner $test): void {
 
     // Changer de mot de passe déconnecte les téléphones.
     $troisieme = (string) ($json($appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $username, 'password' => 'Phrase de passe 42', 'secret_code' => '01234567',
+        'username' => $username, 'password' => 'Phrase de passe 42',
     ]))['token'] ?? '');
     $test->same('nouvelle session valide', 200, $appel('GET', '/api/mobile/v1/moi', [], $troisieme)->status());
     $container->make(\AtlasTorrent\Services\AccountService::class)
@@ -478,13 +478,13 @@ return static function (TestRunner $test): void {
 
     for ($i = 0; $i <= $max + 1; $i++) {
         $statut = $appel('POST', '/api/mobile/v1/connexion', [
-            'username' => $username, 'password' => 'mauvais', 'secret_code' => '0',
+            'username' => $username, 'password' => 'mauvais',
         ])->status();
     }
 
     $test->same('trop d’échecs : 429', 429, $statut);
     $test->same('bloqué même avec les bons facteurs', 429, $appel('POST', '/api/mobile/v1/connexion', [
-        'username' => $username, 'password' => 'Nouvelle phrase solide 2026 !', 'secret_code' => '01234567',
+        'username' => $username, 'password' => 'Nouvelle phrase solide 2026 !',
     ])->status());
 
     // --- Nettoyage -----------------------------------------------------------

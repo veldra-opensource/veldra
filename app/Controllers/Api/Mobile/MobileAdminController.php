@@ -31,7 +31,7 @@ use AtlasTorrent\Services\Staff\StaffChatService;
  */
 final class MobileAdminController
 {
-    /** Essais de code secret avant de fermer la session mobile. */
+    /** Essais de mot de passe avant de fermer la session mobile. */
     private const MAX_ATTEMPTS = 5;
 
     public function __construct(
@@ -73,7 +73,7 @@ final class MobileAdminController
     }
 
     /**
-     * Ressaisie du code secret.
+     * Ressaisie du mot de passe.
      *
      * Après MAX_ATTEMPTS échecs, la session mobile est fermée : un téléphone
      * volé ne permet pas d'essayer des codes indéfiniment, même lentement.
@@ -84,7 +84,14 @@ final class MobileAdminController
         $sessionId = (int) $this->context->mobileSessionId();
         $cle = 'mobile:elevate:' . $userId;
 
-        $data = Validator::make($request->all(), ['code' => 'required|string|max:20'])->validate();
+        // `code` : ancien nom du champ, que les applications déjà installées
+        // envoient encore. Le champ porte désormais le mot de passe.
+        $input = $request->all();
+        if (!isset($input['password']) && isset($input['code'])) {
+            $input['password'] = $input['code'];
+        }
+
+        $data = Validator::make($input, ['password' => 'required|string|max:255'])->validate();
 
         if ($this->limiter->tooManyAttempts($cle, self::MAX_ATTEMPTS)) {
             $this->sessions->close($sessionId, $userId);
@@ -92,7 +99,7 @@ final class MobileAdminController
             return new JsonResponse(['error' => 'session_fermee', 'message' => 'Trop d’essais : reconnectez-vous.'], 401);
         }
 
-        if (!$this->auth->verifySecretCode($userId, preg_replace('/\s+/u', '', (string) $data['code']) ?? '')) {
+        if (!$this->auth->verifyPassword($userId, (string) $data['password'])) {
             $essais = $this->limiter->hit($cle, 900);
 
             if ($essais >= self::MAX_ATTEMPTS) {
@@ -103,7 +110,7 @@ final class MobileAdminController
 
             return new JsonResponse([
                 'error' => 'code_incorrect',
-                'message' => sprintf('Code secret incorrect. Encore %d essai(s).', self::MAX_ATTEMPTS - $essais),
+                'message' => sprintf('Mot de passe incorrect. Encore %d essai(s).', self::MAX_ATTEMPTS - $essais),
             ], 422);
         }
 

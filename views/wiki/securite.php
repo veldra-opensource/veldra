@@ -34,17 +34,12 @@ ob_start();
                 <tr>
                     <td><strong>Mot de passe</strong></td>
                     <td>Se connecter</td>
-                    <td>Il lui faut encore le code secret.</td>
-                </tr>
-                <tr>
-                    <td><strong>Code secret</strong></td>
-                    <td>Second facteur à la connexion, et re-vérification avant l'administration</td>
-                    <td>Combiné au mot de passe, il donne le compte entier.</td>
+                    <td>Il entre dans le compte : choisissez-le long et unique.</td>
                 </tr>
                 <tr>
                     <td><strong>Codes de récupération</strong></td>
-                    <td>Reprendre la main si vous perdez l'un des deux</td>
-                    <td>Ils contournent le second facteur.</td>
+                    <td>Reprendre la main si vous perdez votre mot de passe</td>
+                    <td>Ils permettent de changer le mot de passe.</td>
                 </tr>
                 <tr>
                     <td><strong>Passkey</strong></td>
@@ -77,7 +72,7 @@ ob_start();
         À l'inscription, le site vous remet
         <strong><?= e($facts['recovery_codes']) ?> codes à usage unique</strong>.
         Ils ne sont affichés <strong>qu'une seule fois</strong>. Ce sont eux qui
-        vous sauvent si vous perdez votre code secret.
+        vous sauvent si vous perdez votre mot de passe.
     </p>
     <ul class="wiki-list">
         <li>Rangez-les hors de votre navigateur — un gestionnaire de mots de passe, ou du papier.</li>
@@ -85,10 +80,8 @@ ob_start();
         <li>Vous pouvez les régénérer depuis <a href="/parametres/securite">Réglages → Sécurité</a> : les anciens deviennent alors caducs.</li>
     </ul>
     <p class="settings__note">
-        Sans eux, il reste
-        <a href="/code-secret-oublie">Code secret oublié</a>, qui demande votre
-        pseudo et votre mot de passe. Et si vous avez aussi perdu le mot de
-        passe, il faut passer par le staff.
+        Sans eux, il faut passer par le staff, qui vérifiera que le compte est
+        bien le vôtre.
     </p>
 </section>
 
@@ -110,7 +103,7 @@ ob_start();
     <h3 class="settings__section">Accès au staff</h3>
     <p class="settings__note">
         Si votre compte donne accès à l'administration, une session ne suffit
-        pas : le code secret est redemandé, et cette vérification ne vaut que
+        pas : le mot de passe est redemandé, et cette vérification ne vaut que
         <strong><?= e($facts['two_factor_hours']) ?> heures</strong>. Passé ce
         délai, il faut le ressaisir.
     </p>
@@ -123,7 +116,7 @@ ob_start();
 <section class="card settings__card">
     <h3 class="settings__section">En cas de doute</h3>
     <ol class="wiki-steps">
-        <li>Changez le mot de passe, puis le code secret.</li>
+        <li>Changez le mot de passe.</li>
         <li><strong>Régénérez la passkey</strong> — les anciens <code>.torrent</code> cessent alors de fonctionner, il faut les recharger.</li>
         <li>Révoquez tous les jetons d'API et régénérez la clé RSS.</li>
         <li>Régénérez les codes de récupération.</li>

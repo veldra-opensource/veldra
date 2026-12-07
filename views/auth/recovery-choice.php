@@ -23,24 +23,16 @@ $view->start('content');
         <li class="recovery-choice">
             <h2 class="recovery-choice__title">J’ai perdu mon mot de passe</h2>
             <p class="recovery-choice__text">
-                Votre code secret ou l’un de vos codes de récupération suffit à
+                L’un de vos codes de récupération, reçus à l’inscription, suffit à
                 en choisir un nouveau.
             </p>
             <a class="button button--primary button--small" href="/mot-de-passe-oublie">Réinitialiser</a>
         </li>
 
-        <li class="recovery-choice">
-            <h2 class="recovery-choice__title">J’ai perdu mon code secret</h2>
-            <p class="recovery-choice__text">
-                Votre mot de passe suffit à en choisir un nouveau.
-            </p>
-            <a class="button button--primary button--small" href="/code-secret-oublie">Réinitialiser</a>
-        </li>
-
         <li class="recovery-choice recovery-choice--last">
             <h2 class="recovery-choice__title">J’ai tout perdu</h2>
             <p class="recovery-choice__text">
-                Ni mot de passe, ni code secret, ni code de récupération : seul
+                Ni mot de passe, ni code de récupération : seul
                 le staff peut encore vous aider. Il vérifiera que le compte est
                 bien le vôtre avant d’agir.
             </p>

@@ -91,11 +91,11 @@ $pannes = [
         ],
     ],
     [
-        'titre' => 'Je suis bloqué sur l’écran de vérification du code secret',
+        'titre' => 'Je suis bloqué sur l’écran de vérification du mot de passe',
         'causes' => [
-            'Utilisez <a href="/code-secret-oublie">Code secret oublié</a> : pseudo, mot de passe, nouveau code.',
-            'Le nouveau code est refusé s’il forme une suite : évitez 12345678 et ses variantes.',
-            'Vos codes de récupération servent exactement à ce cas.',
+            'Le mot de passe demandé est celui de votre compte, celui de la connexion.',
+            'Après plusieurs erreurs, le compte est bloqué quelques minutes : patientez avant de réessayer.',
+            'Si vous l’avez perdu, vos codes de récupération servent exactement à ce cas.',
         ],
     ],
 ];

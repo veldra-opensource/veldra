@@ -15,8 +15,8 @@ $view->start('content');
 <section class="auth-card auth-card--wide">
     <h1 class="auth-card__title">Contacter le staff</h1>
     <p class="auth-card__subtitle">
-        À n’utiliser que si vous avez perdu à la fois votre mot de passe, votre
-        code secret et vos codes de récupération.
+        À n’utiliser que si vous avez perdu à la fois votre mot de passe
+        et vos codes de récupération.
     </p>
 
     <div class="alert alert--info" role="status">

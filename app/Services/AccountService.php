@@ -62,13 +62,12 @@ final class AccountService
         int $userId,
         string $username,
         #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $secretCode,
         AuthService $auth,
     ): void {
-        $this->connection->transaction(function () use ($userId, $username, $password, $secretCode, $auth): void {
+        $this->connection->transaction(function () use ($userId, $username, $password, $auth): void {
             $user = $this->users->lockActiveAccount($userId);
             if ($user === null || UserRepository::isReserved($user->username)
-                || $auth->verifyCredentials($user->username, $password, $secretCode) !== $userId) {
+                || $auth->verifyCredentials($user->username, $password) !== $userId) {
                 throw new ForbiddenException('Impossible de confirmer votre identité.');
             }
 
@@ -106,35 +105,6 @@ final class AccountService
 
         // Un secret changé déconnecte les téléphones : celui qui l'aurait volé
         // ne doit pas garder l'accès par un jeton obtenu avec l'ancien.
-        $this->mobileSessions?->revokeAllFor($userId);
-    }
-
-    /**
-     * Change le code secret numérique.
-     *
-     * Le mot de passe actuel est exigé : sans cela, le second facteur serait
-     * remplaçable avec le seul premier.
-     */
-    public function changeSecretCode(
-        int $userId,
-        #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $newCode,
-    ): void {
-        $this->assertPassword($userId, $password);
-
-        // Le code est une suite de chiffres, pas un nombre : la normalisation
-        // par `(int)` rabotait les zéros initiaux, si bien qu'un code changé
-        // en « 06651213 » était enregistré comme « 6651213 » — et ne rouvrait
-        // plus la session qu'à la faveur du repli hérité d'AuthService.
-        $normalized = preg_replace('/\s+/u', '', $newCode) ?? '';
-
-        $raisons = CredentialStrength::secretCodeFailures($normalized);
-
-        if ($raisons !== []) {
-            throw new ForbiddenException($raisons[0]);
-        }
-
-        $this->credentials->updateSecretCodeHash($userId, $this->hash->make($normalized));
         $this->mobileSessions?->revokeAllFor($userId);
     }
 

@@ -79,12 +79,11 @@ final class ProfileSettingsController extends Controller
             $data = $this->validate($request, [
                 'username' => \AtlasTorrent\Validators\RegistrationValidator::USERNAME_RULE,
                 'current_password' => 'required|string|max:255',
-                'secret_code' => 'required|string|max:9',
             ]);
             if ($this->limiter->hit('change-username:' . $user->id, 900) > 5) {
                 throw new ForbiddenException('Trop de tentatives. Réessayez dans quelques minutes.');
             }
-            $this->account->changeUsername($user->id, $data['username'], $data['current_password'], $data['secret_code'], $this->auth);
+            $this->account->changeUsername($user->id, $data['username'], $data['current_password'], $this->auth);
         } catch (ValidationException $invalid) {
             $errors = $invalid->errors();
             $this->flash('danger', reset($errors)[0] ?? $invalid->getMessage());
@@ -150,14 +149,13 @@ final class ProfileSettingsController extends Controller
     /**
      * Ferme définitivement le compte.
      *
-     * Les deux facteurs sont exigés : perdre son compte par un clic de trop, ou
+     * Le mot de passe est exigé : perdre son compte par un clic de trop, ou
      * parce qu'un poste est resté ouvert, serait irréparable.
      */
     public function destroy(Request $request): Response
     {
         $data = $this->validate($request, [
             'password' => 'required|string|max:255',
-            'secret_code' => 'required|string|max:9',
             'confirmation' => 'required|string|max:32',
         ], [
             'confirmation.required' => 'Recopiez votre pseudo pour confirmer.',
@@ -165,8 +163,8 @@ final class ProfileSettingsController extends Controller
 
         $user = $this->currentUser();
 
-        // Recopier son pseudo n'est pas une sécurité — les deux secrets le
-        // sont. C'est un temps d'arrêt : on ne supprime pas son compte par
+        // Recopier son pseudo n'est pas une sécurité — le mot de passe
+        // l'est. C'est un temps d'arrêt : on ne supprime pas son compte par
         // habitude de cliquer.
         if ((string) $data['confirmation'] !== $user->username) {
             $this->flash('danger', 'Le pseudo saisi ne correspond pas.');
@@ -178,7 +176,6 @@ final class ProfileSettingsController extends Controller
             $this->deletion->delete(
                 $user->id,
                 (string) $data['password'],
-                (string) $data['secret_code'],
             );
         } catch (ForbiddenException $refus) {
             $this->flash('danger', $refus->getMessage());

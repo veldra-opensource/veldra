@@ -12,7 +12,6 @@ use AtlasTorrent\Repositories\MobileSessionRepository;
 use AtlasTorrent\Repositories\UserCredentialRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Validators\CredentialStrength;
-use AtlasTorrent\Validators\RegistrationValidator;
 use SensitiveParameter;
 
 /**
@@ -22,20 +21,10 @@ use SensitiveParameter;
  * canal pour envoyer un lien de réinitialisation. La récupération repose sur ce
  * que le membre sait encore.
  *
- * **Trois chemins, d'entropie décroissante :**
- *
- *  1. Code de récupération + pseudo → réinitialise le mot de passe. C'est le
- *     chemin prévu à l'inscription, et le plus solide : le code fait 40
- *     caractères et ne sert qu'une fois.
- *  2. Mot de passe + pseudo → réinitialise le code secret. Sûr aussi : le mot
- *     de passe fait au moins douze caractères.
- *  3. Code secret + pseudo → réinitialise le mot de passe.
- *
- * Le troisième mérite d'être nommé pour ce qu'il est : il ramène le compte de
- * trois facteurs à deux, et fait du code secret une clé complète plutôt qu'un
- * complément. Huit chiffres ne tiennent alors que par deux choses, toutes deux
- * en place ici : des codes non devinables (imposés à l'inscription comme à la
- * réinitialisation) et une limitation stricte des tentatives.
+ * **Un seul chemin :** code de récupération + pseudo → réinitialise le mot de
+ * passe. C'est le chemin prévu à l'inscription : le code fait 40 caractères et
+ * ne sert qu'une fois. Les anciennes voies par code secret ont disparu avec
+ * lui.
  *
  * Toute réinitialisation invalide les sessions ouvertes : si quelqu'un d'autre
  * était entré, il en sort.
@@ -51,20 +40,6 @@ final class AccountRecoveryService
         private readonly SessionFiles $sessions,
         private readonly ?MobileSessionRepository $mobileSessions = null,
     ) {
-    }
-
-    /**
-     * Réinitialise le mot de passe, preuve faite du code secret.
-     *
-     * @throws ForbiddenException
-     */
-    public function resetPasswordWithSecretCode(
-        string $username,
-        #[SensitiveParameter] string $secretCode,
-        #[SensitiveParameter] string $newPassword,
-    ): void {
-        $userId = $this->assertSecretCode($username, $secretCode);
-        $this->writePassword($userId, $newPassword, $username);
     }
 
     /**
@@ -94,76 +69,6 @@ final class AccountRecoveryService
         $this->assertNotPreview($user->id);
 
         $this->writePassword($user->id, $newPassword, $username);
-    }
-
-    /**
-     * Réinitialise le code secret, preuve faite du mot de passe.
-     *
-     * @throws ForbiddenException
-     */
-    public function resetSecretCode(
-        string $username,
-        #[SensitiveParameter] string $password,
-        #[SensitiveParameter] string $newSecretCode,
-    ): void {
-        $credentials = $this->credentials->findCredentials($username);
-
-        if ($credentials === null) {
-            $this->hash->verifyDummy($password);
-
-            throw new ForbiddenException('Pseudo ou mot de passe incorrect.');
-        }
-
-        if (!$this->hash->verify($password, (string) $credentials['password_hash'])) {
-            throw new ForbiddenException('Pseudo ou mot de passe incorrect.');
-        }
-
-        $this->assertNotPreview((int) $credentials['id']);
-
-        // Le nouveau code passe les mêmes règles qu'à l'inscription : sans
-        // cela, la réinitialisation deviendrait le moyen de contourner
-        // l'exigence de solidité.
-        RegistrationValidator::assertSecretCodeStrength($newSecretCode);
-
-        if ($this->hash->verify($newSecretCode, (string) $credentials['password_hash'])) {
-            throw new ForbiddenException('Le code secret doit être différent du mot de passe.');
-        }
-
-        $this->connection->transaction(function () use ($credentials, $newSecretCode): void {
-            $this->credentials->updateSecretCodeHash(
-                (int) $credentials['id'],
-                $this->hash->make($newSecretCode),
-            );
-        });
-
-        $this->invalidateSessions((int) $credentials['id']);
-    }
-
-    /**
-     * Vérifie le code secret d'un compte.
-     *
-     * @return int Identifiant du compte.
-     * @throws ForbiddenException
-     */
-    private function assertSecretCode(string $username, #[SensitiveParameter] string $secretCode): int
-    {
-        $credentials = $this->credentials->findCredentials($username);
-
-        if ($credentials === null) {
-            $this->hash->verifyDummy($secretCode);
-
-            throw new ForbiddenException('Pseudo ou code secret incorrect.');
-        }
-
-        $this->assertNotPreview((int) $credentials['id']);
-
-        // Le code est comparé sous sa forme numérique, comme à la connexion :
-        // « 04812345 » et « 4812345 » ne doivent pas donner deux hachages.
-        if (!$this->hash->verify((string) (int) trim($secretCode), (string) $credentials['secret_code_hash'])) {
-            throw new ForbiddenException('Pseudo ou code secret incorrect.');
-        }
-
-        return (int) $credentials['id'];
     }
 
     /**

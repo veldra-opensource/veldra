@@ -72,7 +72,7 @@ return static function (TestRunner $test): void {
     $ids = [];
 
     foreach (['a', 'b', 'c', 'd', 'e', 'f'] as $lettre) {
-        $auth->register('switch_' . $lettre . '_' . $suffix, $password, '42424242');
+        $auth->register('switch_' . $lettre . '_' . $suffix, $password);
         $ids[$lettre] = (int) $users->findByUsername('switch_' . $lettre . '_' . $suffix)?->id;
     }
 
