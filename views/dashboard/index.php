@@ -34,6 +34,16 @@ $view->start('content');
     </div>
 </header>
 
+<?php if (($ownPendingCount ?? 0) > 0) : ?>
+    <div class="alert alert--warning" role="status">
+        <div>
+            <strong>Important — envoyer un torrent ne suffit pas.</strong>
+            <p>Vous avez <?= e($ownPendingCount) ?> publication(s) en attente. Démarrez leur partage dans votre client BitTorrent avec le tracker Veldra : sans seed confirmé, la validation est bloquée.</p>
+            <a href="/upload#mes-envois">Voir le statut de mes publications</a>
+        </div>
+    </div>
+<?php endif; ?>
+
 <div class="dash">
     <?php
     // --- Identité --------------------------------------------------------

@@ -20,6 +20,7 @@ use AtlasTorrent\Repositories\TorrentFileRepository;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Torrent\SwarmRefreshService;
+use AtlasTorrent\Services\Torrent\SeedVerificationService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
 use AtlasTorrent\Services\Torrent\TorrentFileReader;
 use AtlasTorrent\Services\Torrent\TorrentPublishService;
@@ -54,6 +55,7 @@ final class UploadController extends Controller
         private readonly NotificationRepository $notifications,
         private readonly TorrentFileRepository $files,
         private readonly TorrentRemovalService $removal,
+        private readonly SeedVerificationService $seedCheck,
     ) {
         parent::__construct($view, $session);
     }
@@ -62,12 +64,22 @@ final class UploadController extends Controller
     {
         $userId = (int) $this->auth->id();
 
+        $unpublished = $this->publications->ownUnpublished($userId);
+        $pending = [];
+        foreach ($unpublished as $item) {
+            if ($item['status'] === 'pending') {
+                $pending[(int) $item['id']] = $userId;
+            }
+        }
+        $seeds = $pending === [] ? [] : $this->seedCheck->statuses($pending);
+
         return $this->render('torrents.upload', [
             'title' => 'Publier un torrent',
             'active' => 'upload',
             'options' => $this->publisher->formOptions($userId)
                 + ['maxScreenshots' => $this->screenshots->maxPerTorrent()],
-            'unpublished' => $this->publications->ownUnpublished($userId),
+            'unpublished' => $unpublished,
+            'publicationSeeds' => $seeds,
         ]);
     }
 

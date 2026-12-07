@@ -339,6 +339,14 @@ final class TorrentPublishRepository extends Repository
      *
      * @return array<int, array<string, mixed>>
      */
+    public function countOwnPending(int $userId): int
+    {
+        return (int) $this->connection->scalar(
+            "SELECT COUNT(*) FROM torrents WHERE uploader_id = :user_id AND status = 'pending'",
+            ['user_id' => $userId],
+        );
+    }
+
     public function ownUnpublished(int $userId): array
     {
         return $this->connection->select(

@@ -896,6 +896,12 @@ a.team-tag:hover {
     font-size: 0.75rem;
 }
 
+.upload__queue-item .badge {
+    justify-self: start;
+    max-width: 100%;
+    white-space: normal;
+}
+
 .upload__queue-status {
     justify-self: start;
     padding: 0 var(--space-2);

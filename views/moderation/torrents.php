@@ -23,8 +23,8 @@ $view->start('content');
 // file lisible d'un coup d'œil ; le geste de validation est de toute façon
 // refusé par le service sans preuve.
 $SEED_LABELS = [
-    'seed' => ['En seed', 'badge--success'],
-    'no_seed' => ['Pas encore en seed', 'badge--danger'],
+    'seed' => ['Seed confirmé — Prêt à examiner', 'badge--success'],
+    'no_seed' => ['Non seedé — Validation bloquée', 'badge--warning'],
     'unknown' => ['Seed non vérifiable (tracker muet)', 'badge--neutral'],
 ];
 ?>

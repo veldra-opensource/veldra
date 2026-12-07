@@ -11,6 +11,7 @@ use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\DashboardService;
+use AtlasTorrent\Repositories\TorrentPublishRepository;
 
 /**
  * Tableau de bord : page d'arrivée après connexion.
@@ -24,6 +25,7 @@ final class DashboardController extends Controller
         SessionStore $session,
         private readonly AuthService $auth,
         private readonly DashboardService $dashboard,
+        private readonly TorrentPublishRepository $publications,
     ) {
         parent::__construct($view, $session);
     }
@@ -41,6 +43,7 @@ final class DashboardController extends Controller
         return $this->render('dashboard.index', $this->dashboard->forUser($user) + [
             'title' => 'Tableau de bord',
             'active' => 'dashboard',
+            'ownPendingCount' => $this->publications->countOwnPending($user->id),
         ]);
     }
 }

@@ -98,6 +98,14 @@ return static function (TestRunner $test): void {
     );
 
     try {
+        $publications = new TorrentPublishRepository($connection);
+        $test->same('compteur de mes publications en attente', 4, $publications->countOwnPending($userId));
+        $test->same('un compte différent ne voit pas mes publications', 0, $publications->countOwnPending(0));
+        $ownIds = array_map('intval', array_column($publications->ownUnpublished($userId), 'id'));
+        sort($ownIds);
+        $expectedIds = array_values($ids);
+        sort($expectedIds);
+        $test->same('seulement mes envois dans le suivi', $expectedIds, $ownIds);
         $file = $queue->page(1, PendingQueueService::FILE_MAX);
         $ordre = array_values(array_filter(
             array_map(static fn (array $item): int => (int) $item['id'], $file['items']),

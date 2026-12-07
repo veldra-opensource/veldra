@@ -78,8 +78,9 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
 <?php if (!$options['canPublishDirectly']) : ?>
     <div class="alert alert--info" role="status">
         <span>
-            Toute publication passe par une validation. Une description précise
-            — source, qualité, langues, contenu — la fait accepter plus vite.
+            <strong>Important : envoyer un torrent ne suffit pas.</strong>
+            Mettez-le en partage dans votre client BitTorrent avec le tracker Veldra.
+            Sans seed confirmé par le tracker, la validation est bloquée.
         </span>
     </div>
 <?php endif; ?>
@@ -377,9 +378,9 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
         </section>
 
         <?php if ($unpublished !== []) : ?>
-            <section class="card">
+            <section class="card" id="mes-envois">
                 <header class="card__header">
-                    <h2 class="card__title">Vos envois en cours</h2>
+                    <h2 class="card__title">Vos derniers envois</h2>
                 </header>
 
                 <ul class="upload__queue">
@@ -390,9 +391,21 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                                 <?= e($envoi['category_name']) ?> ·
                                 <?= e(short_date($envoi['created_at'] ?? null)) ?>
                             </span>
-                            <span class="upload__queue-status upload__queue-status--<?= e($envoi['status']) ?>">
-                                <?= $envoi['status'] === 'pending' ? 'En attente' : 'Refusé' ?>
-                            </span>
+                            <?php
+                            $status = $envoi['status'] === 'pending'
+                                ? ($publicationSeeds[(int) $envoi['id']] ?? 'unknown')
+                                : 'removed';
+                            [$label, $tone] = match ($status) {
+                                'seed' => ['Seed confirmé — En attente de validation', 'success'],
+                                'no_seed' => ['Non seedé — Validation bloquée', 'warning'],
+                                'removed' => ['Refusé ou retiré', 'danger'],
+                                default => ['Vérification du seed indisponible', 'neutral'],
+                            };
+                            ?>
+                            <?= $view->include('components.badge', ['label' => $label, 'tone' => $tone]) ?>
+                            <?php if ($status === 'no_seed') : ?>
+                                <span class="upload__queue-meta">Démarrez le partage sur le tracker Veldra.</span>
+                            <?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>
