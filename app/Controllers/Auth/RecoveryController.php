@@ -99,6 +99,11 @@ final class RecoveryController extends Controller
         return $this->redirect('/connexion');
     }
 
+    public function showSupport(): Response
+    {
+        return $this->render('auth.support', ['title' => 'Contacter le staff']);
+    }
+
     /**
      * Dernier recours : tout est perdu, le staff prend le relais.
      */
