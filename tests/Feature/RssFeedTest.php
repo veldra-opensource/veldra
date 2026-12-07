@@ -121,7 +121,10 @@ return static function (TestRunner $test): void {
         // Le point qui justifie une clé séparée : la clé d'annonce ne doit
         // jamais se retrouver dans un fichier que lit une application tierce.
         $test->assert('la passkey n’apparaît nulle part', !str_contains($xml, $passkey));
-        $test->assert('le lien de téléchargement passe par la clé RSS', str_contains($xml, '/rss/' . $cle . '/torrent/'));
+        $test->assert(
+            'le lien de téléchargement suit la route RSS',
+            preg_match('~' . preg_quote('/rss/' . $cle . '/torrents/', '~') . '\d+/telecharger"~', $xml) === 1,
+        );
 
         // Le XML doit rester lisible : un titre mal échappé casse le flux
         // entier, pas seulement sa ligne.

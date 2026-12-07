@@ -108,7 +108,7 @@ final class RssFeedService
 
         // Le lien mène à la fiche ; l'enclosure au fichier, par la clé RSS.
         $lien = $base . '/torrents/' . $id;
-        $fichier = $base . '/rss/' . $rssKey . '/torrent/' . $id;
+        $fichier = $base . '/rss/' . $rssKey . '/torrents/' . $id . '/telecharger';
 
         $resume = sprintf(
             '%s · %s · %d seedeur(s), %d leecher(s)',

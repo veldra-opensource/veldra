@@ -882,6 +882,8 @@ $router->get('/donation/annulation', [DonationController::class, 'cancel'])->set
 
 $router->get('/rss/{key}', [RssController::class, 'feed'])->setName('rss.feed');
 $router->get('/rss/{key}/torrents/{id:\d+}/telecharger', [RssController::class, 'download'])->setName('rss.download');
+// Compatibilité avec les entrées que les lecteurs ont déjà mises en cache.
+$router->get('/rss/{key}/torrent/{id:\d+}', [RssController::class, 'download'])->setName('rss.download.legacy');
 
 // ─── Webhook Stripe (signature, pas de session ni CSRF) ──────────────
 

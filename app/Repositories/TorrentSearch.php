@@ -117,7 +117,8 @@ trait TorrentSearch
         return $this->connection->select(
             $this->listSelect('1')
             . ' WHERE ' . implode(' AND ', $where)
-            . ' ORDER BY ' . $searchOrder . ', COALESCE(t.`published_at`, t.`created_at`) DESC, t.`id` DESC'
+            . ' ORDER BY ' . ($searchOrder === '' ? '' : $searchOrder . ', ')
+            . 'COALESCE(t.`published_at`, t.`created_at`) DESC, t.`id` DESC'
             . ' LIMIT ' . max(1, $limit),
             $searchBindings + $searchOrderBindings,
         );
