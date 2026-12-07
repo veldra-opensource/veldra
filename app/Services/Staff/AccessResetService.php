@@ -22,7 +22,9 @@ use AtlasTorrent\Services\RecoveryCodeService;
  * Le staff ne voit ni ne choisit jamais le mot de passe. Le code est transmis
  * par le canal de contact de la demande de support.
  *
- * Garde-fous : même hiérarchie que les restrictions (un rôle ne touche qu'un
+ * Garde-fous : réservé à qui attribue les rôles (`user.manage_roles`, soit les
+ * administrateurs : un modérateur ne reprend pas la main sur un compte), même
+ * hiérarchie que les restrictions (un rôle ne touche qu'un
  * rôle strictement inférieur), jamais soi-même, jamais le compte de démonstration
  * ni les pseudos réservés, et l'émission est consignée au journal de modération.
  */
@@ -49,7 +51,7 @@ final class AccessResetService
             return false;
         }
 
-        return $this->permissions->has($staffId, 'user.restrict')
+        return $this->permissions->has($staffId, 'user.manage_roles')
             && $this->permissions->outranks($staff->primaryRoleId, $target->primaryRoleId);
     }
 

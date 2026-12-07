@@ -54,11 +54,13 @@ return static function (TestRunner $test): void {
     [, $adminId] = $creer('administrator');
     [$membre, $membreId] = $creer('member');
     [, $autreAdminId] = $creer('administrator');
+    [, $moderateurId] = $creer('global_moderator');
 
     // Hiérarchie : un administrateur peut agir sur un membre, pas sur lui-même ni sur un pair.
     $test->same('admin → membre autorisé', true, $service->canReset($adminId, $membreId));
     $test->same('admin → lui-même refusé', false, $service->canReset($adminId, $adminId));
     $test->same('admin → admin de même rang refusé', false, $service->canReset($adminId, $autreAdminId));
+    $test->same('modérateur → membre refusé (pas de user.manage_roles)', false, $service->canReset($moderateurId, $membreId));
     $test->same('membre → admin refusé', false, $service->canReset($membreId, $adminId));
 
     $refuse = false;
@@ -97,5 +99,5 @@ return static function (TestRunner $test): void {
     $test->same('émission consignée au journal', 1, $journal);
 
     $connection->execute('DELETE FROM `moderation_log` WHERE `target_id` = :t', ['t' => $membreId]);
-    $connection->execute('DELETE FROM `users` WHERE `id` IN (:a, :b, :c)', ['a' => $adminId, 'b' => $membreId, 'c' => $autreAdminId]);
+    $connection->execute('DELETE FROM `users` WHERE `id` IN (:a, :b, :c, :d)', ['a' => $adminId, 'b' => $membreId, 'c' => $autreAdminId, 'd' => $moderateurId]);
 };

@@ -31,6 +31,13 @@ return [
     // commun à la connexion et à la récupération, sinon un compte bloqué d'un côté resterait attaquable de
     // l'autre. Il n'est pas repoussé par les tentatives suivantes — un tiers
     // pourrait sinon maintenir le compte d'autrui fermé indéfiniment.
+    // Connexion au site confirmée depuis le téléphone : avec `number_match`, la page
+    // de connexion affiche un nombre à deux chiffres que le membre doit retrouver
+    // dans l'application. À activer une fois l'application à jour.
+    'phone_login' => [
+        'number_match' => Env::get('PHONE_LOGIN_NUMBER_MATCH', false) === true,
+    ],
+
     'auth' => [
         'max_attempts' => (int) Env::get('AUTH_MAX_ATTEMPTS', 8),
         'decay_seconds' => (int) Env::get('AUTH_DECAY_SECONDS', 900),

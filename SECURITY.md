@@ -166,11 +166,21 @@ le code, et qui le garde dans sa session, peut ouvrir la session du site. Les
 mêmes refus que la connexion par mot de passe s'appliquent (maintenance). Les
 droits sensibles du staff exigent toujours leur code TOTP.
 
+Limite connue de tout QR de connexion : un attaquant qui montre *son* QR à une
+victime lui fait ouvrir la session de l'attaquant sur son compte. Avec
+`PHONE_LOGIN_NUMBER_MATCH=true`, la page affiche un nombre à deux chiffres que
+l'application exige à l'approbation (à activer une fois l'application à jour) ;
+cela rend l'attaque plus difficile sans la supprimer.
+
+La première activation du TOTP sur un compte à droits sensibles est consignée au
+journal de modération (`totp.enabled`) : un second téléphone lié par quelqu'un
+qui connaît le mot de passe laisse une trace.
+
 ### Perte du mot de passe et des codes de récupération
 
 Aucune adresse email n'est liée aux comptes. Un membre qui a perdu à la fois son
 mot de passe et ses codes de récupération ouvre une demande (`/contacter-le-staff`).
-Le staff qui a `user.restrict` (double authentification à jour) émet depuis la
+Le staff qui a `user.manage_roles` (les administrateurs ; double authentification à jour) émet depuis la
 fiche du membre un **code de récupération unique** qui remplace tous ses codes ;
 le membre le saisit sur `/mot-de-passe-oublie` avec son pseudo et choisit un
 nouveau mot de passe, ce qui ferme toutes ses sessions. Le staff ne voit ni ne

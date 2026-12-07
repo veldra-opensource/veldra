@@ -33,6 +33,7 @@ $libelles = [
     'warning.revoked' => 'Avertissement levé',
     'restriction.set' => 'Restriction modifiée',
     'user.access_reset' => 'Code de récupération émis',
+    'totp.enabled' => 'Double authentification activée',
     'ban.module' => 'Module interdit',
     'ban.module_removed' => 'Interdiction de module levée',
     'role.changed' => 'Rôle principal changé',

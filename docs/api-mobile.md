@@ -188,7 +188,7 @@ MySQL), maintenance, déploiement, suppression définitive de compte.
 |---|---|---|
 | GET | `/admin` | un droit d'équipe ; modules accessibles et compteurs |
 | POST | `/admin/verifier` | `code` (TOTP) ; ouvre l'administration 15 minutes. `403 totp_requis` si le compte n'a pas activé la double authentification sur le site |
-| POST | `/connexion-web/approuver` | `code` (contenu du QR `veldra-web:…` affiché par le site) ; `403 fonction_desactivee` si le membre n'a pas activé la fonction, `422 code_invalide` si expiré ou déjà utilisé |
+| POST | `/connexion-web/approuver` | `code` (contenu du QR `veldra-web:…` affiché par le site), et `number` (nombre à deux chiffres affiché sur la page, exigé quand le site active `PHONE_LOGIN_NUMBER_MATCH`) ; `403 fonction_desactivee` si le membre n'a pas activé la fonction, `422 code_invalide` si expiré ou déjà utilisé |
 | POST | `/admin/verrouiller` | referme l'administration |
 | GET / POST | `/admin/torrents`, `/admin/torrents/{id}/valider`, `/refuser` (`reason`) | `torrent.validate` |
 | GET | `/admin/torrents/{id}` : fiche d’un torrent **en attente** (description, NFO, attributs, étiquettes, captures, TMDB/IMDb/TVDB, fichiers, chemin de catégorie, auteur toujours nommé) | `torrent.validate` |

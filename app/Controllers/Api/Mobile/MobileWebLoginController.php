@@ -45,8 +45,12 @@ final class MobileWebLoginController
             ], 403);
         }
 
-        if (!$this->phoneLogin->approve($userId, $request->string('code'))) {
+        if (!$this->phoneLogin->approve($userId, $request->string('code'), $request->string('number'))) {
             $this->limiter->hit($cle, 900);
+
+            if ($this->phoneLogin->numberRequired()) {
+                return new JsonResponse(['error' => 'code_invalide', 'message' => 'Ce code a expiré, a déjà servi, ou le nombre saisi ne correspond pas à celui de la page.'], 422);
+            }
 
             return new JsonResponse(['error' => 'code_invalide', 'message' => 'Ce code a expiré ou a déjà servi. Rechargez la page de connexion.'], 422);
         }
