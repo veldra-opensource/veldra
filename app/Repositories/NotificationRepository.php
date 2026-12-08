@@ -205,14 +205,15 @@ final class NotificationRepository extends Repository
         );
     }
 
-    public function paginate(int $userId, int $limit, int $offset): array
+    public function paginate(int $userId, int $limit, int $offset, bool $unreadOnly = false): array
     {
         return $this->connection->select(
             'SELECT n.`id`, n.`type`, n.`title`, n.`url`, n.`is_read`, n.`occurrences`, n.`created_at`,
                     u.`username` AS `actor_name`
              FROM `notifications` n
              LEFT JOIN `users` u ON u.`id` = n.`actor_id`
-             WHERE n.`user_id` = :user_id
+             WHERE n.`user_id` = :user_id'
+             . ($unreadOnly ? ' AND n.`is_read` = 0' : '') . '
              ORDER BY n.`created_at` DESC
              LIMIT ' . $limit . ' OFFSET ' . max(0, $offset),
             ['user_id' => $userId],

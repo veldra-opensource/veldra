@@ -123,18 +123,20 @@ final class NotificationService
      *
      * @return array{items: array<int, mixed>, page: int, perPage: int, total: int, pages: int}
      */
-    public function paginated(int $userId, int $page, int $perPage): array
+    public function paginated(int $userId, int $page, int $perPage, bool $unreadOnly = false): array
     {
         $page = max(1, $page);
-        $total = $this->notifications->countForUser($userId);
+        $total = $unreadOnly ? $this->notifications->unreadCount($userId) : $this->notifications->countForUser($userId);
         $pages = max(1, (int) ceil($total / $perPage));
 
         return [
-            'items' => $this->notifications->paginate($userId, $perPage, ($page - 1) * $perPage),
+            'items' => $this->notifications->paginate($userId, $perPage, ($page - 1) * $perPage, $unreadOnly),
             'page' => $page,
             'perPage' => $perPage,
             'total' => $total,
             'pages' => $pages,
+            'unreadOnly' => $unreadOnly,
+            'unread' => $this->notifications->unreadCount($userId),
         ];
     }
 
