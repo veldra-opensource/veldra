@@ -41,7 +41,7 @@ final class TmdbBackfillService
     /**
      * Traite un lot. Renvoie le compte de ce qui a été fait.
      *
-     * @return array{examinees: int, completees: int, affiches: int}
+     * @return array{examinees: int, completees: int, affiches: int, natures: int}
      */
     public function run(int $batch = 10): array
     {
@@ -78,12 +78,62 @@ final class TmdbBackfillService
                 isset($fiche['imdb_id']) && $fiche['imdb_id'] !== '' ? (string) $fiche['imdb_id'] : null,
                 $description,
                 $rendue,
+                $this->kind($fiche),
             );
             $completees++;
             $affiches += $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
         }
 
-        return ['examinees' => count($lignes), 'completees' => $completees, 'affiches' => $affiches];
+        return [
+            'examinees' => count($lignes),
+            'completees' => $completees,
+            'affiches' => $affiches,
+            'natures' => $this->types($batch),
+        ];
+    }
+
+    /**
+     * Retrouve la nature (film ou série) des publications d'avant la colonne.
+     *
+     * Leur identifiant TMDB est déjà en base : on ne l'écrase pas, et on
+     * n'écrit la nature que si la recherche retombe exactement sur le même
+     * identifiant. En cas de doute, la ligne est laissée telle quelle et la
+     * fiche n'affichera simplement pas de lien.
+     */
+    private function types(int $batch): int
+    {
+        $ecrites = 0;
+
+        foreach ($this->torrents->activeWithTmdbWithoutType($batch) as $ligne) {
+            try {
+                $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
+            } catch (Throwable) {
+                continue;
+            }
+
+            if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
+                continue;
+            }
+
+            $nature = $this->kind($fiche);
+
+            if ($nature === null || (int) ($fiche['id'] ?? 0) !== (int) $ligne['tmdb_id']) {
+                continue;
+            }
+
+            $this->torrents->setTmdbType((int) $ligne['id'], $nature);
+            $ecrites++;
+        }
+
+        return $ecrites;
+    }
+
+    /** @param array<string, mixed> $fiche */
+    private function kind(array $fiche): ?string
+    {
+        $type = $fiche['type'] ?? null;
+
+        return $type === 'movie' || $type === 'tv' ? $type : null;
     }
 
     /** @param array<int, string> $urls */

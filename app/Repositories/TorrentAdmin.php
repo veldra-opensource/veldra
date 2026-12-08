@@ -178,17 +178,69 @@ trait TorrentAdmin
     }
 
     /**
+     * Publications qui ont une fiche TMDB mais dont on ignore la nature.
+     *
+     * Elles datent d'avant la colonne `tmdb_type` : leur identifiant est
+     * connu, mais pas l'adresse à construire. Le rattrapage les reprend pour
+     * retrouver cette information.
+     *
+     * @return list<array{id: int, title: string, tmdb_id: int}>
+     */
+    public function activeWithTmdbWithoutType(int $limit): array
+    {
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`, t.`tmdb_id`
+             FROM `torrents` t
+             WHERE t.`status` = 'active'
+               AND t.`tmdb_id` IS NOT NULL
+               AND t.`tmdb_type` IS NULL
+             ORDER BY t.`id` DESC
+             LIMIT " . max(1, $limit),
+        );
+    }
+
+    /**
+     * Nature de la fiche TMDB, écrite seule.
+     *
+     * Rien d'autre n'est touché : la publication est déjà complète, il ne
+     * manquait que de quoi construire le lien.
+     */
+    public function setTmdbType(int $id, string $type): void
+    {
+        if ($type !== 'movie' && $type !== 'tv') {
+            return;
+        }
+
+        $this->connection->execute(
+            'UPDATE `torrents` SET `tmdb_type` = :type WHERE `id` = :id AND `tmdb_type` IS NULL',
+            ['type' => $type, 'id' => $id],
+        );
+    }
+
+    /**
      * Complète une publication avec ce que TMDB a donné.
      *
      * Chaque champ est facultatif : on n'écrase jamais ce qui existe déjà,
      * l'appelant ne transmet que ce qui manquait.
      */
-    public function completeFromTmdb(int $id, ?int $tmdbId, ?string $imdbId, ?string $description, ?string $rendered): void
-    {
+    public function completeFromTmdb(
+        int $id,
+        ?int $tmdbId,
+        ?string $imdbId,
+        ?string $description,
+        ?string $rendered,
+        ?string $tmdbType = null,
+    ): void {
         $colonnes = [];
         $valeurs = ['id' => $id];
 
-        foreach (['tmdb_id' => $tmdbId, 'imdb_id' => $imdbId, 'description' => $description, 'description_rendered' => $rendered] as $colonne => $valeur) {
+        foreach ([
+            'tmdb_id' => $tmdbId,
+            'tmdb_type' => $tmdbType,
+            'imdb_id' => $imdbId,
+            'description' => $description,
+            'description_rendered' => $rendered,
+        ] as $colonne => $valeur) {
             if ($valeur !== null) {
                 $colonnes[] = '`' . $colonne . '` = :' . $colonne;
                 $valeurs[$colonne] = $valeur;

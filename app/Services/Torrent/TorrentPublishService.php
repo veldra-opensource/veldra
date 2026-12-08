@@ -135,6 +135,7 @@ final class TorrentPublishService
                 'title' => $this->validator->title($data, $metadata['name']),
                 'info_hash' => $metadata['info_hash'],
                 'tmdb_id' => $data['tmdb_id'] ?? null,
+                'tmdb_type' => $this->tmdbType($data),
                 'imdb_id' => $data['imdb_id'] ?? null,
                 'tvdb_id' => $data['tvdb_id'] ?? null,
                 'description' => $description,
@@ -310,6 +311,7 @@ final class TorrentPublishService
                     $data['tmdb_id'] === null ? null : (int) $data['tmdb_id'],
                     $data['imdb_id'] ?? null,
                     $data['tvdb_id'] === null ? null : (int) $data['tvdb_id'],
+                    $this->tmdbType($data),
                 );
             }
         });
@@ -376,5 +378,20 @@ final class TorrentPublishService
         }
 
         return $this->permissions->has($userId, 'torrent.edit_any');
+    }
+
+    /**
+     * Nature de la fiche TMDB retenue, et rien d'autre.
+     *
+     * La valeur vient d'un formulaire : tout ce qui n'est pas `movie` ou `tv`
+     * est écarté, pour qu'aucune saisie ne se retrouve dans une adresse.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function tmdbType(array $data): ?string
+    {
+        $type = $data['tmdb_type'] ?? null;
+
+        return $type === 'movie' || $type === 'tv' ? $type : null;
     }
 }

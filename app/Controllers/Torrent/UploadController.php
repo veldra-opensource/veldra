@@ -188,6 +188,7 @@ final class UploadController extends Controller
             'show_uploader' => 'nullable|integer',
             'description' => 'required|string|min:20|max:20000',
             'tmdb_id' => 'nullable|integer',
+            'tmdb_type' => 'nullable|string|max:5',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
         ], [
@@ -212,6 +213,7 @@ final class UploadController extends Controller
                 'attributes' => (array) ($request->all()['attributes'] ?? []),
                 'nfo' => $this->readNfo($request),
                 'tmdb_id' => ($data['tmdb_id'] ?? '') === '' ? null : $data['tmdb_id'],
+                'tmdb_type' => ($data['tmdb_type'] ?? '') === '' ? null : $data['tmdb_type'],
                 'imdb_id' => ($data['imdb_id'] ?? '') === '' ? null : $data['imdb_id'],
                 'tvdb_id' => ($data['tvdb_id'] ?? '') === '' ? null : $data['tvdb_id'],
             ]);
@@ -477,6 +479,7 @@ final class UploadController extends Controller
             'show_uploader' => 'nullable|integer',
             'description' => 'required|string|min:20|max:20000',
             'tmdb_id' => 'nullable|integer',
+            'tmdb_type' => 'nullable|string|max:5',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
         ], [
@@ -499,6 +502,7 @@ final class UploadController extends Controller
             'attributes' => (array) ($input['attributes'] ?? []),
             'nfo' => $this->readNfo($request),
             'tmdb_id' => $data['tmdb_id'] ?? null,
+            'tmdb_type' => $data['tmdb_type'] ?? null,
             'imdb_id' => $data['imdb_id'] ?? null,
             'tvdb_id' => $data['tvdb_id'] ?? null,
         ]);

@@ -40,10 +40,11 @@ final class TmdbBackfillTask implements Task
         $compte = $this->backfill->run(10);
 
         return sprintf(
-            '%d examinée(s), %d complétée(s), %d affiche(s) ajoutée(s)',
+            '%d examinée(s), %d complétée(s), %d affiche(s) ajoutée(s), %d nature(s) retrouvée(s)',
             $compte['examinees'],
             $compte['completees'],
             $compte['affiches'],
+            $compte['natures'],
         );
     }
 }

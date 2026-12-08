@@ -63,13 +63,13 @@ final class TorrentPublishRepository extends Repository
         $this->connection->execute(
             'INSERT INTO `torrents` (
                 `category_id`, `uploader_id`, `team_id`, `show_uploader`, `title`, `info_hash`,
-                `tmdb_id`, `imdb_id`, `tvdb_id`,
+                `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`,
                 `description`, `description_rendered`, `nfo`, `nfo_source`,
                 `size_bytes`, `file_count`, `is_freeleech`, `freeleech_until`, `is_exclusive`,
                 `is_public`, `announce_urls`, `status`, `published_at`
              ) VALUES (
                 :category_id, :uploader_id, :team_id, :show_uploader, :title, :info_hash,
-                :tmdb_id, :imdb_id, :tvdb_id,
+                :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id,
                 :description, :description_rendered, :nfo, :nfo_source,
                 :size_bytes, :file_count, :is_freeleech, :freeleech_until, :is_exclusive,
                 :is_public, :announce_urls, :status,
@@ -83,6 +83,7 @@ final class TorrentPublishRepository extends Repository
                 'title' => $data['title'],
                 'info_hash' => $data['info_hash'],
                 'tmdb_id' => $data['tmdb_id'] ?? null,
+                'tmdb_type' => $data['tmdb_type'] ?? null,
                 'imdb_id' => $data['imdb_id'] ?? null,
                 'tvdb_id' => $data['tvdb_id'] ?? null,
                 'description' => $data['description'],
@@ -133,11 +134,18 @@ final class TorrentPublishRepository extends Repository
     /**
      * Identifiants externes (TMDB, IMDb, TVDB) d'une publication.
      */
-    public function updateExternalIds(int $torrentId, ?int $tmdbId, ?string $imdbId, ?int $tvdbId): void
-    {
+    public function updateExternalIds(
+        int $torrentId,
+        ?int $tmdbId,
+        ?string $imdbId,
+        ?int $tvdbId,
+        ?string $tmdbType = null,
+    ): void {
         $this->connection->execute(
-            'UPDATE `torrents` SET `tmdb_id` = :tmdb, `imdb_id` = :imdb, `tvdb_id` = :tvdb WHERE `id` = :id',
-            ['tmdb' => $tmdbId, 'imdb' => $imdbId, 'tvdb' => $tvdbId, 'id' => $torrentId],
+            'UPDATE `torrents`
+             SET `tmdb_id` = :tmdb, `tmdb_type` = :type, `imdb_id` = :imdb, `tvdb_id` = :tvdb
+             WHERE `id` = :id',
+            ['tmdb' => $tmdbId, 'type' => $tmdbId === null ? null : $tmdbType, 'imdb' => $imdbId, 'tvdb' => $tvdbId, 'id' => $torrentId],
         );
     }
 

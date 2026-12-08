@@ -167,7 +167,15 @@ export function applyGenres(select, s) {
 
 /** Identifiants externes : Radarr et Sonarr retrouvent ainsi le torrent. */
 export function applyExternalIds(formulaire, s) {
-    const champs = { '[data-tmdb-id]': s.tmdb_id, '[data-imdb-id]': s.imdb_id, '[data-tvdb-id]': s.tvdb_id };
+    // La nature accompagne l'identifiant TMDB : seul, il ne désigne rien,
+    // `/movie/<id>` et `/tv/<id>` étant deux œuvres différentes.
+    const nature = s.kind === 'movie' || s.kind === 'tv' ? s.kind : null;
+    const champs = {
+        '[data-tmdb-id]': s.tmdb_id,
+        '[data-tmdb-type]': s.tmdb_id ? nature : null,
+        '[data-imdb-id]': s.imdb_id,
+        '[data-tvdb-id]': s.tvdb_id,
+    };
 
     Object.entries(champs).forEach(([selecteur, valeur]) => {
         const input = formulaire?.querySelector(selecteur);
