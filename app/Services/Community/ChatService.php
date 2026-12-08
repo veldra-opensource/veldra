@@ -42,6 +42,17 @@ final class ChatService
     /** Au plus 5 membres prévenus par message : une mention n'est pas un envoi groupé. */
     private const MAX_MENTIONS = 5;
 
+    /**
+     * Mots qui appellent la modération quand on ne sait pas qui est de garde.
+     *
+     * Écrits sans accent et comparés en minuscules : personne ne doit rater
+     * l'aide parce qu'il a tapé « @moderation » au lieu de « @modération ».
+     */
+    private const STAFF_CALLS = ['staff', 'admin', 'admins', 'moderation', 'moderateur', 'moderateurs'];
+
+    /** Un appel au staff par membre et par quart d'heure : au-delà, c'est du harcèlement. */
+    private const STAFF_CALL_WINDOW = 900;
+
     public const MODERATE_PERMISSION = 'forum.moderate';
     private const POST_PERMISSION = 'forum.reply';
 
@@ -169,6 +180,7 @@ final class ChatService
         $message = $this->present($this->chat->after((int) $salon['id'], $id - 1, 1), $userId)[0];
 
         $this->notifyMentions($texte, $userId, (string) $message['author'], $salon, $id);
+        $this->notifyStaffCall($texte, $userId, (string) $message['author'], $salon, $id);
 
         return $message;
     }
@@ -267,6 +279,60 @@ final class ChatService
                 $cible->id,
                 'chat.mention',
                 sprintf('%s vous a mentionné dans le chat (%s)', $auteur, (string) $salon['name']),
+                '/#chat-' . (string) $salon['slug'],
+                actorId: $userId,
+                subjectType: 'chat_message',
+                subjectId: $messageId,
+            );
+        }
+    }
+
+    /**
+     * Appelle la modération quand un membre écrit @staff ou @admin.
+     *
+     * Un membre en difficulté ne sait pas qui est de garde, ni qui est
+     * connecté : sans ce raccourci, il cite un pseudo au hasard et attend.
+     *
+     * L'appel ne se coupe pas dans les préférences : il est limité à un par
+     * quart d'heure et par membre, ce qui suffit contre l'abus. Chaque appel
+     * reste une entrée distincte, sans quoi le nom du premier à demander de
+     * l'aide serait remplacé par celui du suivant.
+     *
+     * @param array<string, mixed> $salon
+     */
+    private function notifyStaffCall(string $texte, int $userId, string $auteur, array $salon, int $messageId): void
+    {
+        if ($this->markdown === null || $this->notifications === null) {
+            return;
+        }
+
+        $appelle = false;
+
+        foreach ($this->markdown->mentions($texte) as $pseudo) {
+            if (in_array(mb_strtolower($pseudo), self::STAFF_CALLS, true)) {
+                $appelle = true;
+
+                break;
+            }
+        }
+
+        if (!$appelle) {
+            return;
+        }
+
+        $cle = 'chat:staff-call:' . $userId;
+
+        if ($this->limiter->tooManyAttempts($cle, 1)) {
+            return;
+        }
+
+        $this->limiter->hit($cle, self::STAFF_CALL_WINDOW);
+
+        foreach ($this->permissions->userIdsWith(self::MODERATE_PERMISSION) as $staffId) {
+            $this->notifications->notify(
+                $staffId,
+                'chat.staff_called',
+                sprintf('%s appelle le staff dans le chat (%s)', $auteur, (string) $salon['name']),
                 '/#chat-' . (string) $salon['slug'],
                 actorId: $userId,
                 subjectType: 'chat_message',

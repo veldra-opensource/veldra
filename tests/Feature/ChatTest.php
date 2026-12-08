@@ -12,13 +12,18 @@ use AtlasTorrent\Core\Log\Logger;
 use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Repositories\ChatMuteRepository;
 use AtlasTorrent\Repositories\ChatReactionRepository;
+use AtlasTorrent\Core\Text\Markdown;
 use AtlasTorrent\Repositories\ChatRepository;
+use AtlasTorrent\Repositories\NotificationRepository;
 use AtlasTorrent\Repositories\PermissionRepository;
 use AtlasTorrent\Repositories\RoleRepository;
+use AtlasTorrent\Repositories\UserPreferenceRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Community\ChatPresence;
 use AtlasTorrent\Services\Community\ChatService;
+use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\PermissionService;
+use AtlasTorrent\Services\PreferenceService;
 
 /**
  * Chat global : envoi, droits, garde-fous et suppression, contre la base réelle.
@@ -64,6 +69,22 @@ return static function (TestRunner $test): void {
         $permissions,
         new RateLimiter($cache),
         $config,
+    );
+
+    $notificationsRepo = new NotificationRepository($connection);
+    // Le service principal du test est volontairement nu ; celui-ci porte de
+    // quoi prevenir, pour verifier l'appel au staff.
+    $chatQuiNotifie = new ChatService(
+        $repository,
+        new ChatReactionRepository($connection),
+        $mutes,
+        new ChatPresence($cache),
+        $permissions,
+        new RateLimiter($cache),
+        $config,
+        new UserRepository($connection),
+        new NotificationService($notificationsRepo, new PreferenceService(new UserPreferenceRepository($connection))),
+        new Markdown(),
     );
 
     $crees = [];
@@ -117,6 +138,32 @@ return static function (TestRunner $test): void {
     $test->assert('lecture : il ne peut pas le supprimer', !$vus[array_search($message['id'], array_column($vus, 'id'), true)]['can_delete']);
 
     $test->assert('contenu HTML conservé en texte brut', $chat->post($autre, 'general', '<b>x</b>')['content'] === '<b>x</b>');
+
+    // --- Appel au staff ---------------------------------------------------------
+    // Un membre qui ne sait pas qui est de garde ecrit @staff : la moderation
+    // est prevenue, mais une seule fois par quart d'heure.
+    $moderateur = $creer('global_moderator');
+    $compter = static fn (int $id): int => (int) $connection->scalar(
+        'SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :u AND `type` = :t',
+        ['u' => $id, 't' => 'chat.staff_called'],
+    );
+
+    $test->same('aucun appel au depart', 0, $compter($moderateur));
+
+    $chatQuiNotifie->post($membre, 'general', 'Bonjour tout le monde');
+    $test->same('un message ordinaire n\'appelle personne', 0, $compter($moderateur));
+
+    $chatQuiNotifie->post($membre, 'general', '@staff quelqu\'un peut m\'aider ?');
+    $test->same('@staff previent la moderation', 1, $compter($moderateur));
+
+    $chatQuiNotifie->post($membre, 'general', '@admin toujours personne');
+    $test->same('un second appel aussitot ne sonne pas deux fois', 1, $compter($moderateur));
+
+    // Un autre membre garde son propre droit d'appeler.
+    $chatQuiNotifie->post($autre, 'general', '@moderation besoin d\'aide');
+    $test->same('la limite est par membre, pas globale', 2, $compter($moderateur));
+
+    $test->same('celui qui appelle ne se previent pas lui-meme', 0, $compter($membre));
 
     // --- Garde-fous -------------------------------------------------------------
     $test->assert('message vide refusé', $refuse(fn () => $chat->post($membre, 'general', "   \n ")));
