@@ -170,9 +170,25 @@ final class TmdbLookupService
         return null;
     }
 
+    /**
+     * Forme comparable d'un titre.
+     *
+     * Les accents sont neutralisés : un nom de release s'écrit « indecente »
+     * là où TMDB répond « indécente ». Sans cette étape, le bon résultat était
+     * rejeté et la recherche concluait qu'elle n'avait rien trouvé — tous les
+     * titres français accentués échouaient.
+     */
     private static function titleKey(string $title): string
     {
         $title = mb_strtolower(trim($title), 'UTF-8');
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title);
+
+        if ($ascii !== false && $ascii !== '') {
+            // TRANSLIT peut rendre « é » sous la forme « 'e » selon la locale :
+            // la ponctuation ajoutée disparaît avec le nettoyage ci-dessous.
+            $title = mb_strtolower($ascii, 'UTF-8');
+        }
+
         $title = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $title) ?? '';
         return trim($title);
     }
