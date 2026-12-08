@@ -162,6 +162,17 @@ return static function (TestRunner $test): void {
         $service->lookup(21, 'Green.Hall.2016.MULTi.1080p-GRP', 'movie')['status'],
     );
 
+    // Un nom de release s'ecrit sans accent la ou TMDB repond avec : sans
+    // neutralisation, le bon resultat etait rejete et tous les titres
+    // francais accentues finissaient en « aucune fiche ».
+    $http->routes['search/movie'] = $ok('{"results":[{"id":1351046,"title":"L\'offre ind\u00e9cente","release_date":"2025-09-05"}]}');
+    $http->routes['movie/1351046'] = $ok('{"id":1351046,"title":"L\'offre ind\u00e9cente","release_date":"2025-09-05"}');
+    $test->same(
+        'titre accentue trouve depuis un nom sans accent',
+        1351046,
+        $service->lookup(31, 'L.offre.indecente.2025.VFF.1080p.WEB-DL.H265-GRP', 'movie')['id'] ?? null,
+    );
+
     $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"},{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}]}');
     $http->routes['tv/12609'] = $ok('{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}');
     $test->same('Dragon Ball exact', 12609, $service->lookup(22, 'Dragon.Ball.INTEGRALE.MULTi.1080p.BDRip.x264-LILAS', 'tv')['id'] ?? null);
