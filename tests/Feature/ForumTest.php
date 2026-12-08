@@ -295,6 +295,25 @@ return static function (TestRunner $test): void {
         $test->same('compteur de réponses mis à jour', 2, (int) $topic['post_count']);
         $test->assert('auteur notifié de la réponse', $notifications->unreadCount($authorId) >= 1);
 
+        // Le filtre « non lues » : seule facon d'atteindre une notification
+        // ancienne derriere des milliers d'autres, et de faire redescendre la
+        // pastille de la cloche.
+        $nonLues = $notifications->paginate($authorId, 20, 0, true);
+        $test->assert('le filtre ne retient que des non lues', array_reduce(
+            $nonLues,
+            static fn (bool $porte, array $item): bool => $porte && (int) $item['is_read'] === 0,
+            true,
+        ));
+        $test->assert('le filtre remonte la notification non lue', $nonLues !== []);
+        $test->assert(
+            'sans filtre, la liste est au moins aussi longue',
+            count($notifications->paginate($authorId, 20, 0)) >= count($nonLues),
+        );
+
+        $notifications->markAllRead($authorId);
+        $test->same('tout marquer comme lu vide le filtre', [], $notifications->paginate($authorId, 20, 0, true));
+        $test->same('et remet la pastille a zero', 0, $notifications->unreadCount($authorId));
+
         $thread = $browser->topic($topic, 1, $replierId);
         $test->same('deux messages visibles', 2, count($thread['items']));
         $test->assert('réponse de l\'autre membre éditable par personne sauf l\'auteur', $thread['items'][1]['can_edit']);

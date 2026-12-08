@@ -30,11 +30,15 @@ final class NotificationController extends Controller
     public function index(Request $request): Response
     {
         $page = max(1, $request->integer('page', 1) ?? 1);
+        // Sans ce filtre, quelques non lues anciennes restent introuvables
+        // derriere des milliers de notifications triees par date, et la
+        // pastille de la cloche ne redescend jamais.
+        $unreadOnly = $request->input('filtre') === 'non-lues';
 
         return $this->render('notifications.index', [
             'title' => 'Notifications',
             'active' => 'notifications',
-            'pagination' => $this->notifications->paginated((int) $this->auth->id(), $page, 20),
+            'pagination' => $this->notifications->paginated((int) $this->auth->id(), $page, 20, $unreadOnly),
         ]);
     }
 

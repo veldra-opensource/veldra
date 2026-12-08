@@ -24,8 +24,17 @@ $typeLabels = [
     <div>
         <h1 class="page__title">Notifications</h1>
         <p class="page__subtitle">
-            <?= e($pagination['total']) ?> notification<?= $pagination['total'] > 1 ? 's' : '' ?>
+            <?= e($pagination['total']) ?> notification<?= $pagination['total'] > 1 ? 's' : '' ?><?= ($pagination['unreadOnly'] ?? false) ? ' non lue' . ($pagination['total'] > 1 ? 's' : '') : '' ?>
         </p>
+
+        <?php if (($pagination['unread'] ?? 0) > 0 || ($pagination['unreadOnly'] ?? false)) : ?>
+            <nav class="tabs tabs--compact" aria-label="Filtrer les notifications">
+                <a class="tabs__link<?= ($pagination['unreadOnly'] ?? false) ? '' : ' tabs__link--active' ?>" href="/notifications">Toutes</a>
+                <a class="tabs__link<?= ($pagination['unreadOnly'] ?? false) ? ' tabs__link--active' : '' ?>" href="/notifications?filtre=non-lues">
+                    Non lues<?= ($pagination['unread'] ?? 0) > 0 ? ' (' . e($pagination['unread']) . ')' : '' ?>
+                </a>
+            </nav>
+        <?php endif; ?>
     </div>
 
     <?php if ($items !== []) : ?>
@@ -89,6 +98,7 @@ $typeLabels = [
         'url' => '/notifications',
         'page' => $pagination['page'],
         'pages' => $pagination['pages'],
+        'query' => ($pagination['unreadOnly'] ?? false) ? ['filtre' => 'non-lues'] : [],
     ]) ?>
 <?php endif; ?>
 <?php $view->stop(); ?>

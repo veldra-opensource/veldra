@@ -19,6 +19,12 @@
     width: fit-content;
 }
 
+/* Sous un titre de page, les onglets n'ont pas besoin des marges d'une
+   barre de navigation pleine. */
+.tabs--compact {
+    margin-block: var(--space-2) 0;
+}
+
 .tabs__link {
     padding: var(--space-1) var(--space-4);
     border-radius: var(--radius-sm);
