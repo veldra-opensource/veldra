@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Controller;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\JsonResponse;
 use AtlasTorrent\Core\Http\Response;
+use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
@@ -26,6 +27,9 @@ use AtlasTorrent\Support\TorrentRequestFilters;
  */
 final class SearchController extends Controller
 {
+    /** Requêtes de propositions tolérées par minute et par membre. */
+    private const SUGGESTIONS_PER_MINUTE = 120;
+
     public function __construct(
         View $view,
         SessionStore $session,
@@ -35,6 +39,7 @@ final class SearchController extends Controller
         private readonly TorrentRepository $torrents,
         private readonly TorrentBrowser $browser,
         private readonly TorrentTagRepository $tags,
+        private readonly RateLimiter $limiter,
     ) {
         parent::__construct($view, $session);
     }
@@ -169,9 +174,22 @@ final class SearchController extends Controller
      */
     public function suggestions(Request $request): Response
     {
-        return new JsonResponse([
-            'items' => $this->search->suggest($request->string('q'), (int) $this->auth->id()),
-        ]);
+        $userId = (int) $this->auth->id();
+
+        // La liste part à chaque mot tapé : le plafond est large pour ne
+        // jamais gêner quelqu'un qui cherche, mais il existe, car cette
+        // adresse énumérerait le catalogue bien plus vite qu'une page de
+        // résultats — que le site plafonne déjà. Dépassé, la liste se tait
+        // au lieu de renvoyer une erreur : rien ne clignote à l'écran.
+        $cle = 'search:suggest:' . $userId;
+
+        if ($this->limiter->tooManyAttempts($cle, self::SUGGESTIONS_PER_MINUTE)) {
+            return new JsonResponse(['items' => []]);
+        }
+
+        $this->limiter->hit($cle, 60);
+
+        return new JsonResponse(['items' => $this->search->suggest($request->string('q'), $userId)]);
     }
 
     /**

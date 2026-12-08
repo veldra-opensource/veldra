@@ -28,6 +28,18 @@ export function initAutocomplete() {
     document.querySelectorAll('[data-username-suggest], [data-autocomplete]').forEach(attacher);
 }
 
+/**
+ * Une proposition ne conduit qu'à une page du site.
+ *
+ * L'adresse vient du serveur, mais elle traverse une réponse JSON : la
+ * vérifier ici coûte une ligne et ferme définitivement la porte à un
+ * `javascript:` ou à une redirection vers un autre domaine, quelle que soit
+ * la source qui alimentera cette liste demain.
+ */
+function interne(adresse) {
+    return adresse.startsWith('/') && !adresse.startsWith('//');
+}
+
 function attacher(input) {
     const options = input.hasAttribute('data-username-suggest')
         ? {
@@ -82,9 +94,11 @@ function attacher(input) {
     };
 
     const choisir = (item) => {
-        if (options.href !== null && typeof item[options.href] === 'string' && item[options.href] !== '') {
+        const adresse = options.href === null ? null : item[options.href];
+
+        if (typeof adresse === 'string' && interne(adresse)) {
             fermer();
-            window.location.assign(item[options.href]);
+            window.location.assign(adresse);
 
             return;
         }
