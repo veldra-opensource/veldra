@@ -204,4 +204,48 @@ trait TorrentAdmin
             $valeurs,
         );
     }
+
+    /**
+     * Titres en ligne à passer en revue, à partir d'un identifiant.
+     *
+     * Le parcours se fait par identifiant croissant : la passe avance d'un
+     * lot au suivant sans jamais repasser sur les mêmes lignes, et sans
+     * colonne supplémentaire en base.
+     *
+     * @param list<string> $categorySlugs Fragments de slug acceptés.
+     * @return list<array{id: int, title: string}>
+     */
+    public function activeTitlesAfter(int $afterId, int $limit, array $categorySlugs): array
+    {
+        if ($categorySlugs === []) {
+            return [];
+        }
+
+        $conditions = [];
+        $params = ['after' => $afterId];
+
+        foreach (array_values($categorySlugs) as $index => $fragment) {
+            $conditions[] = 'c.`slug` LIKE :slug' . $index;
+            $params['slug' . $index] = '%' . $fragment . '%';
+        }
+
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`
+             FROM `torrents` t
+             INNER JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`status` = 'active' AND t.`id` > :after AND (" . implode(' OR ', $conditions) . ")
+             ORDER BY t.`id` ASC
+             LIMIT " . max(1, $limit),
+            $params,
+        );
+    }
+
+    /** Un autre torrent en ligne porte-t-il déjà ce titre ? */
+    public function titleTakenByOther(int $id, string $title): bool
+    {
+        return (int) $this->connection->scalar(
+            'SELECT COUNT(*) FROM `torrents` WHERE `id` <> :id AND BINARY `title` = BINARY :title',
+            ['id' => $id, 'title' => $title],
+        ) > 0;
+    }
 }

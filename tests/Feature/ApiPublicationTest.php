@@ -451,6 +451,36 @@ return static function (TestRunner $test): void {
         $test->same('rattrapage : fiche posee aussi la', 603, (int) $apresEcrite['tmdb_id']);
         $test->same('rattrapage : une description ecrite reste intacte', 'Ma chronique personnelle, que personne ne doit ecraser.', (string) $apresEcrite['description']);
 
+        // Mise a la convention des titres : automatique, mais seulement quand
+        // la correction ne change rien au sens du titre.
+        $aRanger = $poserTorrent('Le Grand Bleu 1988 MULTi 1080p BluRay x264-NORM', 'Peu importe.');
+        $ambigu = $poserTorrent('Kaamelott (2005) 1x07 FRENCH 720p WEB-DL h 264 NORM', 'Peu importe.');
+        $connection->execute("DELETE FROM `settings` WHERE `key` = 'torrent.title_cursor'");
+
+        $titres = $container->make(\AtlasTorrent\Services\Torrent\TitleNormalizationService::class);
+        for ($passe = 0; $passe < 40; $passe++) {
+            $titres->run(50);
+        }
+
+        $titreDe = static fn (int $id): string => (string) $connection->scalar(
+            'SELECT `title` FROM `torrents` WHERE `id` = :id',
+            ['id' => $id],
+        );
+        $test->same('titre range a la convention', 'Le.Grand.Bleu.1988.MULTi.1080p.BluRay.x264-NORM', $titreDe($aRanger));
+        $test->same('titre ambigu laisse intact', 'Kaamelott (2005) 1x07 FRENCH 720p WEB-DL h 264 NORM', $titreDe($ambigu));
+
+        // L'interrupteur arrete tout, sans deploiement.
+        $connection->execute(
+            "INSERT INTO `settings` (`key`, `value`, `type`, `group`, `is_public`, `description`)
+             VALUES ('torrent.title_normalization', '0', 'boolean', 'torrent', 0, 'test')
+             ON DUPLICATE KEY UPDATE `value` = '0'",
+        );
+        $aLaisser = $poserTorrent('Autre Film 1999 MULTi 720p BluRay x264-STOP', 'Peu importe.');
+        $connection->execute("DELETE FROM `settings` WHERE `key` = 'torrent.title_cursor'");
+        $titres->run(50);
+        $test->same('interrupteur ferme : aucun titre touche', 'Autre Film 1999 MULTi 720p BluRay x264-STOP', $titreDe($aLaisser));
+        $connection->execute("UPDATE `settings` SET `value` = '1' WHERE `key` = 'torrent.title_normalization'");
+
         $test->assert('id IMDb du client conservé', !isset($garde['overrides']['imdb_id']));
         $test->assert('genre choisi par le client conservé', !isset($garde['overrides']['attributes']));
 

@@ -77,6 +77,7 @@ return static function (Connection $connection): int {
         ['user.default_invites', '0', 'integer', 'inscription', 0, 'Invitations accordées à chaque nouveau compte'],
         ['user.min_ratio_upload', '0', 'string', 'user', 1, 'Seuil d’alerte ratio (0 = aucune alerte)'],
         ['user.recovery_codes_count', '8', 'integer', 'inscription', 0, 'Codes de récupération générés à l\'inscription'],
+        ['torrent.title_normalization', '1', 'boolean', 'torrent', 0, 'Remettre automatiquement les titres a la convention du site'],
         ['user.auto_promotion', '1', 'boolean', 'user', 0, 'Promotion automatique selon la réputation'],
 
         ['bonus.enabled', '1', 'boolean', 'bonus', 0, 'Gain de points bonus activé'],

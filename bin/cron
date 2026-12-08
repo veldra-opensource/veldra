@@ -54,6 +54,7 @@ use AtlasTorrent\Tasks\SwarmHistoryTask;
 use AtlasTorrent\Tasks\SwarmRescueTask;
 use AtlasTorrent\Tasks\RatioAlertTask;
 use AtlasTorrent\Tasks\SessionPurgeTask;
+use AtlasTorrent\Tasks\TitleNormalizationTask;
 use AtlasTorrent\Tasks\TmdbBackfillTask;
 use AtlasTorrent\Tasks\ChatPurgeTask;
 use AtlasTorrent\Tasks\StaffChatPurgeTask;
@@ -190,6 +191,7 @@ $scheduler->add($container->make(ChatPurgeTask::class));
 $scheduler->add($container->make(SessionPurgeTask::class));
 $scheduler->add($container->make(ForumCountersTask::class));
 $scheduler->add($container->make(TmdbBackfillTask::class));
+$scheduler->add($container->make(TitleNormalizationTask::class));
 $scheduler->add(new BackupTask($basePath));
 
 // --- Exécution -----------------------------------------------------------
