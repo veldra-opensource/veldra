@@ -9,6 +9,7 @@ use AtlasTorrent\Core\Exceptions\DuplicateTorrentException;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
 use AtlasTorrent\Core\Exceptions\UploadException;
+use AtlasTorrent\Core\Exceptions\ValidationException;
 use AtlasTorrent\Core\Http\JsonResponse;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
@@ -23,6 +24,7 @@ use AtlasTorrent\Repositories\TorrentFileRepository;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Torrent\SwarmRefreshService;
+use AtlasTorrent\Services\Torrent\TmdbReference;
 use AtlasTorrent\Services\Torrent\SeedVerificationService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
 use AtlasTorrent\Services\Torrent\TorrentFileReader;
@@ -59,6 +61,7 @@ final class UploadController extends Controller
         private readonly TorrentFileRepository $files,
         private readonly TorrentRemovalService $removal,
         private readonly SeedVerificationService $seedCheck,
+        private readonly TmdbReference $tmdbReference,
     ) {
         parent::__construct($view, $session);
     }
@@ -169,6 +172,9 @@ final class UploadController extends Controller
             'files' => $this->files->listForTorrent($torrentId),
             'screenshots' => $this->screenshots->listFor($torrentId),
             'maxScreenshots' => $this->screenshots->maxPerTorrent(),
+            // Lien de l'œuvre déjà associée : le champ se corrige en voyant ce
+            // qui est enregistré, pas à l'aveugle.
+            'tmdbUrl' => $this->tmdbReference->url($torrent),
             // Le motif d'un refus n'est porté que par la notification envoyée
             // à l'auteur : on le lui remontre ici, là où il peut corriger.
             'refus' => (string) $torrent['status'] === 'removed'
@@ -189,6 +195,7 @@ final class UploadController extends Controller
             'description' => 'required|string|min:20|max:20000',
             'tmdb_id' => 'nullable|integer',
             'tmdb_type' => 'nullable|string|max:5',
+            'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
         ], [
@@ -212,8 +219,7 @@ final class UploadController extends Controller
                 // attributs, et chaque groupe obligatoire était déclaré manquant.
                 'attributes' => (array) ($request->all()['attributes'] ?? []),
                 'nfo' => $this->readNfo($request),
-                'tmdb_id' => ($data['tmdb_id'] ?? '') === '' ? null : $data['tmdb_id'],
-                'tmdb_type' => ($data['tmdb_type'] ?? '') === '' ? null : $data['tmdb_type'],
+                ...$this->tmdbChoice($data),
                 'imdb_id' => ($data['imdb_id'] ?? '') === '' ? null : $data['imdb_id'],
                 'tvdb_id' => ($data['tvdb_id'] ?? '') === '' ? null : $data['tvdb_id'],
             ]);
@@ -480,6 +486,7 @@ final class UploadController extends Controller
             'description' => 'required|string|min:20|max:20000',
             'tmdb_id' => 'nullable|integer',
             'tmdb_type' => 'nullable|string|max:5',
+            'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
         ], [
@@ -501,11 +508,44 @@ final class UploadController extends Controller
             'is_exclusive' => $request->string('is_exclusive') === '1',
             'attributes' => (array) ($input['attributes'] ?? []),
             'nfo' => $this->readNfo($request),
-            'tmdb_id' => $data['tmdb_id'] ?? null,
-            'tmdb_type' => $data['tmdb_type'] ?? null,
+            ...$this->tmdbChoice($data),
             'imdb_id' => $data['imdb_id'] ?? null,
             'tvdb_id' => $data['tvdb_id'] ?? null,
         ]);
+    }
+
+    /**
+     * Œuvre retenue pour la fiche : celle collée à la main si elle l'a été,
+     * celle trouvée automatiquement sinon.
+     *
+     * L'automatique reste la règle. Le champ n'existe que pour les cas où il
+     * se trompe, et il ne pèse que s'il est rempli.
+     *
+     * @param array<string, mixed> $data
+     * @return array{tmdb_id: ?string, tmdb_type: ?string}
+     * @throws ValidationException Lien saisi mais illisible : le dire plutôt
+     *                             que d'enregistrer une œuvre au hasard.
+     */
+    private function tmdbChoice(array $data): array
+    {
+        $saisie = trim((string) ($data['tmdb_url'] ?? ''));
+
+        if ($saisie !== '') {
+            $choix = $this->tmdbReference->parse($saisie);
+
+            if ($choix === null) {
+                throw new ValidationException([
+                    'tmdb_url' => ['Lien TMDB non reconnu. Collez l’adresse de la fiche, par exemple https://www.themoviedb.org/movie/603.'],
+                ]);
+            }
+
+            return ['tmdb_id' => (string) $choix['id'], 'tmdb_type' => $choix['type']];
+        }
+
+        return [
+            'tmdb_id' => ($data['tmdb_id'] ?? '') === '' ? null : (string) $data['tmdb_id'],
+            'tmdb_type' => ($data['tmdb_type'] ?? '') === '' ? null : (string) $data['tmdb_type'],
+        ];
     }
 
     /**

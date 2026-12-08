@@ -90,6 +90,21 @@ $categorieActuelle = (int) $torrent['category_id'];
                        value="<?= e($torrent['title']) ?>">
             </div>
 
+            <?php
+            // Dernier mot sur l'œuvre associée. Vide, c'est la correspondance
+            // trouvée automatiquement qui reste en place.
+            ?>
+            <div class="field">
+                <label class="field__label" for="tmdb_url">Lien TMDB</label>
+                <input class="field__input" id="tmdb_url" type="text" name="tmdb_url" maxlength="255"
+                       value="<?= e((string) ($tmdbUrl ?? '')) ?>"
+                       placeholder="https://www.themoviedb.org/movie/603">
+                <p class="field__hint">
+                    Facultatif. Si l’œuvre associée n’est pas la bonne, collez ici le lien de la
+                    fiche TMDB : c’est lui qui fera foi.
+                </p>
+            </div>
+
             <div class="field">
                 <label class="field__label" for="category_id">Catégorie <span class="field__required">*</span></label>
                 <select class="field__input field__input--select" id="category_id" name="category_id"
