@@ -12,6 +12,7 @@ use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
+use AtlasTorrent\Support\Attachment;
 use AtlasTorrent\Repositories\TorrentTagRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\DownloadGuard;
@@ -167,13 +168,11 @@ final class TorrentController extends Controller
 
         $metainfo = $this->actions->metainfo((int) $request->route('id'), $user->id);
 
-        return (new Response($metainfo['content'], 200, [
-            'Content-Type' => 'application/x-bittorrent',
-            'Content-Disposition' => 'attachment; filename="' . $this->quoteFilename($metainfo['filename']) . '"',
-            'Content-Length' => (string) strlen($metainfo['content']),
-            'X-Content-Type-Options' => 'nosniff',
-            'Cache-Control' => 'private, no-store',
-        ]));
+        return (new Response($metainfo['content'], 200, Attachment::headers(
+            $metainfo['filename'],
+            'application/x-bittorrent',
+            strlen($metainfo['content']),
+        )));
     }
 
     public function toggleFavorite(Request $request): Response
@@ -239,14 +238,4 @@ final class TorrentController extends Controller
         return max(1, $request->integer('page', 1) ?? 1);
     }
 
-    /**
-     * Nom de fichier dans un en-tête Content-Disposition : RFC 5987 avec
-     * repli ASCII, sans jamais laisser de caractère contrôler l'en-tête.
-     */
-    private function quoteFilename(string $filename): string
-    {
-        $ascii = preg_replace('/[^\x20-\x7E]/', '_', $filename) ?? $filename;
-
-        return $ascii;
-    }
 }

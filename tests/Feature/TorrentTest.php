@@ -492,6 +492,44 @@ return static function (TestRunner $test): void {
         $test->assert('le .torrent est privé', str_contains($metainfo['content'], 'i1e') && str_contains($metainfo['content'], '7:private'));
         $test->assert('le nom de fichier est propre', str_ends_with($metainfo['filename'], '.torrent'));
 
+        // --- Envoi encore en attente -----------------------------------------
+        // Un torrent bloqué faute de seed doit pouvoir être récupéré par son
+        // auteur, et par lui seul.
+        $pendingId = (static function () use ($connection, $userId, $categories): int {
+            $films = $categories->findActiveBySlug('films');
+            $connection->execute(
+                "INSERT INTO `torrents`
+                    (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `status`)
+                 VALUES (:cat, :uploader, :title, :hash, :description, :rendered, 'pending')",
+                [
+                    'cat' => (int) ($films['id'] ?? 0),
+                    'uploader' => $userId,
+                    'title' => 'En attente de seed — Test',
+                    'hash' => bin2hex(random_bytes(20)),
+                    'description' => 'attente',
+                    'rendered' => '<p>attente</p>',
+                ],
+            );
+
+            return $connection->lastInsertId();
+        })();
+        $torrentsCreated[] = $pendingId;
+
+        $enAttente = $actions->pendingMetainfo($pendingId, $userId);
+        $test->assert('l\'auteur récupère son envoi en attente', str_contains($enAttente['content'], 'd8:announce'));
+        $test->assert('le fichier porte le titre de l\'envoi', str_ends_with($enAttente['filename'], '.torrent'));
+
+        $test->throws(
+            'un autre membre ne récupère pas cet envoi',
+            NotFoundException::class,
+            fn () => $actions->pendingMetainfo($pendingId, $voterId),
+        );
+        $test->throws(
+            'un envoi en attente reste hors du téléchargement ordinaire',
+            NotFoundException::class,
+            fn () => $actions->metainfo($pendingId, $userId),
+        );
+
         // --- Favoris ----------------------------------------------------------
         $nowFavorite = $actions->toggleFavorite($torrentId, $userId);
         $favoritesCreated[] = $torrentId;

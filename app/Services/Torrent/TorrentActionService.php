@@ -74,6 +74,41 @@ final class TorrentActionService
             $torrentId,
             $userId > 0 && $this->preferences->enabled($userId, 'display.hide_adult'),
         ) ?? throw new NotFoundException();
+
+        return $this->assemble($torrent, $torrentId, $userId, true);
+    }
+
+    /**
+     * Fichier .torrent d'un envoi encore en attente, pour son auteur seul.
+     *
+     * Sans lui, un membre dont le torrent est bloqué faute de seed n'a aucun
+     * moyen de récupérer le fichier depuis le site : il doit le retrouver sur
+     * sa propre machine, et la validation reste bloquée s'il l'a perdu.
+     *
+     * Aucune obligation de seed n'est ouverte : on ne se doit rien à soi-même.
+     *
+     * @return array{content: string, filename: string}
+     * @throws NotFoundException
+     */
+    public function pendingMetainfo(int $torrentId, int $userId): array
+    {
+        $torrent = $this->torrents->findPendingById($torrentId);
+
+        // Même réponse qu'un identifiant inexistant : le contraire révélerait
+        // l'existence des envois des autres membres.
+        if ($torrent === null || (int) ($torrent['uploader_id'] ?? 0) !== $userId || $userId <= 0) {
+            throw new NotFoundException();
+        }
+
+        return $this->assemble($torrent, $torrentId, $userId, false);
+    }
+
+    /**
+     * @param array<string, mixed> $torrent
+     * @return array{content: string, filename: string}
+     */
+    private function assemble(array $torrent, int $torrentId, int $userId, bool $registerHitAndRun): array
+    {
         $passkey = $this->credentials->passkey($userId);
 
         if ($passkey === null) {
@@ -130,7 +165,9 @@ final class TorrentActionService
         // obligation de seed appartient au service H&R : torrent public,
         // torrent supprimé entre-temps, freeleech (global, personnel ou posé
         // sur le torrent) — le point d'appel n'a pas à re-trancher.
-        $this->hitAndRun?->registerOnDownload($torrentId, $userId);
+        if ($registerHitAndRun) {
+            $this->hitAndRun?->registerOnDownload($torrentId, $userId);
+        }
 
         return [
             'content' => $contenu,
