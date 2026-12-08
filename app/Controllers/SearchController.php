@@ -162,6 +162,19 @@ final class SearchController extends Controller
     }
 
     /**
+     * Propositions à la frappe pour la barre de recherche.
+     *
+     * Réservée aux membres connectés, comme la recherche elle-même : la liste
+     * dit ce que contient le catalogue.
+     */
+    public function suggestions(Request $request): Response
+    {
+        return new JsonResponse([
+            'items' => $this->search->suggest($request->string('q'), (int) $this->auth->id()),
+        ]);
+    }
+
+    /**
      * Titres proposés pendant la frappe, pour le diagnostic d'essaim.
      *
      * Réservé au staff (admin.statistics) : l'endpoint sert un outil

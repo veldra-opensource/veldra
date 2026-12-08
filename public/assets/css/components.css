@@ -1383,6 +1383,13 @@
     position: relative;
 }
 
+/* Dans la barre du bandeau, l'enveloppe des propositions s'intercale entre le
+   formulaire et le champ : sans cette largeur, le champ se rétrécit à son
+   contenu et la loupe se retrouve seule au milieu. */
+.search .suggest-host {
+    width: 100%;
+}
+
 .suggest {
     position: absolute;
     z-index: 40;

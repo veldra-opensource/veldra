@@ -11,6 +11,8 @@
  *      `data-value`     clé portant la valeur à remettre au formulaire
  *      `data-target`    sélecteur de l'entrée cachée à remplir
  *      `data-submit`    présent : envoyer le formulaire dès le choix
+ *      `data-href`      clé portant l'adresse d'une proposition : la choisir
+ *                       y conduit (barre de recherche globale)
  *
  * Sans JavaScript, le champ reste un champ texte ordinaire et le formulaire
  * fonctionne — le serveur résout l'entité de toute façon.
@@ -45,6 +47,9 @@ function attacher(input) {
             target: input.dataset.target ?? null,
             avatar: input.dataset.avatar ?? null,
             submit: input.hasAttribute('data-submit'),
+            // Clé portant l'adresse d'une proposition : la choisir y conduit
+            // directement, au lieu de recopier son libellé dans le champ.
+            href: input.dataset.href ?? null,
         };
 
     if (options.endpoint === '') {
@@ -77,6 +82,13 @@ function attacher(input) {
     };
 
     const choisir = (item) => {
+        if (options.href !== null && typeof item[options.href] === 'string' && item[options.href] !== '') {
+            fermer();
+            window.location.assign(item[options.href]);
+
+            return;
+        }
+
         input.value = item[options.label] ?? '';
 
         if (options.target !== null) {
