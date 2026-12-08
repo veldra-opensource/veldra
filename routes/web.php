@@ -303,6 +303,7 @@ $router->post('/mini-jeux/tower/encaisser', [GameController::class, 'cashoutTowe
 $router->get('/recherche', [SearchController::class, 'index'])->setName('search');
 $router->get('/recherche/avancee', [SearchController::class, 'advanced'])->setName('search.advanced');
 $router->get('/recherche/utilisateurs', [SearchController::class, 'users'])->setName('search.users');
+$router->get('/recherche/suggestions', [SearchController::class, 'suggestions'])->setName('search.suggestions');
 $router->get('/recherche/torrents', [SearchController::class, 'torrents'])
     ->setName('search.torrents')
     ->setMiddleware([RequireAdminStatistics::class]);

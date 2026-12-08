@@ -8,6 +8,7 @@ use AtlasTorrent\Repositories\ForumTopicRepository;
 use AtlasTorrent\Repositories\MessageRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Torrent\SwarmStats;
 
 /**
  * Recherche globale : torrents, sujets du forum, membres, conversations.
@@ -36,7 +37,54 @@ final class SearchService
         private readonly TorrentRepository $torrents,
         private readonly PermissionService $permissions,
         private readonly PreferenceService $preferences,
+        private readonly SwarmStats $swarm,
     ) {
+    }
+
+    /** Propositions affichées sous la barre de recherche. */
+    private const SUGGESTIONS = 6;
+
+    /**
+     * Propositions à la frappe : ce que le membre cherche, avant qu'il ait
+     * fini de l'écrire.
+     *
+     * Deux requêtes courtes seulement, et rien d'autre : la liste se
+     * redemande à chaque mot tapé, elle n'a pas à fouiller le forum ni les
+     * conversations. La recherche complète reste à portée de la touche
+     * Entrée.
+     *
+     * @return list<array{title: string, meta: string, url: string}>
+     */
+    public function suggest(string $query, int $userId): array
+    {
+        $query = trim($query);
+
+        if (mb_strlen($query) < self::MIN_LENGTH) {
+            return [];
+        }
+
+        $hideAdult = $this->preferences->enabled($userId, 'display.hide_adult');
+        $propositions = [];
+
+        foreach ($this->torrents->suggestTitles($query, self::SUGGESTIONS, $hideAdult) as $torrent) {
+            $propositions[] = [
+                'title' => (string) $torrent['title'],
+                'meta' => (string) $torrent['category_name'],
+                'url' => '/torrents/' . (int) $torrent['id'],
+            ];
+        }
+
+        // Les membres complètent la liste sans la remplacer : on cherche un
+        // torrent neuf fois sur dix.
+        foreach ($this->users->search($query, 3) as $membre) {
+            $propositions[] = [
+                'title' => (string) $membre['username'],
+                'meta' => 'Membre',
+                'url' => '/profil/pseudo/' . rawurlencode((string) $membre['username']),
+            ];
+        }
+
+        return $propositions;
     }
 
     /**
@@ -66,8 +114,14 @@ final class SearchService
         // la recherche ne doit pas servir par la bande ce que le site cache.
         $hideAdult = $this->preferences->enabled($userId, 'display.hide_adult');
 
+        // Les compteurs stockés sont en retard entre deux synchronisations :
+        // sans ce passage, une release en seed s'affichait à zéro ici alors
+        // que sa fiche et le catalogue la donnaient correctement.
+        $trouves = $this->torrents->searchGlobal($query, self::LIMIT, $hideAdult);
+        $this->swarm->hydrate($trouves);
+
         $torrents = [
-            'items' => $this->torrents->searchGlobal($query, self::LIMIT, $hideAdult),
+            'items' => $trouves,
             'total' => $this->torrents->countList($query, null, false, false, [], $hideAdult),
         ];
 

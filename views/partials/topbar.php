@@ -52,6 +52,11 @@ $placeholder = 'Rechercher ' . implode(', ', $portees) . '…';
                 placeholder="<?= e($placeholder) ?>"
                 autocomplete="off"
                 data-search-input
+                data-autocomplete
+                data-endpoint="/recherche/suggestions"
+                data-label="title"
+                data-meta="meta"
+                data-href="url"
             >
             <kbd class="search__shortcut">Ctrl K</kbd>
         </form>

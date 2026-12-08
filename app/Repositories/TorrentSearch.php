@@ -91,6 +91,36 @@ trait TorrentSearch
         );
     }
     /**
+     * Titres proposés à la frappe, dans la barre de recherche.
+     *
+     * Le `LIKE` est préféré au moteur plein texte : à deux ou trois lettres,
+     * un mot n'est pas encore un mot, et FULLTEXT ne retrouverait rien. La
+     * liste est courte et bornée, et le masquage adulte du demandeur vaut ici
+     * comme partout ailleurs.
+     *
+     * @return list<array{id: int, title: string, category_name: string}>
+     */
+    public function suggestTitles(string $pattern, int $limit, bool $hideAdult = false): array
+    {
+        $like = '%' . addcslashes($pattern, '\\%_') . '%';
+        $where = ["t.`status` = 'active'", 't.`title` LIKE :q'];
+
+        if ($hideAdult) {
+            $where = [...$where, ...$this->adultClause(true)];
+        }
+
+        return $this->connection->select(
+            'SELECT t.`id`, t.`title`, c.`name` AS `category_name`
+             FROM `torrents` t
+             INNER JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE ' . implode(' AND ', $where) . '
+             ORDER BY t.`created_at` DESC
+             LIMIT ' . max(1, $limit),
+            ['q' => $like],
+        );
+    }
+
+    /**
      * Recherche du catalogue pour la recherche globale.
      *
      * Bornée à une poignée de résultats : la recherche globale sert à

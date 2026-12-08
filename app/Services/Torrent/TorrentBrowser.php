@@ -51,6 +51,9 @@ final class TorrentBrowser
         private readonly ?SwarmHistoryRepository $swarmHistory = null,
         // Idem : les liens vers les fiches publiques sont arrivés en dernier.
         private readonly ?ExternalLinks $externalLinks = null,
+        // Idem : les compteurs d'essaim ont été sortis d'ici pour être
+        // partagés avec la recherche globale.
+        private readonly ?SwarmStats $swarm = null,
     ) {
     }
 
@@ -162,7 +165,7 @@ final class TorrentBrowser
         $torrent['is_favorite'] = $userId > 0 && $this->favorites->isFavorite($userId, $id);
 
         $stats = $this->tracker->torrentStats([$id]);
-        $this->applyStats($torrent, $stats[$id] ?? null);
+        $this->stats()->apply($torrent, $stats[$id] ?? null);
 
         $perPage = max(1, (int) $this->config->get('site.pagination.forum_posts', 20));
 
@@ -350,42 +353,25 @@ final class TorrentBrowser
             return;
         }
 
-        $ids = array_map(static fn (array $row): int => (int) $row['id'], $items);
-        $stats = $this->tracker->torrentStats($ids);
+        $this->stats()->hydrate($items);
 
         // Les attributs voyagent avec la carte : sans eux, deux releases du même
         // film seraient indiscernables dans la liste.
+        $ids = array_map(static fn (array $row): int => (int) $row['id'], $items);
         $labels = $this->attributes->labelsFor($ids);
 
         foreach ($items as $index => $item) {
-            $this->applyStats($items[$index], $stats[(int) $item['id']] ?? null);
             $items[$index]['attribute_labels'] = $labels[(int) $item['id']] ?? [];
         }
     }
 
     /**
-     * @param array<string, mixed> $torrent
-     * @param array{seeders: int, leechers: int, completed: int}|null $stats
+     * Les jeux de tests construisent ce service par arguments positionnels,
+     * sans les collaborateurs arrivés après eux : le repli garde le calcul
+     * au même endroit pour tout le monde.
      */
-    private function applyStats(array &$torrent, ?array $stats): void
+    private function stats(): SwarmStats
     {
-        // Compteurs du swarm public, relevés par PublicScrapeTask. Ils
-        // s'additionnent à ceux du tracker privé : pour un torrent public, les
-        // deux populations coexistent (trackers publics + tracker du site).
-        $publicSeeders = (int) ($torrent['public_seeders'] ?? 0);
-        $publicLeechers = (int) ($torrent['public_leechers'] ?? 0);
-        $publicCompleted = (int) ($torrent['public_completed'] ?? 0);
-
-        if ($stats === null) {
-            $torrent['seeders'] = (int) $torrent['seeders'] + $publicSeeders;
-            $torrent['leechers'] = (int) $torrent['leechers'] + $publicLeechers;
-            $torrent['times_completed'] = (int) $torrent['times_completed'] + $publicCompleted;
-
-            return;
-        }
-
-        $torrent['seeders'] = $stats['seeders'] + $publicSeeders;
-        $torrent['leechers'] = $stats['leechers'] + $publicLeechers;
-        $torrent['times_completed'] = $stats['completed'] + $publicCompleted;
+        return $this->swarm ?? new SwarmStats($this->tracker);
     }
 }
