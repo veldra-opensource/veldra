@@ -14,6 +14,7 @@ use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Services\Staff\AccountDiagnosticService;
 use AtlasTorrent\Services\Staff\CatalogDiagnosticService;
 use AtlasTorrent\Services\Torrent\PublicScrapeService;
+use AtlasTorrent\Services\Torrent\TmdbLookupService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
 use AtlasTorrent\Services\TrackerClient;
 use AtlasTorrent\Services\TrackerSyncService;
@@ -37,6 +38,7 @@ final class TorrentDiagnosticController extends Controller
         private readonly CatalogDiagnosticService $catalogue,
         private readonly AccountDiagnosticService $comptes,
         private readonly TrackerSyncService $sync,
+        private readonly TmdbLookupService $tmdb,
     ) {
         parent::__construct($view, $session);
     }
@@ -68,6 +70,7 @@ final class TorrentDiagnosticController extends Controller
         return $this->render('admin.torrents.diagnostic-form', [
             'title' => 'Diagnostic d\'essaim',
             'active' => 'admin-diagnostic',
+            'tmdb' => $this->tmdb->check(),
             'notice' => $titre !== ''
                 ? 'Aucun torrent actif ne porte exactement ce nom.'
                 : null,

@@ -306,6 +306,44 @@ final class TmdbLookupService
     }
 
     /**
+     * État de la liaison avec TMDB, pour le diagnostic du staff.
+     *
+     * Une fiche manquante sur une publication ne dit pas pourquoi : clé
+     * absente, clé refusée, panne de TMDB. Sans cet écran, la réponse n'est
+     * lisible que dans le journal du serveur, hors de portée du staff.
+     *
+     * @return array{configured: bool, ok: bool, http: int, message: string}
+     */
+    public function check(): array
+    {
+        if ($this->key() === '') {
+            return [
+                'configured' => false,
+                'ok' => false,
+                'http' => 0,
+                'message' => 'Aucune clé TMDB n’est configurée (TMDB_API_KEY dans le .env du serveur). '
+                    . 'Les publications ne recevront ni résumé ni affiche.',
+            ];
+        }
+
+        $result = $this->http->get(self::API . 'configuration?' . http_build_query(['api_key' => $this->key()]));
+        $http = (int) ($result['status'] ?? 0);
+
+        return [
+            'configured' => true,
+            'ok' => (bool) ($result['ok'] ?? false),
+            'http' => $http,
+            'message' => match (true) {
+                (bool) ($result['ok'] ?? false) => 'TMDB répond : les publications reçoivent résumé et affiches.',
+                $http === 401 => 'TMDB refuse la clé (401). Vérifiez TMDB_API_KEY dans le .env du serveur.',
+                $http === 429 => 'TMDB limite les appels (429). Réessayez dans quelques minutes.',
+                $http >= 500 => 'TMDB est en panne (' . $http . '). Rien à corriger de notre côté.',
+                default => 'TMDB ne répond pas (' . ($http > 0 ? (string) $http : 'aucune réponse') . ').',
+            },
+        ];
+    }
+
+    /**
      * Appel GET mis en cache. Null si TMDB ne répond pas correctement.
      *
      * @param array<string, string> $params

@@ -405,6 +405,18 @@ return static function (TestRunner $test): void {
             'description' => str_repeat('a', 19990),
         ]), $membre);
         $test->assert('description trop longue : laissee intacte', !isset($trop_longue['overrides']['description']));
+
+        // L'etat de la liaison TMDB, lisible par le staff : sans lui, une
+        // publication sans resume ni affiche reste inexplicable.
+        $etat = $container->make(\AtlasTorrent\Services\Torrent\TmdbLookupService::class)->check();
+        $test->same('cle configuree detectee', true, $etat['configured']);
+        $test->assert('un message est toujours donne', $etat['message'] !== '');
+
+        $config->set('suggestions.tmdb.api_key', '');
+        $sansCle = $container->make(\AtlasTorrent\Services\Torrent\TmdbLookupService::class)->check();
+        $test->same('cle absente detectee', false, $sansCle['configured']);
+        $test->assert('le message nomme le reglage', str_contains($sansCle['message'], 'TMDB_API_KEY'));
+        $config->set('suggestions.tmdb.api_key', 'cle-de-test');
         $test->assert('id IMDb du client conservé', !isset($garde['overrides']['imdb_id']));
         $test->assert('genre choisi par le client conservé', !isset($garde['overrides']['attributes']));
 
