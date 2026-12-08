@@ -378,9 +378,15 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
         </section>
 
         <?php if ($unpublished !== []) : ?>
+            <?php $enAttente = array_filter($unpublished, static fn (array $envoi): bool => ($envoi['status'] ?? '') === 'pending'); ?>
             <section class="card" id="mes-envois">
                 <header class="card__header">
                     <h2 class="card__title">Vos derniers envois</h2>
+                    <?php if (count($enAttente) > 1) : ?>
+                        <a class="button button--ghost button--small" href="/upload/en-attente/archive">
+                            Tout télécharger (<?= count($enAttente) ?> .torrent)
+                        </a>
+                    <?php endif; ?>
                 </header>
 
                 <ul class="upload__queue">
@@ -405,6 +411,11 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                             <?= $view->include('components.badge', ['label' => $label, 'tone' => $tone]) ?>
                             <?php if ($status === 'no_seed') : ?>
                                 <span class="upload__queue-meta">Dans votre client BitTorrent, vérifiez que les fichiers sont à 100 %, démarrez le partage et vérifiez que le tracker Veldra est fonctionnel.</span>
+                            <?php endif; ?>
+                            <?php if ($envoi['status'] === 'pending') : ?>
+                                <a class="button button--ghost button--small" href="/upload/en-attente/<?= e($envoi['id']) ?>/telecharger">
+                                    Télécharger le .torrent
+                                </a>
                             <?php endif; ?>
                         </li>
                     <?php endforeach; ?>

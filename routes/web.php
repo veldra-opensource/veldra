@@ -357,6 +357,10 @@ $router->group(
         $router->post('/upload/inspecter', [UploadController::class, 'inspect'])->setName('upload.inspect');
         $router->post('/upload/suggestions', [UploadController::class, 'suggestions'])->setName('upload.suggestions');
         $router->post('/upload/suggestion-image', [UploadController::class, 'suggestionImage'])->setName('upload.suggestion-image');
+        // Récupérer ses propres envois en attente : le service vérifie que le
+        // torrent appartient bien au membre qui le demande.
+        $router->get('/upload/en-attente/{id:\d+}/telecharger', [UploadController::class, 'downloadPending'])->setName('upload.pending.download');
+        $router->get('/upload/en-attente/archive', [UploadController::class, 'downloadPendingArchive'])->setName('upload.pending.archive');
     },
 );
 

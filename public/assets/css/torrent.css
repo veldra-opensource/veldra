@@ -902,6 +902,11 @@ a.team-tag:hover {
     white-space: normal;
 }
 
+/* Le lien de récupération du .torrent reste à la largeur de son texte. */
+.upload__queue-item .button {
+    justify-self: start;
+}
+
 .upload__queue-status {
     justify-self: start;
     padding: 0 var(--space-2);
