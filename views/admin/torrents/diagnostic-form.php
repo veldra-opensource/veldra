@@ -11,6 +11,7 @@ declare(strict_types=1);
  *
  * @var AtlasTorrent\Core\View\View $view
  * @var string|null $notice
+ * @var array{configured: bool, ok: bool, http: int, message: string} $tmdb
  */
 
 $view->extend('layouts.app');
@@ -32,6 +33,16 @@ $view->start('content');
         Voir la santé du catalogue
     </a>
 </header>
+
+<?php // Une publication sans resume ni affiche vient presque toujours d'ici :
+      // sans cet etat, la cause n'est lisible que dans le journal du serveur. ?>
+<section class="card">
+    <header class="card__header"><h2 class="card__title">Fiches TMDB</h2></header>
+
+    <div class="alert alert--<?= ($tmdb['ok'] ?? false) ? 'success' : 'warning' ?>" role="status">
+        <?= e($tmdb['message'] ?? '') ?>
+    </div>
+</section>
 
 <section class="card">
     <header class="card__header"><h2 class="card__title">Quel torrent ?</h2></header>
