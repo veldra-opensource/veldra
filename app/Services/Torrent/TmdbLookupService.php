@@ -322,6 +322,56 @@ final class TmdbLookupService
     }
 
     /**
+     * Nature et identifiant TMDB d'une œuvre, à partir de son identifiant IMDb.
+     *
+     * Plus sûr qu'une recherche par titre : IMDb désigne une œuvre et une
+     * seule, là où un nom de release peut ne correspondre à rien ou à
+     * plusieurs. Sert au rattrapage des publications dont on connaît déjà
+     * l'identifiant IMDb mais pas la nature de la fiche TMDB.
+     *
+     * @return array{type: string, id: int}|null null si TMDB ne connaît pas
+     *                                           cet identifiant, ou n'a pas
+     *                                           répondu.
+     */
+    public function byImdb(string $imdbId): ?array
+    {
+        if (preg_match('/^tt\d{7,10}$/', $imdbId) !== 1) {
+            return null;
+        }
+
+        $reponse = $this->get(
+            'find/' . $imdbId,
+            ['external_source' => 'imdb_id', 'language' => 'fr-FR'],
+            allowNotFound: true,
+        );
+
+        if ($reponse === null) {
+            return null;
+        }
+
+        foreach (['movie' => 'movie_results', 'tv' => 'tv_results'] as $type => $cle) {
+            $resultats = is_array($reponse[$cle] ?? null) ? $reponse[$cle] : [];
+
+            // Un identifiant IMDb peut théoriquement ressortir des deux côtés
+            // (un film et sa série homonyme) : dans ce cas, rien n'est sûr,
+            // donc rien n'est renvoyé.
+            if (count($resultats) !== 1 || !is_numeric($resultats[0]['id'] ?? null)) {
+                continue;
+            }
+
+            $autre = $type === 'movie' ? 'tv_results' : 'movie_results';
+
+            if (is_array($reponse[$autre] ?? null) && $reponse[$autre] !== []) {
+                return null;
+            }
+
+            return ['type' => $type, 'id' => (int) $resultats[0]['id']];
+        }
+
+        return null;
+    }
+
+    /**
      * État de la liaison avec TMDB, pour le diagnostic du staff.
      *
      * Une fiche manquante sur une publication ne dit pas pourquoi : clé

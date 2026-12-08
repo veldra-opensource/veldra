@@ -416,7 +416,7 @@
 .torrent-detail__block--specs { order: 4; }
 .torrent-detail__block--nfo { order: 5; }
 .torrent-detail__block--files { order: 6; }
-.torrent-detail__block--sources { order: 7; }
+.torrent-detail__block--sources { order: 2; }
 .torrent-detail__block--swarm { order: 8; }
 .torrent-detail__block--comments { order: 9; }
 
@@ -2073,8 +2073,7 @@ a.torrent-attrs__value:hover {
     list-style: none;
     margin: 0;
     padding: 0;
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
     gap: var(--space-2);
 }
 
@@ -2085,26 +2084,37 @@ a.torrent-attrs__value:hover {
 }
 
 .torrent-sources__link {
-    display: inline-flex;
+    display: flex;
     align-items: center;
+    justify-content: center;
     gap: var(--space-2);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--color-border);
+    padding: var(--space-3) var(--space-4);
+    border: 0;
     border-radius: var(--radius-md);
-    color: var(--color-text);
     text-decoration: none;
-    font-size: 0.9rem;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: 0.02em;
+}
+
+.torrent-sources__link--tmdb {
+    background: var(--color-source-tmdb);
+    color: var(--color-source-tmdb-text);
+}
+
+.torrent-sources__link--imdb {
+    background: var(--color-source-imdb);
+    color: var(--color-source-imdb-text);
 }
 
 .torrent-sources__link:hover,
 .torrent-sources__link:focus-visible {
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+    filter: brightness(1.08);
 }
 
 .torrent-sources__icon {
-    width: 1rem;
-    height: 1rem;
+    width: 1.05rem;
+    height: 1.05rem;
 }
 
 /* --- Graphique d'activité de l'essaim --------------------------------------- */

@@ -394,7 +394,8 @@ $isFavorite = (bool) $torrent['is_favorite'];
                     <ul class="torrent-sources">
                         <?php foreach ($externalLinks as $lien) : ?>
                             <li class="torrent-sources__item">
-                                <a class="torrent-sources__link" href="<?= e($lien['url']) ?>"
+                                <a class="torrent-sources__link torrent-sources__link--<?= e($lien['source']) ?>"
+                                   href="<?= e($lien['url']) ?>"
                                    target="_blank" rel="noopener noreferrer nofollow">
                                     <?= $view->include('components.icon', [
                                         'name' => 'external',

@@ -184,12 +184,12 @@ trait TorrentAdmin
      * connu, mais pas l'adresse à construire. Le rattrapage les reprend pour
      * retrouver cette information.
      *
-     * @return list<array{id: int, title: string, tmdb_id: int}>
+     * @return list<array{id: int, title: string, tmdb_id: int, imdb_id: ?string}>
      */
     public function activeWithTmdbWithoutType(int $limit): array
     {
         return $this->connection->select(
-            "SELECT t.`id`, t.`title`, t.`tmdb_id`
+            "SELECT t.`id`, t.`title`, t.`tmdb_id`, t.`imdb_id`
              FROM `torrents` t
              WHERE t.`status` = 'active'
                AND t.`tmdb_id` IS NOT NULL

@@ -88,7 +88,9 @@ final class TmdbBackfillService
             'examinees' => count($lignes),
             'completees' => $completees,
             'affiches' => $affiches,
-            'natures' => $this->types($batch),
+            // Un appel par publication, contre plusieurs pour une fiche
+            // complète : la nature se rattrape par lots plus larges.
+            'natures' => $this->types($batch * 4),
         ];
     }
 
@@ -105,19 +107,30 @@ final class TmdbBackfillService
         $ecrites = 0;
 
         foreach ($this->torrents->activeWithTmdbWithoutType($batch) as $ligne) {
+            $attendu = (int) $ligne['tmdb_id'];
+            $nature = null;
+
             try {
-                $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
+                // L'identifiant IMDb, quand il est là, désigne une œuvre et
+                // une seule : il tranche sans dépendre de la façon dont la
+                // release a été nommée.
+                $trouve = $this->tmdb->byImdb(trim((string) ($ligne['imdb_id'] ?? '')));
+
+                if ($trouve !== null && $trouve['id'] === $attendu) {
+                    $nature = $trouve['type'];
+                } elseif ($trouve === null) {
+                    $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
+
+                    if (($fiche['status'] ?? '') === TmdbLookupService::APPLIED
+                        && (int) ($fiche['id'] ?? 0) === $attendu) {
+                        $nature = $this->kind($fiche);
+                    }
+                }
             } catch (Throwable) {
                 continue;
             }
 
-            if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
-                continue;
-            }
-
-            $nature = $this->kind($fiche);
-
-            if ($nature === null || (int) ($fiche['id'] ?? 0) !== (int) $ligne['tmdb_id']) {
+            if ($nature === null) {
                 continue;
             }
 
