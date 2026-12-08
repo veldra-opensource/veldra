@@ -153,7 +153,16 @@ modération ou de staff (préfixes `admin.`, `moderation.`, `staff.`,
 - 5 essais par quart d'heure, puis la session est fermée ;
 - le staff ne peut pas désactiver sa double authentification ;
 - téléphone perdu : le propriétaire exécute `php bin/totp-reset <pseudo>` sur
-  le serveur ; aucune route web n'offre cette opération.
+  le serveur ; aucune route web n'offre cette opération ;
+- le mot de passe seul ne lie jamais un téléphone à un compte staff : tant que
+  le TOTP n'est pas actif, l'activation exige aussi un **code de récupération**,
+  consommé (`StaffSecondFactorGuard`). Pour la même raison, régénérer les codes
+  d'un compte staff exige le code TOTP s'il est actif, sinon un code de
+  récupération actuel. Un compte staff qui n'a plus ni code ni TOTP en reçoit
+  un d'un administrateur (fiche du membre) ou du propriétaire, en ligne de
+  commande : `php bin/recovery-codes <pseudo>` (nouveau lot, affiché une fois) ;
+- le secret en attente (QR code, clé texte) n'est affiché et confirmable que
+  dans la session qui a démarré l'activation.
 
 ### Connexion par confirmation sur téléphone
 

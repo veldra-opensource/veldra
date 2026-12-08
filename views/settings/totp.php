@@ -8,6 +8,7 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var bool $enrolled
  * @var bool $required
+ * @var bool $needsRecoveryCode
  * @var string|null $pendingSecret
  * @var string|null $qr
  * @var string $retour
@@ -103,6 +104,16 @@ ob_start();
                 'required' => true,
                 'attributes' => ['autocomplete' => 'current-password'],
             ]) ?>
+            <?php if ($needsRecoveryCode) : ?>
+                <?= $view->include('components.field', [
+                    'name' => 'recovery_code',
+                    'label' => 'Un de vos codes de récupération',
+                    'required' => true,
+                    'hint' => 'Avec vos droits, le mot de passe seul ne suffit pas à lier un téléphone. '
+                        . 'Le code saisi est consommé. Plus de code ? Demandez-en un à un administrateur.',
+                    'attributes' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
+                ]) ?>
+            <?php endif; ?>
             <div class="form-actions">
                 <button class="button button--primary" type="submit">Activer la double authentification</button>
             </div>
