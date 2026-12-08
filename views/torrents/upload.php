@@ -205,6 +205,22 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
             </div>
 
             <?php
+            // Dernier mot sur l'œuvre associée. Vide, la correspondance
+            // trouvée automatiquement s'applique comme avant : ce champ n'est
+            // là que pour les cas où elle se trompe.
+            ?>
+            <div class="field">
+                <label class="field__label" for="tmdb_url">Lien TMDB</label>
+                <input class="field__input" id="tmdb_url" type="text" name="tmdb_url" maxlength="255"
+                       value="<?= e((string) ($old['tmdb_url'] ?? '')) ?>"
+                       placeholder="https://www.themoviedb.org/movie/603">
+                <p class="field__hint">
+                    Facultatif. Si la correspondance trouvée automatiquement n’est pas la bonne,
+                    collez ici le lien de la fiche TMDB : c’est lui qui fera foi.
+                </p>
+            </div>
+
+            <?php
             // Correspondances proposées pour le titre lu dans le .torrent.
             // Le service externe reçoit le titre : la note le dit, le membre
             // garde la main, et rien n'est journalisé (Zero Log).
