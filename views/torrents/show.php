@@ -382,6 +382,33 @@ $isFavorite = (bool) $torrent['is_favorite'];
             </section>
 
             <?php
+            // Fiches publiques de l'œuvre. Le service ne fournit un lien que
+            // lorsqu'il est certain : si la liste est vide, la section ne
+            // s'affiche pas plutôt que d'envoyer vers une œuvre au hasard.
+            $externalLinks = $externalLinks ?? [];
+            ?>
+            <?php if ($externalLinks !== []) : ?>
+                <section class="card torrent-detail__block--sources">
+                    <h2 class="card__title">Fiche de l'œuvre</h2>
+                    <p class="torrent-sources__hint">Vérifiez que la correspondance est la bonne.</p>
+                    <ul class="torrent-sources">
+                        <?php foreach ($externalLinks as $lien) : ?>
+                            <li class="torrent-sources__item">
+                                <a class="torrent-sources__link" href="<?= e($lien['url']) ?>"
+                                   target="_blank" rel="noopener noreferrer nofollow">
+                                    <?= $view->include('components.icon', [
+                                        'name' => 'external',
+                                        'class' => 'torrent-sources__icon',
+                                    ]) ?>
+                                    <?= e($lien['label']) ?>
+                                </a>
+                            </li>
+                        <?php endforeach; ?>
+                    </ul>
+                </section>
+            <?php endif; ?>
+
+            <?php
             // Graphique de population de l'essaim : 30 jours de seeders et
             // leechers. Les jours sans relevé sont restitués par le repository
             // (releve: false) — le JS les interprète comme des interruptions.

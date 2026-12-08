@@ -49,6 +49,8 @@ final class TorrentBrowser
         private readonly ?UploadEventService $uploadEvents = null,
         // Même principe : le graphique d'essaim est arrivé après les tests.
         private readonly ?SwarmHistoryRepository $swarmHistory = null,
+        // Idem : les liens vers les fiches publiques sont arrivés en dernier.
+        private readonly ?ExternalLinks $externalLinks = null,
     ) {
     }
 
@@ -202,6 +204,7 @@ final class TorrentBrowser
             // Courbe de population de l'essaim sur 30 jours. Null si la
             // collecte n'est pas configurée : la vue saura ne rien afficher.
             'swarmHistory' => $this->swarmHistory?->forTorrent($id, 30),
+            'externalLinks' => $this->externalLinks?->forTorrent($torrent) ?? [],
         ];
     }
 

@@ -51,6 +51,7 @@ $categorieActuelle = (int) $torrent['category_id'];
           enctype="multipart/form-data">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
         <input type="hidden" name="tmdb_id" value="<?= e($torrent['tmdb_id'] ?? '') ?>" data-tmdb-id>
+        <input type="hidden" name="tmdb_type" value="<?= e($torrent['tmdb_type'] ?? '') ?>" data-tmdb-type>
         <input type="hidden" name="imdb_id" value="<?= e($torrent['imdb_id'] ?? '') ?>" data-imdb-id>
         <input type="hidden" name="tvdb_id" value="<?= e($torrent['tvdb_id'] ?? '') ?>" data-tvdb-id>
 

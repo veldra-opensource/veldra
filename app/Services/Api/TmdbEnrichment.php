@@ -103,7 +103,15 @@ final class TmdbEnrichment
             }
         }
 
-        foreach (['tmdb_id' => $fiche['id'], 'imdb_id' => $fiche['imdb_id'], 'tvdb_id' => $fiche['tvdb_id']] as $champ => $valeur) {
+        foreach ([
+            'tmdb_id' => $fiche['id'],
+            // La nature accompagne toujours l'identifiant : seule, une fiche
+            // TMDB n'a pas d'adresse, `/movie/<id>` et `/tv/<id>` désignant
+            // deux œuvres différentes.
+            'tmdb_type' => $fiche['type'] ?? null,
+            'imdb_id' => $fiche['imdb_id'],
+            'tvdb_id' => $fiche['tvdb_id'],
+        ] as $champ => $valeur) {
             if (trim((string) ($input[$champ] ?? '')) === '' && $valeur !== null) {
                 $overrides[$champ] = (string) $valeur;
             }

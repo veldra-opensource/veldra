@@ -68,6 +68,9 @@ final class MobilePresenter
         return $this->torrent($t) + [
             'description_html' => (string) ($t['description_rendered'] ?? ''),
             'tmdb_id' => $t['tmdb_id'] ?? null,
+            // `movie` ou `tv` : sans quoi l'application ne peut pas construire
+            // l'adresse de la fiche TMDB.
+            'tmdb_type' => $t['tmdb_type'] ?? null,
             'imdb_id' => $t['imdb_id'] ?? null,
             'attributes' => array_map(static fn (array $a): array => [
                 'group' => (string) $a['group'],

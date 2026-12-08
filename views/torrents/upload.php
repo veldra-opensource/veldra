@@ -89,6 +89,7 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
     <form class="card upload__form" method="post" action="/upload/stocker" enctype="multipart/form-data" data-live-errors>
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
         <input type="hidden" name="tmdb_id" value="" data-tmdb-id>
+        <input type="hidden" name="tmdb_type" value="" data-tmdb-type>
         <input type="hidden" name="imdb_id" value="" data-imdb-id>
         <input type="hidden" name="tvdb_id" value="" data-tvdb-id>
 
