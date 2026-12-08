@@ -1373,10 +1373,12 @@ a.torrent-attrs__value:hover {
    la CSP interdit les images distantes, et l'œuvre de l'utilisateur ne doit
    pas déclencher de requête chez un tiers sans qu'il la voie d'abord.
 
-   Reset de position: absolute hérité de .suggest (components.css) qui sert
-   à l'autocomplétion de pseudos — sans cela, les cartes sortent du flux et
-   s'étirent à la largeur du viewport au lieu du formulaire. */
-.suggest {
+   Ces règles ne valent que pour le panneau de la page d'envoi (reconnu à son
+   attribut `data-suggestions`) et pour celui de la page de modification.
+   Sans cette portée, elles s'appliquaient aussi à la liste déroulante que
+   l'autocomplétion construit avec la même classe : remise dans le flux, elle
+   poussait le reste du bandeau vers le bas. */
+.suggest[data-suggestions] {
     position: static;
     inset: auto;
     z-index: auto;
@@ -1391,13 +1393,15 @@ a.torrent-attrs__value:hover {
     background-color: var(--color-surface);
 }
 
-.suggest__note {
+.suggest[data-suggestions] .suggest__note,
+.tmdb-panel .suggest__note {
     margin: 0 0 var(--space-2);
     color: var(--color-text-muted);
     font-size: 0.8125rem;
 }
 
-.suggest__list {
+.suggest[data-suggestions] .suggest__list,
+.tmdb-panel .suggest__list {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -1405,7 +1409,8 @@ a.torrent-attrs__value:hover {
     gap: var(--space-2);
 }
 
-.suggest__item {
+.suggest[data-suggestions] .suggest__item,
+.tmdb-panel .suggest__item {
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
@@ -1416,13 +1421,15 @@ a.torrent-attrs__value:hover {
     background-color: var(--color-surface-raised);
 }
 
-.suggest__figure {
+.suggest[data-suggestions] .suggest__figure,
+.tmdb-panel .suggest__figure {
     flex-shrink: 0;
     width: 3.5rem;
     margin: 0;
 }
 
-.suggest__thumb {
+.suggest[data-suggestions] .suggest__thumb,
+.tmdb-panel .suggest__thumb {
     display: block;
     width: 100%;
     aspect-ratio: 2 / 3;
@@ -1431,24 +1438,28 @@ a.torrent-attrs__value:hover {
     background-color: var(--color-surface);
 }
 
-.suggest__infos {
+.suggest[data-suggestions] .suggest__infos,
+.tmdb-panel .suggest__infos {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
     min-width: 0;
 }
 
-.suggest__title {
+.suggest[data-suggestions] .suggest__title,
+.tmdb-panel .suggest__title {
     color: var(--color-text);
     font-size: 0.9375rem;
 }
 
-.suggest__meta {
+.suggest[data-suggestions] .suggest__meta,
+.tmdb-panel .suggest__meta {
     color: var(--color-text-muted);
     font-size: 0.8125rem;
 }
 
-.suggest__summary {
+.suggest[data-suggestions] .suggest__summary,
+.tmdb-panel .suggest__summary {
     margin: 0;
     color: var(--color-text-muted);
     font-size: 0.8125rem;
