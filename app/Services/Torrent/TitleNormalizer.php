@@ -1,0 +1,210 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AtlasTorrent\Services\Torrent;
+
+/**
+ * Met un titre de publication à la convention du site.
+ *
+ *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Audio.Codec-GROUPE
+ *
+ * Le numéro vaut l'année pour un film, SxxEyy pour un épisode.
+ *
+ * Deux règles tiennent tout le reste :
+ *
+ * 1. Rien n'est inventé. Chaque étiquette doit déjà figurer dans le titre
+ *    d'origine ; ce qui manque reste absent.
+ * 2. Rien n'est perdu. Si une étiquette du titre d'origine ne se retrouve pas
+ *    dans la proposition, celle-ci est refusée — c'est `safe()` qui le dit.
+ *    Sur un tracker, le titre est ce par quoi les membres retrouvent une
+ *    publication : mieux vaut un titre mal rangé qu'un titre amputé.
+ */
+final class TitleNormalizer
+{
+    private const LANGUAGE_VARIANT = 'VFF|VFQ|VFB|VF2|VOF|VOQ|VOB';
+    private const SOURCES = [
+        'WEB' => 'WEB', 'WEBDL' => 'WEB-DL', 'WEBRIP' => 'WEBRip', 'BLURAY' => 'BluRay',
+        'HDTV' => 'HDTV', 'DVDRIP' => 'DVDRip', 'BDRIP' => 'BDRip', 'BRRIP' => 'BRRip',
+    ];
+
+    /**
+     * Proposition conforme à la convention, et sûre à appliquer telle quelle.
+     *
+     * Renvoie `null` quand le titre ne peut pas être décomposé avec certitude,
+     * quand il est déjà conforme, ou quand la proposition perdrait quelque
+     * chose. Dans ces trois cas, il n'y a rien à corriger automatiquement.
+     */
+    public function propose(string $title): ?string
+    {
+        $propose = $this->normalize($title);
+
+        if ($propose === '' || $propose === trim($title) || !$this->safe($title, $propose)) {
+            return null;
+        }
+
+        return $propose;
+    }
+
+    /** Forme conforme, sans garantie : `propose()` est la porte d'entrée sûre. */
+    public function normalize(string $title): string
+    {
+        $base = trim(preg_replace('/\s+/u', ' ', $title) ?? $title);
+        $base = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|torrent)$/i', '', $base) ?: $base;
+
+        if ($base === '') {
+            return trim($title);
+        }
+
+        $episode = [];
+        $serie = preg_match('/(?<![A-Za-z0-9])(?:S)?(\d{1,2})(?:[ ._-]*E|x)(\d{1,3})(?!\d)/i', $base, $episode, PREG_OFFSET_CAPTURE) === 1;
+        $annee = [];
+        $aAnnee = preg_match('/(?<!\d)((?:19|20)\d{2})(?!\d)/', $base, $annee, PREG_OFFSET_CAPTURE) === 1;
+
+        if ($serie) {
+            $candidat = substr($base, 0, (int) $episode[0][1]);
+            $numero = 'S' . str_pad((string) (int) $episode[1][0], 2, '0', STR_PAD_LEFT)
+                . 'E' . str_pad((string) (int) $episode[2][0], 2, '0', STR_PAD_LEFT);
+        } elseif ($aAnnee) {
+            $candidat = substr($base, 0, (int) $annee[0][1]);
+            $numero = (string) $annee[1][0];
+        } else {
+            // Sans année ni épisode, impossible de dire où s'arrête le titre.
+            return '';
+        }
+
+        $titre = $this->safeTitle($candidat);
+
+        if ($titre === '') {
+            return '';
+        }
+
+        $parts = array_filter([
+            $titre,
+            $numero,
+            $this->language($base),
+            $this->first($base, '(?<!\d)(480p|576p|720p|1080p|2160p)(?!\d)', true),
+            $this->platform($base),
+            $this->source($base),
+            $this->audio($base),
+            $this->codec($base),
+        ], static fn (string $part): bool => $part !== '');
+
+        $groupe = [];
+
+        return implode('.', $parts)
+            . (preg_match('/(?<![ ._-])-([A-Za-z0-9][A-Za-z0-9_]*)$/', $base, $groupe) === 1 ? '-' . $groupe[1] : '');
+    }
+
+    /**
+     * La proposition dit-elle exactement la même chose que l'original ?
+     *
+     * Comparaison sur les suites de lettres et de chiffres, accents et
+     * ponctuation neutralisés : seul compte ce qui porte du sens. Les deux
+     * ensembles doivent coïncider — un jeton perdu ampute le titre, un jeton
+     * apparu signifie que la décomposition a inventé quelque chose. Dans les
+     * deux cas, on ne touche à rien.
+     */
+    public function safe(string $original, string $propose): bool
+    {
+        if ($propose === '' || mb_strlen($propose) > 255) {
+            return false;
+        }
+
+        $avant = $this->tokens($original);
+        $apres = $this->tokens($propose);
+        sort($avant);
+        sort($apres);
+
+        return $avant === $apres;
+    }
+
+    /** @return list<string> */
+    private function tokens(string $value): array
+    {
+        $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $value);
+        $value = mb_strtolower($ascii !== false && $ascii !== '' ? $ascii : $value, 'UTF-8');
+        $trouves = [];
+        preg_match_all('/[a-z0-9]+/', $value, $trouves);
+
+        return array_values(array_unique($trouves[0] ?? []));
+    }
+
+    private function safeTitle(string $value): string
+    {
+        $value = preg_replace('/[._]+/u', ' ', $value) ?? $value;
+        $value = preg_replace('/\s*\((?:19|20)\d{2}\)\s*$/u', '', $value) ?? $value;
+        $value = preg_replace('/[:\\\\\/*?"<>|]/u', ' ', $value) ?? $value;
+        $value = preg_replace('/[\s.]+/u', '.', trim($value)) ?? $value;
+
+        return trim($value, '.-');
+    }
+
+    private function first(string $base, string $pattern, bool $lower = false): string
+    {
+        $trouve = [];
+
+        if (preg_match('/' . $pattern . '/i', $base, $trouve) !== 1) {
+            return '';
+        }
+
+        return $lower ? mb_strtolower($trouve[1]) : $trouve[1];
+    }
+
+    private function language(string $base): string
+    {
+        $tags = '(?:(?:MULTi|FRENCH)[ ._-](?:' . self::LANGUAGE_VARIANT . ')|TRUEFRENCH|FRENCH|MULTi|VOSTFR|VOST|VO|'
+            . self::LANGUAGE_VARIANT . ')';
+        $trouve = $this->first($base, '(?<![A-Za-z0-9])(' . $tags . ')(?![A-Za-z0-9])');
+
+        if ($trouve === '') {
+            return '';
+        }
+
+        $trouve = preg_replace('/[ ._-]+/', '.', mb_strtoupper($trouve)) ?? $trouve;
+
+        return preg_replace('/^MULTI(?=\.|$)/', 'MULTi', $trouve) ?? $trouve;
+    }
+
+    private function source(string $base): string
+    {
+        $trouve = $this->first($base, '(?<![A-Za-z0-9])(Blu[ ._-]?Ray|WEB[ ._-]?DL|WEB[ ._-]?Rip|WEB|HDTV|DVDRip|BDRip|BRRip)(?![A-Za-z0-9])');
+
+        return self::SOURCES[strtoupper(preg_replace('/[ ._-]/', '', $trouve) ?? $trouve)] ?? '';
+    }
+
+    /** La plateforme n'a de sens que pour une source Web. */
+    private function platform(string $base): string
+    {
+        if (!in_array($this->source($base), ['WEB', 'WEB-DL', 'WEBRip'], true)) {
+            return '';
+        }
+
+        return mb_strtoupper($this->first($base, '(?<![A-Za-z0-9])(NF|AMZN|DSNP|HMAX|ATVP|CR)(?![A-Za-z0-9])'));
+    }
+
+    /** Piste sonore : « DDP5.1 », « DTS-HD.MA.7.1 », « Atmos »… */
+    private function audio(string $base): string
+    {
+        $trouve = $this->first(
+            $base,
+            '(?<![A-Za-z0-9])((?:DDP?|E-?AC-?3|AC-?3|DTS(?:[ ._-]?HD)?(?:[ ._-]?MA)?|TrueHD|FLAC|AAC|Opus|Atmos)'
+            . '(?:[ ._-]?\d(?:[ ._]\d)?)?)(?![A-Za-z0-9])',
+        );
+
+        if ($trouve === '') {
+            return '';
+        }
+
+        // Le tiret de « DTS-HD » ou « E-AC-3 » fait partie du nom de la piste :
+        // seuls les espaces et les soulignés deviennent des points.
+        return trim(preg_replace('/[ _]+/', '.', $trouve) ?? $trouve, '.');
+    }
+
+    private function codec(string $base): string
+    {
+        $trouve = $this->first($base, '(?<![A-Za-z0-9])(x264|x265|H[ ._-]?264|H[ ._-]?265|HEVC|AV1)(?![A-Za-z0-9])');
+
+        return preg_replace('/[ ._-]/', '', $trouve) ?? $trouve;
+    }
+}

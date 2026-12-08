@@ -16,6 +16,7 @@ use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\PermissionService;
 use AtlasTorrent\Services\Staff\ModerationLogService;
+use AtlasTorrent\Services\Torrent\TitleNormalizer;
 use AtlasTorrent\Services\Staff\AdminTorrentStats;
 use AtlasTorrent\Services\TrackerSyncService;
 
@@ -41,6 +42,7 @@ final class AdminTorrentController extends Controller
         private readonly TorrentPublishRepository $publications,
         private readonly PermissionService $permissions,
         private readonly ModerationLogService $log,
+        private readonly TitleNormalizer $normalizer,
         private readonly TrackerSyncService $tracker,
         private readonly AdminTorrentStats $stats,
         private readonly \AtlasTorrent\Core\Database\Connection $connection,
@@ -80,7 +82,10 @@ final class AdminTorrentController extends Controller
         foreach ($items as &$item) {
             $title = (string) $item['title'];
             $suggestion = trim(preg_replace('/\s+/u', ' ', $title) ?? $title);
-            $item['suggestion'] = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|torrent)$/i', '', $suggestion) ?: $suggestion;
+            $suggestion = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|torrent)$/i', '', $suggestion) ?: $suggestion;
+            // La proposition conforme quand elle ne perd ni n'invente rien,
+            // sinon le titre nettoye : on ne propose jamais un titre douteux.
+            $item['suggestion'] = $this->normalizer->propose($title) ?? $suggestion;
         }
         unset($item);
 

@@ -1,0 +1,57 @@
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Services\Torrent\TitleNormalizer;
+
+/**
+ * Mise à la convention des titres.
+ *
+ * Ce qui compte ici n'est pas tant ce que l'outil corrige que ce qu'il
+ * refuse de toucher : un titre est ce par quoi un membre retrouve une
+ * publication, et une passe automatique ne se rattrape pas.
+ */
+return static function (TestRunner $test): void {
+    $test->suite('Titres à la convention');
+
+    $n = new TitleNormalizer();
+
+    // Remise en ordre, sans rien perdre : la piste audio et le groupe restent.
+    $test->same(
+        'film : etiquettes rangees, rien perdu',
+        'L.offre.indecente.2025.VFF.1080p.WEB-DL.DDP5.1.H265-Sect0r',
+        $n->propose('L.offre.indecente.2025.VFF.1080P.WEB-DL.DDP5.1.H265-Sect0r'),
+    );
+
+    $test->same(
+        'espaces remplaces par des points',
+        'Le.Grand.Bleu.1988.MULTi.1080p.BluRay.x264-TEAM',
+        $n->propose('Le Grand Bleu 1988 MULTi 1080p BluRay x264-TEAM'),
+    );
+
+    $test->same(
+        'serie : SxxEyy sur deux chiffres, plateforme apres la resolution',
+        'Serie.S02E03.1080p.NF.WEB-DL.DD5.1.x265-GRP',
+        $n->propose('Serie.S02E03.NF.WEB-DL.1080p.DD5.1.x265-GRP'),
+    );
+
+    // Le tiret fait partie du nom de la piste : il ne devient pas un point.
+    $test->same(
+        'DTS-HD garde son tiret',
+        'Un.Film.2020.VOSTFR.1080p.BluRay.DTS-HD.MA.7.1.x264-AAA',
+        $n->propose('Un.Film.2020.1080p.VOSTFR.BluRay.DTS-HD.MA.7.1.x264-AAA'),
+    );
+
+    // --- Ce qu'on ne touche pas -------------------------------------------
+    $test->same('titre deja conforme : rien a faire', null, $n->propose('Le.Grand.Bleu.1988.MULTi.1080p.BluRay.x264-TEAM'));
+    $test->same('sans annee ni episode : on ne sait pas ou finit le titre', null, $n->propose('Un.film.sans.annee.FRENCH.1080p'));
+    $test->same('annee entre parentheses : elle serait perdue', null, $n->propose('Kaamelott (2005) 1x07 FRENCH 720p WEB-DL h 264'));
+    $test->same('titre vide', null, $n->propose(''));
+
+    // --- La regle de sûreté, prise isolement -------------------------------
+    $test->same('rien perdu, rien invente', true, $n->safe('Film.2020.1080p-GRP', 'Film.2020.1080p-GRP'));
+    $test->same('une etiquette perdue disqualifie', false, $n->safe('Film.2020.1080p.VOSTFR-GRP', 'Film.2020.1080p-GRP'));
+    $test->same('une etiquette inventee disqualifie', false, $n->safe('Film.2020.1080p-GRP', 'Film.2020.1080p.VOSTFR-GRP'));
+    $test->same('accents et ponctuation ne comptent pas', true, $n->safe('L’offre indécente 2025', 'L.offre.indecente.2025'));
+    $test->same('titre trop long pour la base', false, $n->safe(str_repeat('a', 300), str_repeat('a', 300)));
+};
