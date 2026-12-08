@@ -417,6 +417,40 @@ return static function (TestRunner $test): void {
         $test->same('cle absente detectee', false, $sansCle['configured']);
         $test->assert('le message nomme le reglage', str_contains($sansCle['message'], 'TMDB_API_KEY'));
         $config->set('suggestions.tmdb.api_key', 'cle-de-test');
+
+        // Rattrapage : les publications parties sans fiche sont reprises, mais
+        // une description ecrite par quelqu'un n'est jamais touchee.
+        $films2 = $films;
+        $poserTorrent = static function (string $titre, string $description) use ($connection, $films2, $membre): int {
+            $connection->execute(
+                "INSERT INTO `torrents`
+                    (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `status`)
+                 VALUES (:cat, :up, :titre, :hash, :d, :r, 'active')",
+                ['cat' => $films2, 'up' => $membre, 'titre' => $titre, 'hash' => bin2hex(random_bytes(20)),
+                 'd' => $description, 'r' => '<p>x</p>'],
+            );
+
+            return $connection->lastInsertId();
+        };
+
+        $auto = $poserTorrent('The.Matrix.1999.MULTi.1080p.BluRay-RATTRAP', 'Publication importée automatiquement.' . "\n\n" . 'Titre : Matrix');
+        $ecrite = $poserTorrent('The.Matrix.1999.MULTi.720p.BluRay-RATTRAP2', 'Ma chronique personnelle, que personne ne doit ecraser.');
+
+        $container->make(\AtlasTorrent\Services\Torrent\TmdbBackfillService::class)->run(20);
+
+        $relire = static fn (int $id): array => (array) $connection->selectOne(
+            'SELECT `tmdb_id`, `description` FROM `torrents` WHERE `id` = :id',
+            ['id' => $id],
+        );
+        $apresAuto = $relire($auto);
+        $apresEcrite = $relire($ecrite);
+
+        $test->same('rattrapage : fiche posee', 603, (int) $apresAuto['tmdb_id']);
+        $test->assert('rattrapage : resume ajoute a la description automatique', str_contains((string) $apresAuto['description'], 'vraie nature'));
+        $test->assert('rattrapage : le gabarit est conserve', str_contains((string) $apresAuto['description'], 'Publication importée automatiquement'));
+        $test->same('rattrapage : fiche posee aussi la', 603, (int) $apresEcrite['tmdb_id']);
+        $test->same('rattrapage : une description ecrite reste intacte', 'Ma chronique personnelle, que personne ne doit ecraser.', (string) $apresEcrite['description']);
+
         $test->assert('id IMDb du client conservé', !isset($garde['overrides']['imdb_id']));
         $test->assert('genre choisi par le client conservé', !isset($garde['overrides']['attributes']));
 

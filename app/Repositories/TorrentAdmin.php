@@ -155,4 +155,53 @@ trait TorrentAdmin
             ['f' => $isFreeleech ? 1 : 0, 'id' => $id],
         );
     }
+
+    /**
+     * Publications en ligne qui n'ont pas de fiche TMDB.
+     *
+     * Sert au rattrapage : pendant des semaines, un titre accentué ne pouvait
+     * pas être reconnu, et ces publications sont sorties sans résumé ni
+     * affiche. Elles se traitent par petits lots, pour ne pas saturer TMDB.
+     *
+     * @return list<array{id: int, title: string, description: string, category_slug: string}>
+     */
+    public function activeWithoutTmdb(int $limit): array
+    {
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`, t.`description`, c.`slug` AS `category_slug`
+             FROM `torrents` t
+             INNER JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`status` = 'active' AND t.`tmdb_id` IS NULL
+             ORDER BY t.`id` DESC
+             LIMIT " . max(1, $limit),
+        );
+    }
+
+    /**
+     * Complète une publication avec ce que TMDB a donné.
+     *
+     * Chaque champ est facultatif : on n'écrase jamais ce qui existe déjà,
+     * l'appelant ne transmet que ce qui manquait.
+     */
+    public function completeFromTmdb(int $id, ?int $tmdbId, ?string $imdbId, ?string $description, ?string $rendered): void
+    {
+        $colonnes = [];
+        $valeurs = ['id' => $id];
+
+        foreach (['tmdb_id' => $tmdbId, 'imdb_id' => $imdbId, 'description' => $description, 'description_rendered' => $rendered] as $colonne => $valeur) {
+            if ($valeur !== null) {
+                $colonnes[] = '`' . $colonne . '` = :' . $colonne;
+                $valeurs[$colonne] = $valeur;
+            }
+        }
+
+        if ($colonnes === []) {
+            return;
+        }
+
+        $this->connection->execute(
+            'UPDATE `torrents` SET ' . implode(', ', $colonnes) . ' WHERE `id` = :id',
+            $valeurs,
+        );
+    }
 }
