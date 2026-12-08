@@ -376,6 +376,35 @@ return static function (TestRunner $test): void {
             'attributes' => [$genres[0]],
         ]), $membre);
         $test->assert('description du client conservée', !isset($garde['overrides']['description']));
+
+        // Avec tmdb_description=prepend, une description deja remplie (gabarit
+        // de l'uploader, rapport technique) recoit la fiche au-dessus au lieu
+        // de faire perdre le synopsis.
+        $complete = $enrichissement->prepare($demande([
+            'tmdb_lookup' => '1', 'tmdb_description' => 'prepend',
+            'title' => 'The.Matrix.1999.1080p.BluRay-GRP', 'category_id' => (string) $films,
+            'description' => 'Donnees techniques : H.265, 1080p.',
+        ]), $membre);
+        $fusion = $complete['overrides']['description'] ?? '';
+        $test->assert('la fiche est ajoutee au-dessus', str_contains($fusion, 'vraie nature'));
+        $test->assert('la description recue est conservee', str_contains($fusion, 'Donnees techniques'));
+        $test->assert('la fiche precede la description', strpos($fusion, 'vraie nature') < strpos($fusion, 'Donnees techniques'));
+
+        // Deux envois de suite ne doivent pas empiler deux fois la fiche.
+        $deuxieme = $enrichissement->prepare($demande([
+            'tmdb_lookup' => '1', 'tmdb_description' => 'prepend',
+            'title' => 'The.Matrix.1999.1080p.BluRay-GRP', 'category_id' => (string) $films,
+            'description' => $fusion,
+        ]), $membre);
+        $test->assert('fiche deja presente : rien n\'est rajoute', !isset($deuxieme['overrides']['description']));
+
+        // Une description trop longue ferait refuser la publication entiere.
+        $trop_longue = $enrichissement->prepare($demande([
+            'tmdb_lookup' => '1', 'tmdb_description' => 'prepend',
+            'title' => 'The.Matrix.1999.1080p.BluRay-GRP', 'category_id' => (string) $films,
+            'description' => str_repeat('a', 19990),
+        ]), $membre);
+        $test->assert('description trop longue : laissee intacte', !isset($trop_longue['overrides']['description']));
         $test->assert('id IMDb du client conservé', !isset($garde['overrides']['imdb_id']));
         $test->assert('genre choisi par le client conservé', !isset($garde['overrides']['attributes']));
 

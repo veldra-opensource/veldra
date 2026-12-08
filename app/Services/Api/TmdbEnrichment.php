@@ -28,6 +28,9 @@ use Throwable;
  */
 final class TmdbEnrichment
 {
+    /** Même plafond que la validation de la publication : au-delà, l'envoi est refusé. */
+    private const DESCRIPTION_MAX = 20000;
+
     public function __construct(
         private readonly TmdbLookupService $tmdb,
         private readonly TorrentFileReader $reader,
@@ -83,9 +86,21 @@ final class TmdbEnrichment
         }
 
         $overrides = [];
+        $description = trim((string) ($input['description'] ?? ''));
+        $fiche_texte = $this->tmdb->description($fiche);
 
-        if (trim((string) ($input['description'] ?? '')) === '') {
-            $overrides['description'] = $this->tmdb->description($fiche);
+        if ($description === '') {
+            $overrides['description'] = $fiche_texte;
+        } elseif (($input['tmdb_description'] ?? '') === 'prepend') {
+            // Le client demande explicitement de compléter sa description au
+            // lieu de la laisser telle quelle : sans cette demande, un texte
+            // envoyé reste intact, car le site n'a pas à réécrire ce que
+            // quelqu'un a rédigé.
+            $complete = $this->prepend($fiche_texte, $description);
+
+            if ($complete !== null) {
+                $overrides['description'] = $complete;
+            }
         }
 
         foreach (['tmdb_id' => $fiche['id'], 'imdb_id' => $fiche['imdb_id'], 'tvdb_id' => $fiche['tvdb_id']] as $champ => $valeur) {
@@ -206,6 +221,26 @@ final class TmdbEnrichment
      * @param array<int, string> $urls
      * @return int Nombre d'images ajoutées.
      */
+    /**
+     * Place la fiche au-dessus de la description reçue.
+     *
+     * Renvoie `null` quand il n'y a rien à ajouter : fiche vide, fiche déjà
+     * présente dans le texte, ou résultat trop long pour être accepté à la
+     * publication — mieux vaut la description d'origine qu'un envoi refusé.
+     */
+    private function prepend(string $fiche, string $description): ?string
+    {
+        $fiche = trim($fiche);
+
+        if ($fiche === '' || str_contains($description, $fiche)) {
+            return null;
+        }
+
+        $complete = $fiche . "\n\n" . $description;
+
+        return mb_strlen($complete) <= self::DESCRIPTION_MAX ? $complete : null;
+    }
+
     public function attachImages(int $torrentId, array $urls): int
     {
         $octets = [];
