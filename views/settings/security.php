@@ -9,6 +9,7 @@ declare(strict_types=1);
  * pas à reprendre un compte.
  *
  * @var AtlasTorrent\Core\View\View $view
+ * @var string $regenerationProof 'none', 'totp' ou 'recovery'.
  * @var AtlasTorrent\Models\User $user
  * @var int $remainingCodes
  * @var bool $phoneLogin
@@ -116,6 +117,24 @@ ob_start();
             'required' => true,
             'attributes' => ['autocomplete' => 'current-password'],
         ]) ?>
+
+        <?php if ($regenerationProof === 'totp') : ?>
+            <?= $view->include('components.field', [
+                'name' => 'proof',
+                'label' => 'Code de double authentification',
+                'required' => true,
+                'hint' => 'Le code à six chiffres de votre application d’authentification.',
+                'attributes' => ['inputmode' => 'numeric', 'maxlength' => 7, 'autocomplete' => 'one-time-code'],
+            ]) ?>
+        <?php elseif ($regenerationProof === 'recovery') : ?>
+            <?= $view->include('components.field', [
+                'name' => 'proof',
+                'label' => 'Un de vos codes de récupération actuels',
+                'required' => true,
+                'hint' => 'Avec vos droits, le mot de passe seul ne suffit pas. Plus de code ? Demandez-en un à un administrateur.',
+                'attributes' => ['autocomplete' => 'off', 'spellcheck' => 'false'],
+            ]) ?>
+        <?php endif; ?>
 
         <div class="form-actions">
             <button class="button button--ghost" type="submit">Générer un nouveau lot</button>

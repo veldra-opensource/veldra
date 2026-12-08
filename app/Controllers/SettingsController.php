@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Controller;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
+use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AccountService;
@@ -15,6 +16,7 @@ use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\PhoneLoginService;
 use AtlasTorrent\Services\PreferenceService;
 use AtlasTorrent\Services\RecoveryCodeService;
+use AtlasTorrent\Services\StaffSecondFactorGuard;
 
 /**
  * Réglages — sécurité et préférences.
@@ -49,6 +51,8 @@ final class SettingsController extends Controller
         private readonly PreferenceService $preferences,
         private readonly RecoveryCodeService $recoveryCodes,
         private readonly PhoneLoginService $phoneLogin,
+        private readonly StaffSecondFactorGuard $staffGuard,
+        private readonly RateLimiter $limiter,
     ) {
         parent::__construct($view, $session);
     }
@@ -62,6 +66,8 @@ final class SettingsController extends Controller
             'section' => 'securite',
             'remainingCodes' => $this->recoveryCodes->remainingFor($this->userId()),
             'phoneLogin' => $this->phoneLogin->isEnabled($this->userId()),
+            // Compte staff : 'totp' ou 'recovery', la preuve exigée en plus du mot de passe.
+            'regenerationProof' => $this->staffGuard->regenerationProof($this->userId()),
             // Affichés une seule fois, juste après régénération.
             'newCodes' => $this->session->getFlash(self::RECOVERY_KEY),
         ]);
@@ -90,7 +96,44 @@ final class SettingsController extends Controller
 
     public function regenerateRecoveryCodes(Request $request): Response
     {
-        $data = $this->validate($request, ['current_password' => 'required|string|max:255']);
+        $data = $this->validate($request, [
+            'current_password' => 'required|string|max:255',
+            'proof' => 'nullable|string|max:40',
+        ]);
+
+        $userId = $this->userId();
+
+        // Compte staff : le mot de passe seul ne doit pas fabriquer un lot de
+        // codes neufs (qui permettrait ensuite de lier un téléphone). La preuve
+        // n'est examinée qu'après le mot de passe, pour qu'une session volée ne
+        // puisse pas brûler les codes ; les échecs sont comptés.
+        if ($this->staffGuard->regenerationProof($userId) !== 'none') {
+            $cle = 'recovery:regenerate:' . $userId;
+
+            if ($this->limiter->tooManyAttempts($cle, 5)) {
+                $this->auth->logout();
+
+                return $this->redirect('/connexion');
+            }
+
+            if (!$this->auth->verifyPassword($userId, (string) $data['current_password'])) {
+                $this->limiter->hit($cle, 900);
+                $this->flash('danger', 'Mot de passe incorrect.');
+
+                return $this->redirect('/parametres/securite');
+            }
+
+            try {
+                $this->staffGuard->assertCanRegenerateCodes($userId, (string) ($data['proof'] ?? ''));
+            } catch (ForbiddenException $refus) {
+                $this->limiter->hit($cle, 900);
+                $this->flash('danger', $refus->getMessage());
+
+                return $this->redirect('/parametres/securite');
+            }
+
+            $this->limiter->clear($cle);
+        }
 
         try {
             $codes = $this->account->regenerateRecoveryCodes(

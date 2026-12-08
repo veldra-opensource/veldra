@@ -1,0 +1,59 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Core\Application;
+use AtlasTorrent\Core\Container;
+use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\RecoveryCodeService;
+
+/**
+ * Émet un nouveau lot de codes de récupération pour un compte, et l'affiche.
+ *
+ * Recours du propriétaire pour un compte staff qui n'a plus aucun code ni
+ * double authentification : sur le site, le mot de passe seul ne suffit plus
+ * à régénérer les codes ni à lier un téléphone (StaffSecondFactorGuard).
+ * Remplace tous les codes existants. Réservé à qui a un accès shell au
+ * serveur : aucune route web n'offre cette opération. Les codes s'affichent
+ * une seule fois, dans ce terminal ; ils ne sont stockés que hachés.
+ *
+ * Usage : php bin/recovery-codes <pseudo>
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$pseudo = trim((string) ($argv[1] ?? ''));
+
+if ($pseudo === '') {
+    fwrite(STDERR, "Usage : php bin/recovery-codes <pseudo>\n");
+    exit(1);
+}
+
+/** @var Application $application */
+$application = require dirname(__DIR__) . '/bootstrap/app.php';
+$container = (new ReflectionProperty($application, 'container'))->getValue($application);
+assert($container instanceof Container);
+
+$userId = $container->make(Connection::class)->scalar(
+    'SELECT `id` FROM `users` WHERE `username_canonical` = :c',
+    ['c' => UserRepository::canonicalize($pseudo)],
+);
+
+if ($userId === null || $userId === false) {
+    fwrite(STDERR, "Compte introuvable.\n");
+    exit(1);
+}
+
+$codes = $container->make(RecoveryCodeService::class)->generateFor((int) $userId);
+
+echo "Nouveaux codes de récupération (les anciens ne valent plus rien) :\n";
+
+foreach ($codes as $code) {
+    echo '  ' . $code . "\n";
+}
+
+echo "Conservez-les dans un gestionnaire de mots de passe : ils ne seront plus affichés.\n";
