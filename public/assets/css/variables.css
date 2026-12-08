@@ -71,6 +71,13 @@
     --color-note-blue: #4f7cff;
     --color-note-red: #ff5f6d;
 
+    /* Couleurs de marque des fiches externes : identiques dans tous les
+       thèmes, c'est ce qui les rend reconnaissables au premier coup d'œil. */
+    --color-source-imdb: #f5c518;
+    --color-source-imdb-text: #121212;
+    --color-source-tmdb: #01b4e4;
+    --color-source-tmdb-text: #061c22;
+
     /* Surfaces et texte — thème sombre par défaut */
     --color-background: #0e1117;
     --color-surface: #161b22;
