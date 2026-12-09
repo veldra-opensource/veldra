@@ -136,6 +136,13 @@ return static function (TestRunner $test): void {
     $config->set('site.hr.seedtime_seconds', 3600);
     $config->set('site.hr.grace_days', 7);
 
+    // Sans ces deux valeurs, le client n'appelle pas le tracker du tout : il
+    // se sait non configuré et rend une réponse vide, si bien que le faux
+    // client HTTP n'était jamais sollicité et que toute l'évaluation du seed
+    // passait à côté. Elles ne dépendent plus du `.env` de la machine.
+    $config->set('tracker.api.url', 'https://tracker.test');
+    $config->set('tracker.api.key', 'une-cle-de-test-assez-longue');
+
     $http = new FakeHttpClient();
     $tracker = new TrackerClient($config, $http, $logger);
     $notifications = new NotificationService(
