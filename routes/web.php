@@ -714,6 +714,13 @@ $router->group(
         $router->post('/{id:\d+}/refuser', [TorrentQueueController::class, 'reject'])->setName('moderation.torrents.reject');
         $router->post('/valider-masse', [TorrentQueueController::class, 'bulkApprove'])->setName('moderation.torrents.bulk_approve');
         $router->post('/refuser-masse', [TorrentQueueController::class, 'bulkReject'])->setName('moderation.torrents.bulk_reject');
+
+        // Ces deux adresses ne répondent qu'en POST. Y revenir en rechargeant
+        // la page, ou par l'historique, tombait sur une page « introuvable »
+        // qui laissait croire que la fonction avait disparu : on ramène à la
+        // file, qui dit l'état réel.
+        $router->get('/valider-masse', [TorrentQueueController::class, 'backToQueue']);
+        $router->get('/refuser-masse', [TorrentQueueController::class, 'backToQueue']);
     },
 );
 
