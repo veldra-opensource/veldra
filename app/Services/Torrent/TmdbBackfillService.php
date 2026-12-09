@@ -41,7 +41,7 @@ final class TmdbBackfillService
     /**
      * Traite un lot. Renvoie le compte de ce qui a été fait.
      *
-     * @return array{examinees: int, completees: int, affiches: int, natures: int}
+     * @return array{examinees: int, completees: int, affiches: int, natures: int, affiches_rattrapees: int}
      */
     public function run(int $batch = 10): array
     {
@@ -91,6 +91,7 @@ final class TmdbBackfillService
             // Un appel par publication, contre plusieurs pour une fiche
             // complète : la nature se rattrape par lots plus larges.
             'natures' => $this->types($batch * 4),
+            'affiches_rattrapees' => $this->images($batch),
         ];
     }
 
@@ -141,6 +142,42 @@ final class TmdbBackfillService
         return $ecrites;
     }
 
+    /**
+     * Ajoute l'affiche aux publications qui ont une fiche mais aucune image.
+     *
+     * La fiche est redemandée par son identifiant, jamais par le titre : il
+     * est déjà en base, l'œuvre est donc certaine, et aucune recherche ne
+     * peut se tromper de film. Une publication dont l'affiche ne descend pas
+     * sera simplement reprise au tour suivant.
+     */
+    private function images(int $batch): int
+    {
+        $ajoutees = 0;
+
+        foreach ($this->torrents->activeWithTmdbWithoutImage($batch) as $ligne) {
+            $type = $ligne['tmdb_type'] ?? null;
+
+            try {
+                $fiche = $this->tmdb->lookup(
+                    0,
+                    (string) $ligne['title'],
+                    $type === 'movie' || $type === 'tv' ? $type : null,
+                    (int) $ligne['tmdb_id'],
+                );
+            } catch (Throwable) {
+                continue;
+            }
+
+            if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
+                continue;
+            }
+
+            $ajoutees += $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
+        }
+
+        return $ajoutees;
+    }
+
     /** @param array<string, mixed> $fiche */
     private function kind(array $fiche): ?string
     {
@@ -159,13 +196,28 @@ final class TmdbBackfillService
         $octets = [];
 
         foreach ($urls as $url) {
-            $image = $this->images->download((string) $url);
+            try {
+                $image = $this->images->download((string) $url);
+            } catch (Throwable) {
+                continue;
+            }
 
             if ($image !== null) {
                 $octets[] = $image['bytes'];
             }
         }
 
-        return $octets === [] ? 0 : $this->screenshots->appendImages($torrentId, $octets);
+        if ($octets === []) {
+            return 0;
+        }
+
+        try {
+            // Une image qui résiste à la conversion ne doit pas emporter le
+            // lot : les publications suivantes attendent leur tour, et celle
+            // qui a échoué sera reprise au passage d'après.
+            return $this->screenshots->appendImages($torrentId, $octets);
+        } catch (Throwable) {
+            return 0;
+        }
     }
 }
