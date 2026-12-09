@@ -107,7 +107,10 @@ final class RememberLoginService
     {
         setcookie(self::COOKIE, $token, [
             'expires'=>$expires, 'path'=>'/', 'secure'=>true,
-            'httponly'=>true, 'samesite'=>'Strict',
+            // Lax, pour la même raison que le cookie de session : en Strict,
+            // « Rester connecté » ne sert à rien le jour où l'on arrive par un
+            // lien extérieur, justement quand il devrait servir.
+            'httponly'=>true, 'samesite'=>'Lax',
         ]);
     }
 }
