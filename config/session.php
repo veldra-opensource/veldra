@@ -15,8 +15,13 @@ use AtlasTorrent\Core\Session\Session;
 return [
     'name' => Env::get('SESSION_NAME', 'atlas_session'),
 
-    // Expiration après inactivité, en secondes.
-    'lifetime' => (int) Env::get('SESSION_LIFETIME', 7200),
+    // Expiration après inactivité, en secondes. Douze heures : à deux heures,
+    // un membre qui passait deux fois dans la journée était déconnecté à
+    // chaque fois et croyait à une panne — « ma session a expiré » est le
+    // signalement le plus fréquent depuis l'ouverture. La case « Rester
+    // connecté », elle, reste décochée par défaut et relève du choix du
+    // membre.
+    'lifetime' => (int) Env::get('SESSION_LIFETIME', 43200),
 
     // Seul un environnement de développement HTTP peut explicitement le désactiver.
     'secure' => Session::secureCookie((string) Env::get('APP_ENV', 'production'), (string) Env::get('APP_URL', ''), (bool) Env::get('SESSION_SECURE', true)),

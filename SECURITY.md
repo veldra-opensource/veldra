@@ -292,6 +292,8 @@ Interdire :
 - stockage mot de passe navigateur côté serveur
 - session permanente non contrôlée
 
+La session expire après douze heures d'inactivité (`SESSION_LIFETIME`). Deux heures déconnectaient un membre entre deux passages dans la journée, au point que « ma session a expiré » soit devenu le signalement le plus fréquent ; douze heures couvrent une journée d'usage sans ouvrir la fenêtre d'un appareil partagé à la nuit entière.
+
 La case facultative « Rester connecté » crée un jeton aléatoire distinct de la session, haché en base, avec une durée absolue de 30 jours. Le cookie est Host-only, Secure, HttpOnly et SameSite=Lax (voir ci-dessus). La reconnexion GET renouvelle le jeton et la session, passe par les plafonds de connexion et la maintenance ; tout changement de secret invalide son empreinte. La déconnexion le révoque. Aucun historique ni IP n'est enregistré.
 
 ---
