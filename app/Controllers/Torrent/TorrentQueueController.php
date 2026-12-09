@@ -6,6 +6,7 @@ namespace AtlasTorrent\Controllers\Torrent;
 
 use AtlasTorrent\Core\Controller;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
+use AtlasTorrent\Core\Exceptions\NotFoundException;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
@@ -135,6 +136,7 @@ final class TorrentQueueController extends Controller
 
         $approved = 0;
         $skipped = 0;
+        $disparus = 0;
 
         foreach ($ids as $torrentId) {
             try {
@@ -144,16 +146,17 @@ final class TorrentQueueController extends Controller
                 $approved++;
             } catch (ForbiddenException) {
                 $skipped++;
+            } catch (NotFoundException) {
+                // Déjà traité entre l'affichage de la file et l'envoi — par
+                // un autre modérateur, ou par soi-même dans un autre onglet.
+                // Sans cette prise, la page d'erreur emportait tout le lot :
+                // les torrents suivants n'étaient jamais examinés et le staff
+                // se retrouvait devant un 404 sans savoir ce qui avait abouti.
+                $disparus++;
             }
         }
 
-        if ($approved > 0 && $skipped > 0) {
-            $this->flash('success', sprintf('%d mis en ligne, %d ignoré(s) sans seed.', $approved, $skipped));
-        } elseif ($approved > 0) {
-            $this->flash('success', sprintf('%d torrent(s) mis en ligne.', $approved));
-        } else {
-            $this->flash('error', 'Aucun torrent n\'a pu être validé (preuve de seed manquante).');
-        }
+        $this->reportBulk($approved, 'mis en ligne', $skipped, 'ignoré(s) sans seed', $disparus);
 
         return $this->redirect('/moderation/torrents');
     }
@@ -174,13 +177,73 @@ final class TorrentQueueController extends Controller
         }
 
         $count = 0;
+        $disparus = 0;
+
         foreach ($ids as $torrentId) {
-            $this->validation->reject($torrentId, $staffId, $reason);
-            $count++;
+            try {
+                $this->validation->reject($torrentId, $staffId, $reason);
+                $count++;
+            } catch (NotFoundException) {
+                $disparus++;
+            }
         }
 
-        $this->flash('success', sprintf('%d torrent(s) refusé(s).', $count));
+        $this->reportBulk($count, 'refusé(s)', 0, '', $disparus);
 
+        return $this->redirect('/moderation/torrents');
+    }
+
+    /**
+     * Rend compte d'un traitement en masse, y compris quand rien n'a abouti.
+     *
+     * Le staff travaille sur une file qui bouge : savoir combien sont passés,
+     * combien ont été écartés et combien avaient déjà été traités ailleurs
+     * vaut mieux qu'un message unique qui laisse deviner.
+     */
+    private function reportBulk(
+        int $faits,
+        string $libelle,
+        int $ecartes,
+        string $libelleEcartes,
+        int $disparus,
+    ): void {
+        $parties = [];
+
+        if ($faits > 0) {
+            $parties[] = sprintf('%d %s', $faits, $libelle);
+        }
+
+        if ($ecartes > 0 && $libelleEcartes !== '') {
+            $parties[] = sprintf('%d %s', $ecartes, $libelleEcartes);
+        }
+
+        if ($disparus > 0) {
+            $parties[] = sprintf('%d déjà traité(s) entre-temps', $disparus);
+        }
+
+        if ($faits > 0) {
+            $this->flash('success', ucfirst(implode(', ', $parties)) . '.');
+
+            return;
+        }
+
+        $this->flash(
+            'error',
+            $parties === []
+                ? 'Aucun torrent traité.'
+                : ucfirst(implode(', ', $parties)) . '. Aucun n’a abouti.',
+        );
+    }
+
+    /**
+     * Retour à la file pour les adresses qui ne répondent qu'en POST.
+     *
+     * Recharger la page après un traitement en masse, ou y revenir par
+     * l'historique, affichait « page introuvable » — alors que la file, elle,
+     * existe toujours et montre ce qu'il reste à faire.
+     */
+    public function backToQueue(): Response
+    {
         return $this->redirect('/moderation/torrents');
     }
 
