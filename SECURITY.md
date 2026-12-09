@@ -281,14 +281,18 @@ Cookies :
 
 - HttpOnly
 - Secure
-- SameSite=Strict
+- SameSite=Lax — Strict empêchait le cookie de partir quand un membre arrive
+  par un lien extérieur (réseaux sociaux, messagerie) : le site le voyait
+  anonyme et lui annonçait une session expirée. La protection contre les
+  requêtes mutantes venues d'ailleurs reste le jeton CSRF, exigé sur toute
+  route mutante.
 
 Interdire :
 
 - stockage mot de passe navigateur côté serveur
 - session permanente non contrôlée
 
-La case facultative « Rester connecté » crée un jeton aléatoire distinct de la session, haché en base, avec une durée absolue de 30 jours. Le cookie est Host-only, Secure, HttpOnly et SameSite=Strict. La reconnexion GET renouvelle le jeton et la session, passe par les plafonds de connexion et la maintenance ; tout changement de secret invalide son empreinte. La déconnexion le révoque. Aucun historique ni IP n'est enregistré.
+La case facultative « Rester connecté » crée un jeton aléatoire distinct de la session, haché en base, avec une durée absolue de 30 jours. Le cookie est Host-only, Secure, HttpOnly et SameSite=Lax (voir ci-dessus). La reconnexion GET renouvelle le jeton et la session, passe par les plafonds de connexion et la maintenance ; tout changement de secret invalide son empreinte. La déconnexion le révoque. Aucun historique ni IP n'est enregistré.
 
 ---
 

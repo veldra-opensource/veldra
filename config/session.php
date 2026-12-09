@@ -20,7 +20,16 @@ return [
 
     // Seul un environnement de développement HTTP peut explicitement le désactiver.
     'secure' => Session::secureCookie((string) Env::get('APP_ENV', 'production'), (string) Env::get('APP_URL', ''), (bool) Env::get('SESSION_SECURE', true)),
-    'samesite' => Env::get('SESSION_SAMESITE', 'Strict'),
+    // « Lax » et non « Strict » : avec Strict, le navigateur ne joint pas le
+    // cookie quand le membre arrive par un lien venu d'ailleurs — un message
+    // de la page Facebook du site, par exemple. Le site le voit alors
+    // anonyme, annonce une session expirée et lui redemande ses
+    // identifiants, alors que sa session est bien vivante. Lax joint le
+    // cookie sur une navigation ordinaire (GET de premier niveau) et continue
+    // de le retenir sur toute requête mutante venue d'un autre site, ce
+    // contre quoi protège de toute façon le jeton CSRF, qui lui est exigé
+    // partout (VerifyCsrfToken).
+    'samesite' => Env::get('SESSION_SAMESITE', 'Lax'),
     'path' => '/',
     'domain' => '',
 ];
