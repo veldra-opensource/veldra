@@ -59,7 +59,7 @@ return static function (Connection $connection): int {
         'confirmed' => 'Membre avec ancienneté ou activité suffisante.',
         'power_user' => 'Utilisateur expérimenté au bon ratio et à la bonne réputation.',
         'uploader' => 'Utilisateur spécialisé dans l\'ajout de contenu.',
-        'super_uploader' => 'Uploader reconnu, habilité à valider du contenu.',
+        'super_uploader' => 'Uploader reconnu. Mêmes droits qu\'Uploader, rang supérieur.',
         'animator' => 'Anime la communauté et les événements.',
         'support' => 'Assiste les utilisateurs.',
         'forum_moderator' => 'Modère le forum.',

@@ -163,7 +163,17 @@ return static function (TestRunner $test): void {
         $test->same('moins d’une heure : pas relancé', 0, $palier('trop-recent'));
         $test->same('en seed : pas relancé', 0, $palier('en-seed'));
         $test->same('tracker muet : pas relancé', 0, $palier('muet'));
-        $test->same('comptes de la passe', ['notified' => 1, 'waiting' => 0, 'spaced' => 0, 'seeding' => 1, 'unknown' => 1], $compte);
+        // La passe balaie tout le site, pas seulement les fixtures : un envoi
+        // en attente laissé par une autre suite (ou par une exécution
+        // interrompue) tombe dans « unknown », faute de route vers le tracker.
+        // Les comptes que ce jeu maîtrise sont donc comparés exactement, et
+        // celui qu'il ne maîtrise pas est seulement minoré — sans quoi
+        // l'échec signale l'état de la base, pas une régression.
+        $test->same('comptes de la passe : notification', 1, $compte['notified']);
+        $test->same('comptes de la passe : rien en attente de lecture', 0, $compte['waiting']);
+        $test->same('comptes de la passe : rien d\'espacé', 0, $compte['spaced']);
+        $test->same('comptes de la passe : un auteur en seed', 1, $compte['seeding']);
+        $test->assert('comptes de la passe : au moins le tracker muet', $compte['unknown'] >= 1);
 
         $service->run();
         $test->same('passe suivante : rien de neuf', 1, count($relances()));
