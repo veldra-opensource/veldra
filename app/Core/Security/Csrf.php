@@ -37,6 +37,20 @@ final class Csrf
         return $token;
     }
 
+    /**
+     * La session porte-t-elle un jeton ?
+     *
+     * Non veut dire que le navigateur n'a pas renvoyé son cookie de session :
+     * ce n'est pas un jeton périmé, c'est une session qui n'arrive pas
+     * jusqu'au serveur. Les deux pannes n'appellent pas le même conseil.
+     */
+    public function missing(): bool
+    {
+        $token = $this->session->get(self::SESSION_KEY);
+
+        return !is_string($token) || $token === '';
+    }
+
     public function isValid(?string $token): bool
     {
         if ($token === null || $token === '') {

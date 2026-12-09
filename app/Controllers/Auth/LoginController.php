@@ -47,6 +47,10 @@ final class LoginController extends Controller
 
         return $this->render('auth.login', [
             'title' => 'Connexion',
+            // Posé par VerifyCsrfToken quand la session n'est jamais revenue :
+            // le message ne pouvait pas passer par un flash, faute de session
+            // pour le porter.
+            'cookiesBloques' => $request->query('cookies') === 'bloques',
             'registrationOpen' => $this->invitations->registrationOpen(),
             'inviteOnly' => $this->invitations->inviteOnly(),
             'previewUser' => $this->settingRepository->boolean('site.preview_user', false),

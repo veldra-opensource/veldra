@@ -27,6 +27,23 @@ $view->start('content');
         </div>
     <?php endif; ?>
 
+    <?php if (($cookiesBloques ?? false) === true) : ?>
+        <?php
+        // Le membre vient d'être renvoyé ici parce que son cookie de session
+        // n'est jamais revenu. Lui dire de recharger ne servirait à rien : il
+        // tournerait en rond, c'est ce qui est arrivé.
+        ?>
+        <div class="alert alert--danger" role="alert">
+            <p>Votre navigateur n’a pas renvoyé son cookie de session, la connexion ne peut donc pas aboutir.</p>
+            <ul>
+                <li>Autorisez les cookies pour veldra.cc.</li>
+                <li>Si vous êtes arrivé par un lien d’une application (Facebook, Messenger), ouvrez
+                    plutôt <strong>veldra.cc</strong> dans votre navigateur habituel.</li>
+                <li>En navigation privée, certains réglages bloquent les cookies : essayez une fenêtre ordinaire.</li>
+            </ul>
+        </div>
+    <?php endif; ?>
+
     <form class="form" method="post" action="/connexion">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
 
