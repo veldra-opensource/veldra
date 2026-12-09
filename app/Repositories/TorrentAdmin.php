@@ -178,6 +178,31 @@ trait TorrentAdmin
     }
 
     /**
+     * Publications dont la fiche TMDB est connue mais qui n'ont aucune image.
+     *
+     * Le cas se produit quand l'affiche n'a pas pu être récupérée au moment
+     * de la publication — réseau, quota, conversion — ou quand la publication
+     * est antérieure à ce rattrapage. Rien ne les reprenait : le rattrapage
+     * principal ne regarde que les fiches sans identifiant, et celles-ci en
+     * ont un.
+     *
+     * @return list<array{id: int, title: string, tmdb_id: int, tmdb_type: ?string}>
+     */
+    public function activeWithTmdbWithoutImage(int $limit): array
+    {
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`, t.`tmdb_id`, t.`tmdb_type`
+             FROM `torrents` t
+             LEFT JOIN `torrent_screenshots` s ON s.`torrent_id` = t.`id`
+             WHERE t.`status` = 'active'
+               AND t.`tmdb_id` IS NOT NULL
+               AND s.`id` IS NULL
+             ORDER BY t.`id` DESC
+             LIMIT " . max(1, $limit),
+        );
+    }
+
+    /**
      * Publications qui ont une fiche TMDB mais dont on ignore la nature.
      *
      * Elles datent d'avant la colonne `tmdb_type` : leur identifiant est
