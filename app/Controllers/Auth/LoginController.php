@@ -11,6 +11,7 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\Validation\Validator;
 use AtlasTorrent\Core\View\View;
+use AtlasTorrent\Services\Auth\IntendedDestination;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\InvitationService;
 use AtlasTorrent\Services\LoginGate;
@@ -32,6 +33,7 @@ final class LoginController extends Controller
         private readonly LoginGate $gate,
         private readonly SettingRepository $settingRepository,
         private readonly \AtlasTorrent\Services\RememberLoginService $remember,
+        private readonly IntendedDestination $intended,
     ) {
         parent::__construct($view, $session);
     }
@@ -81,11 +83,7 @@ final class LoginController extends Controller
             $this->remember->issue($userId);
         }
 
-        // La destination mémorisée avant redirection vers la connexion est un
-        // chemin interne, jamais une URL complète.
-        $intended = $this->session->getFlash('intended');
-
-        return $this->redirect(is_string($intended) && str_starts_with($intended, '/') ? $intended : '/');
+        return $this->redirect($this->intended->take());
     }
 
     public function logout(): Response

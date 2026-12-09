@@ -9,6 +9,7 @@ use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
+use AtlasTorrent\Services\Auth\IntendedDestination;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Staff\MaintenanceService;
 use AtlasTorrent\Services\PermissionService;
@@ -32,6 +33,7 @@ final class PhoneLoginController extends Controller
         private readonly PhoneLoginService $phoneLogin,
         private readonly MaintenanceService $maintenance,
         private readonly PermissionService $permissions,
+        private readonly IntendedDestination $intended,
     ) {
         parent::__construct($view, $session);
     }
@@ -80,6 +82,8 @@ final class PhoneLoginController extends Controller
 
         $this->auth->login($userId);
 
-        return $this->json(['status' => 'ok', 'redirect' => '/']);
+        // Même destination que la connexion par mot de passe : le lien suivi
+        // avant d'être renvoyé ici mène toujours quelque part.
+        return $this->json(['status' => 'ok', 'redirect' => $this->intended->take()]);
     }
 }
