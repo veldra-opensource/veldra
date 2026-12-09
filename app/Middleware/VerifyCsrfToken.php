@@ -8,7 +8,9 @@ use AtlasTorrent\Core\Exceptions\HttpException;
 use AtlasTorrent\Core\Http\Middleware;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
+use AtlasTorrent\Core\Http\RedirectResponse;
 use AtlasTorrent\Core\Security\Csrf;
+use AtlasTorrent\Core\Session\SessionStore;
 use Closure;
 
 /**
@@ -52,8 +54,15 @@ final class VerifyCsrfToken implements Middleware
         '/api/v1/application/session-site',
     ];
 
-    public function __construct(private readonly Csrf $csrf)
-    {
+    /** Formulaire où l'échec enferme : sans connexion, pas de seconde chance. */
+    private const LOGIN_PATH = '/connexion';
+
+    public function __construct(
+        private readonly Csrf $csrf,
+        // Facultatif : le jeu de tests construit ce middleware seul, et le
+        // message de secours ne vaut pas qu'on l'y oblige.
+        private readonly ?SessionStore $session = null,
+    ) {
     }
 
     public function handle(Request $request, Closure $next): Response
@@ -61,7 +70,33 @@ final class VerifyCsrfToken implements Middleware
         if ($this->shouldVerify($request) && !$this->csrf->isValid($this->tokenFrom($request))) {
             // 419 plutôt que 403 : la cause la plus fréquente est une session
             // expirée, pas une attaque. Le message doit rester actionnable.
-            throw new HttpException(419, 'Votre session a expiré. Rechargez la page et réessayez.');
+            $message = $this->csrf->missing()
+                // Aucun jeton en session : ce n'est pas une page trop vieille,
+                // c'est le cookie de session qui n'est jamais revenu. Recharger
+                // n'y changera rien, et c'est pourtant ce qu'on conseillait —
+                // d'où des membres tournant en rond sur la page de connexion.
+                ? 'Votre navigateur n’a pas renvoyé son cookie de session. Autorisez les cookies pour ce site, '
+                    . 'puis réessayez. Si vous êtes passé par un lien d’une application (Facebook, Messenger), '
+                    . 'ouvrez plutôt veldra.cc dans votre navigateur habituel.'
+                : 'Votre session a expiré. Rechargez la page et réessayez.';
+
+            // Sur la connexion, renvoyer vers un formulaire neuf plutôt que
+            // vers une page d'erreur : le jeton y est régénéré, et le membre
+            // réessaie dans la foulée au lieu de revenir en arrière.
+            if ($request->path() === self::LOGIN_PATH && !$request->expectsJson()) {
+                if ($this->csrf->missing()) {
+                    // Le message ne peut pas voyager en session : c'est
+                    // justement la session qui n'arrive pas. Il passe donc par
+                    // l'adresse, et n'apprend rien à personne.
+                    return new RedirectResponse(self::LOGIN_PATH . '?cookies=bloques');
+                }
+
+                $this->session?->flash('danger', $message);
+
+                return new RedirectResponse(self::LOGIN_PATH);
+            }
+
+            throw new HttpException(419, $message);
         }
 
         return $next($request);

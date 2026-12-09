@@ -52,6 +52,33 @@ return static function (TestRunner $test): void {
         static fn () => $middleware->handle(Request::create('POST', '/'), $next),
     );
 
+    // Sur la connexion, un échec ne doit pas mener à une page d'erreur : le
+    // membre y perdrait son formulaire et n'aurait aucun moyen d'avancer.
+    $sansSession = new Csrf(new InMemorySession());
+    $connexion = new VerifyCsrfToken($sansSession, new InMemorySession());
+    $reponse = $connexion->handle(Request::create('POST', '/connexion'), $next);
+
+    $test->same('échec sur la connexion : pas de page d\'erreur', 302, $reponse->status());
+    $test->same(
+        'cookie absent : le formulaire explique pourquoi',
+        '/connexion?cookies=bloques',
+        $reponse->headers()['location'] ?? '',
+    );
+
+    $avecSession = new Csrf(new InMemorySession());
+    $avecSession->token();
+    $perime = new VerifyCsrfToken($avecSession, new InMemorySession());
+    $reponsePerimee = $perime->handle(
+        Request::create('POST', '/connexion', [], [Csrf::FIELD => str_repeat('b', 64)]),
+        $next,
+    );
+
+    $test->same(
+        'jeton périmé : retour au formulaire, sans alarmer sur les cookies',
+        '/connexion',
+        $reponsePerimee->headers()['location'] ?? '',
+    );
+
     $test->throws(
         'POST avec jeton erroné est bloqué',
         HttpException::class,
