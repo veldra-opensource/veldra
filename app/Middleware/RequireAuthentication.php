@@ -111,8 +111,14 @@ final class RequireAuthentication implements Middleware
         // Mémorise la destination pour y revenir une fois connecté. Seul le
         // chemin est conservé : une URL absolue permettrait de rediriger vers
         // un site tiers après authentification.
+        //
+        // En session et non en flash : un flash ne survit qu'à une requête, et
+        // il en faut deux — l'affichage du formulaire, puis son envoi. La
+        // destination était donc systématiquement perdue, et tout le monde
+        // atterrissait sur l'accueil après s'être connecté, quelle que soit la
+        // page demandée. Elle est effacée dès qu'elle a servi.
         if ($request->isMethod('GET')) {
-            $this->session->flash('intended', $request->path());
+            $this->session->put('intended', $request->path());
         }
 
         return new RedirectResponse('/connexion');
