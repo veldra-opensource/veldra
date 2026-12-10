@@ -60,6 +60,9 @@
     let centerX = 0;
     let centerY = 0;
     let phase = Math.random();
+    // La chaîne n'est déployée qu'une fois en mouvement réduit : il faut savoir
+    // si elle l'a été pour la replacer quand la zone change de taille.
+    let deployed = false;
     let rafId = 0;
     let running = false;
     let lastTime = 0;
@@ -115,14 +118,48 @@
         // viewBox, ce dernier peut renvoyer 0.
         const rect = svg.getBoundingClientRect();
 
+        const before = width + 'x' + height;
+
         width = rect.width || width;
         height = rect.height || height;
         maxRadius = Math.max(40, Math.min(width, height) / 2 - 20);
+
+        // L'amplitude ne fait que croître pendant la course : sans ce plafond,
+        // une zone devenue plus étroite (barre latérale dépliée, fenêtre
+        // réduite) garderait celle de l'ancienne et le dragon sortirait du
+        // décor, replié sur le bord.
+        if (radius > maxRadius) radius = maxRadius;
 
         // Le décor est contenu dans la zone de contenu (app-backdrop calé sur
         // la barre latérale) : son centre est simplement celui du conteneur.
         centerX = width / 2;
         centerY = height / 2;
+
+        // En mouvement réduit, la chaîne est posée en pixels une fois pour
+        // toutes : rien ne la replacerait si la zone change de taille ensuite,
+        // et elle resterait figée de travers. En course, la tête ramène
+        // d'elle-même le corps vers le nouveau centre.
+        if (deployed && !running && before !== width + 'x' + height) {
+            deploy();
+        }
+    }
+
+    /** Déploie la chaîne depuis le centre, pour la taille mesurée à l'instant. */
+    function deploy() {
+        for (let i = 0; i < SEGMENTS; i += 1) {
+            segments[i].x = centerX;
+            segments[i].y = centerY;
+            segments[i].angle = 0;
+        }
+
+        radius = 0;
+
+        // Assez d'itérations pour que la chaîne se déploie complètement.
+        for (let i = 0; i < 260; i += 1) {
+            step();
+        }
+
+        render();
     }
 
     /**
@@ -237,6 +274,8 @@
             sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
                 phase,
                 radius,
+                width: Math.round(width),
+                height: Math.round(height),
                 segments: segments.map((s) => [
                     Math.round(s.x * 100) / 100,
                     Math.round(s.y * 100) / 100,
@@ -267,6 +306,12 @@
                 return false;
             }
 
+            // Les positions sont en pixels : reprendre celles d'une zone bien
+            // plus large poserait le dragon de travers, hors du décor.
+            if (Math.abs((state.width || 0) - width) > 80 || Math.abs((state.height || 0) - height) > 80) {
+                return false;
+            }
+
             phase = typeof state.phase === 'number' ? state.phase : Math.random();
             radius = typeof state.radius === 'number' ? state.radius : 0;
 
@@ -294,13 +339,8 @@
 
         if (reduced) {
             stop();
-
-            // Assez d'itérations pour que la chaîne se déploie complètement.
-            for (let i = 0; i < 260; i += 1) {
-                step();
-            }
-
-            render();
+            deployed = true;
+            deploy();
         } else {
             start();
         }
