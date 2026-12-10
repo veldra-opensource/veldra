@@ -168,30 +168,63 @@ $container->singleton(
     ),
 );
 
+// Captures d'écran des torrents : le rattrapage TMDB en dépend, et son
+// ImageOptimizer réclame un chemin — un scalaire que le conteneur ne devine
+// pas. Même liaison que bootstrap/app.php.
+$container->singleton(
+    \AtlasTorrent\Services\Torrent\TorrentScreenshotService::class,
+    static fn (Container $c): \AtlasTorrent\Services\Torrent\TorrentScreenshotService => new \AtlasTorrent\Services\Torrent\TorrentScreenshotService(
+        $c->make(\AtlasTorrent\Repositories\TorrentScreenshotRepository::class),
+        new \AtlasTorrent\Core\Media\ImageOptimizer(
+            $basePath . '/storage/uploads/torrents',
+            (array) $config->get('site.uploads.screens', []),
+        ),
+        $config,
+        $basePath . '/storage/uploads/torrents',
+    ),
+);
+
 // --- Scheduler -----------------------------------------------------------
 $scheduler = new Scheduler($container->make(CacheInterface::class));
 
+/**
+ * Inscrit une tâche, en isolant sa construction.
+ *
+ * Une dépendance non liée faisait tomber le script entier : plus aucune tâche
+ * ne tournait, sans que rien ne le signale — ni points de seed, ni
+ * sauvegardes, pendant des jours. Une tâche qui ne se construit pas est
+ * désormais signalée et laissée de côté ; les autres tournent.
+ */
+$inscrire = static function (string $classe) use ($scheduler, $container, $logger): void {
+    try {
+        $scheduler->add($container->make($classe));
+    } catch (\Throwable $e) {
+        $logger->error('Tâche non chargée : ' . $classe . ' — ' . $e->getMessage());
+        echo 'Tâche non chargée : ' . $classe . ' — ' . $e->getMessage() . PHP_EOL;
+    }
+};
+
 // Tâches, de la plus fréquente à la moins fréquente.
-$scheduler->add($container->make(TrackerStatsTask::class));
-$scheduler->add($container->make(EventClosureTask::class));
-$scheduler->add($container->make(WarningExpiryTask::class));
-$scheduler->add($container->make(FreeleechExpiryTask::class));
-$scheduler->add($container->make(PublicScrapeTask::class));
-$scheduler->add($container->make(SwarmHistoryTask::class));
-$scheduler->add($container->make(SwarmRescueTask::class));
-$scheduler->add($container->make(HitAndRunTask::class));
-$scheduler->add($container->make(SeedReminderTask::class));
-$scheduler->add($container->make(UnseededRejectionTask::class));
-$scheduler->add($container->make(RestrictionDecayTask::class));
-$scheduler->add($container->make(RatioAlertTask::class));
-$scheduler->add($container->make(PromotionTask::class));
-$scheduler->add($container->make(AttachmentCleanupTask::class));
-$scheduler->add($container->make(StaffChatPurgeTask::class));
-$scheduler->add($container->make(ChatPurgeTask::class));
-$scheduler->add($container->make(SessionPurgeTask::class));
-$scheduler->add($container->make(ForumCountersTask::class));
-$scheduler->add($container->make(TmdbBackfillTask::class));
-$scheduler->add($container->make(TitleNormalizationTask::class));
+$inscrire(TrackerStatsTask::class);
+$inscrire(EventClosureTask::class);
+$inscrire(WarningExpiryTask::class);
+$inscrire(FreeleechExpiryTask::class);
+$inscrire(PublicScrapeTask::class);
+$inscrire(SwarmHistoryTask::class);
+$inscrire(SwarmRescueTask::class);
+$inscrire(HitAndRunTask::class);
+$inscrire(SeedReminderTask::class);
+$inscrire(UnseededRejectionTask::class);
+$inscrire(RestrictionDecayTask::class);
+$inscrire(RatioAlertTask::class);
+$inscrire(PromotionTask::class);
+$inscrire(AttachmentCleanupTask::class);
+$inscrire(StaffChatPurgeTask::class);
+$inscrire(ChatPurgeTask::class);
+$inscrire(SessionPurgeTask::class);
+$inscrire(ForumCountersTask::class);
+$inscrire(TmdbBackfillTask::class);
+$inscrire(TitleNormalizationTask::class);
 $scheduler->add(new BackupTask($basePath));
 
 // --- Exécution -----------------------------------------------------------
