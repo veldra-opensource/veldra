@@ -23,6 +23,7 @@ use AtlasTorrent\Core\Http\HttpClient;
 use AtlasTorrent\Core\Http\HttpClientInterface;
 use AtlasTorrent\Core\Log\Logger;
 use AtlasTorrent\Core\Scheduler\Scheduler;
+use AtlasTorrent\Core\Scheduler\TaskCatalog;
 use AtlasTorrent\Core\Session\SessionFiles;
 use AtlasTorrent\Repositories\SettingRepository;
 use AtlasTorrent\Repositories\UserRepository;
@@ -39,27 +40,7 @@ use AtlasTorrent\Services\RewardService;
 use AtlasTorrent\Services\Staff\WarningService;
 use AtlasTorrent\Services\TrackerClient;
 use AtlasTorrent\Services\Staff\ModerationLogService;
-use AtlasTorrent\Tasks\AttachmentCleanupTask;
 use AtlasTorrent\Tasks\BackupTask;
-use AtlasTorrent\Tasks\EventClosureTask;
-use AtlasTorrent\Tasks\ForumCountersTask;
-use AtlasTorrent\Tasks\FreeleechExpiryTask;
-use AtlasTorrent\Tasks\HitAndRunTask;
-use AtlasTorrent\Tasks\SeedReminderTask;
-use AtlasTorrent\Tasks\UnseededRejectionTask;
-use AtlasTorrent\Tasks\RestrictionDecayTask;
-use AtlasTorrent\Tasks\PromotionTask;
-use AtlasTorrent\Tasks\PublicScrapeTask;
-use AtlasTorrent\Tasks\SwarmHistoryTask;
-use AtlasTorrent\Tasks\SwarmRescueTask;
-use AtlasTorrent\Tasks\RatioAlertTask;
-use AtlasTorrent\Tasks\SessionPurgeTask;
-use AtlasTorrent\Tasks\TitleNormalizationTask;
-use AtlasTorrent\Tasks\TmdbBackfillTask;
-use AtlasTorrent\Tasks\ChatPurgeTask;
-use AtlasTorrent\Tasks\StaffChatPurgeTask;
-use AtlasTorrent\Tasks\TrackerStatsTask;
-use AtlasTorrent\Tasks\WarningExpiryTask;
 use AtlasTorrent\Repositories\WarningRepository;
 use AtlasTorrent\Repositories\NotificationRepository;
 use AtlasTorrent\Repositories\UserPreferenceRepository;
@@ -212,28 +193,12 @@ $inscrire = static function (string $classe) use ($scheduler, $container, $logge
     }
 };
 
-// Tâches, de la plus fréquente à la moins fréquente.
-$inscrire(TrackerStatsTask::class);
-$inscrire(EventClosureTask::class);
-$inscrire(WarningExpiryTask::class);
-$inscrire(FreeleechExpiryTask::class);
-$inscrire(PublicScrapeTask::class);
-$inscrire(SwarmHistoryTask::class);
-$inscrire(SwarmRescueTask::class);
-$inscrire(HitAndRunTask::class);
-$inscrire(SeedReminderTask::class);
-$inscrire(UnseededRejectionTask::class);
-$inscrire(RestrictionDecayTask::class);
-$inscrire(RatioAlertTask::class);
-$inscrire(PromotionTask::class);
-$inscrire(AttachmentCleanupTask::class);
-$inscrire(StaffChatPurgeTask::class);
-$inscrire(ChatPurgeTask::class);
-$inscrire(SessionPurgeTask::class);
-$inscrire(ForumCountersTask::class);
-$inscrire(TmdbBackfillTask::class);
-$inscrire(TitleNormalizationTask::class);
-$scheduler->add(new BackupTask($basePath));
+// Tâches, de la plus fréquente à la moins fréquente (app/Core/Scheduler/TaskCatalog.php).
+$container->singleton(BackupTask::class, static fn (): BackupTask => new BackupTask($basePath));
+
+foreach (TaskCatalog::CLASSES as $tache) {
+    $inscrire($tache);
+}
 
 // --- Exécution -----------------------------------------------------------
 $now = date('Y-m-d H:i:s');

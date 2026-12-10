@@ -882,6 +882,14 @@ $router->group(
     },
 );
 
+// Tâches planifiées : état du cron.
+$router->group(
+    ['prefix' => '/moderation/taches', 'middleware' => [RequireAdminAccess::class]],
+    static function (Router $router): void {
+        $router->get('/', [\AtlasTorrent\Controllers\Staff\ScheduledTasksController::class, 'index'])->setName('moderation.tasks');
+    },
+);
+
 // Journal de modération.
 $router->group(
     ['prefix' => '/moderation/journal', 'middleware' => [RequireAdminAccess::class]],

@@ -38,6 +38,7 @@ final class ModerationController extends Controller
         private readonly HitAndRunRepository $hitAndRuns,
         private readonly TorrentPublishRepository $publications,
         private readonly \AtlasTorrent\Repositories\TeamRequestRepository $teamRequests,
+        private readonly \AtlasTorrent\Services\Staff\ScheduledTaskStatus $tasks,
     ) {
         parent::__construct($view, $session);
     }
@@ -189,6 +190,13 @@ final class ModerationController extends Controller
 
         if ($can('admin.access')) {
             $modules[] = [
+                'id' => 'staff-tasks',
+                'url' => '/moderation/taches',
+                'label' => 'Tâches planifiées',
+                'icon' => 'clock',
+                'description' => 'Vérifier que le cron tourne : points, promotions, sauvegardes.',
+            ];
+            $modules[] = [
                 'id' => 'moderation-log',
                 'url' => '/moderation/journal',
                 'label' => 'Journal',
@@ -225,6 +233,26 @@ final class ModerationController extends Controller
                         $pendingTorrents,
                     ),
                     'url' => '/moderation/torrents',
+                ];
+            }
+        }
+
+        if ($can('admin.access')) {
+            // Un cron arrêté ne se voit nulle part ailleurs : le site reste
+            // debout et seules ses conséquences apparaissent, des jours plus
+            // tard. C'est la seule alerte qui porte sur l'infrastructure.
+            $retard = $this->tasks->problemCount();
+
+            if ($retard > 0) {
+                $alerts[] = [
+                    'level' => 'warning',
+                    'message' => sprintf(
+                        '%d tâche%s planifiée%s en retard : les points, les promotions et les sauvegardes en dépendent.',
+                        $retard,
+                        $retard > 1 ? 's' : '',
+                        $retard > 1 ? 's' : '',
+                    ),
+                    'url' => '/moderation/taches',
                 ];
             }
         }

@@ -195,6 +195,13 @@ return (static function (string $basePath): Application {
         ),
     );
 
+    // Sauvegarde : son chemin est un scalaire. Liée ici aussi pour que l'écran
+    // d'état du staff puisse la lister comme les autres tâches.
+    $container->singleton(
+        \AtlasTorrent\Tasks\BackupTask::class,
+        static fn (): \AtlasTorrent\Tasks\BackupTask => new \AtlasTorrent\Tasks\BackupTask($basePath),
+    );
+
     // Captures d'écran des torrents : diffusion de fichiers pré-générés
     // (seed de démo) dans leur répertoire dédié.
     $container->singleton(
