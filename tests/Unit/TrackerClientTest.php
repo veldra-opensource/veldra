@@ -231,4 +231,16 @@ return static function (TestRunner $test): void {
     $test->same('clé API pour la révocation', 'une-cle-de-test-assez-longue', $last['headers']['X-API-Key']);
     $http->next = ['ok' => false, 'status' => 503, 'body' => ''];
     $test->assert('révocation échouée signalée', !$client->deleteUser(7));
+
+    // 4quater-bis. Au-delà du lot, plusieurs appels, résultats fusionnés.
+    // Toute la liste dans une seule URL dépassait la taille d'en-tête acceptée
+    // et le délai d'attente : plus aucun membre n'était crédité.
+    $http->next = ['ok' => true, 'status' => 200, 'body' => '{"users":{"1":{"uploaded":1,"downloaded":0,"seedtime_seconds":60}}}'];
+    $avant = count($http->calls);
+    $lots = $client->userStats(range(1, 450));
+    $appels = array_slice($http->calls, $avant);
+    $test->same('stats utilisateur : 450 comptes → 3 appels', 3, count($appels));
+    $test->assert('stats utilisateur : URL d\'un lot sous 2 ko', strlen($appels[0]['url']) < 2048);
+    $test->same('stats utilisateur : lots fusionnés', 60, $lots[1]['seedtime_seconds']);
+
 };

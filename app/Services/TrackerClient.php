@@ -26,6 +26,9 @@ use AtlasTorrent\Services\Tracker\TrackerResponseParser;
  */
 final class TrackerClient
 {
+    /** Comptes demandés par appel : au-delà, l'URL et le calcul deviennent trop longs. */
+    private const STATS_BATCH = 200;
+
     /** L'essaim a été lu. */
     public const SWARM_OK = 'ok';
 
@@ -279,13 +282,30 @@ final class TrackerClient
             return [];
         }
 
-        $query = http_build_query([
-            'ids' => implode(',', $ids),
-            'rare_threshold' => max(0, $rareThreshold),
-        ]);
-        $result = $this->transport->request('GET', '/api/internal/users/stats?' . $query, null);
+        // Par lots : la liste complète des membres tenait dans l'URL tant
+        // qu'ils étaient peu nombreux. Passé quelques centaines, elle dépasse
+        // la taille d'en-tête acceptée par le serveur, et le calcul demandé au
+        // tracker dépasse le délai d'attente — dans les deux cas la réponse
+        // n'arrive pas, et plus personne n'est crédité.
+        $stats = [];
 
-        return $result['ok'] ? $this->parser->userStats($result['body']) : [];
+        foreach (array_chunk($ids, self::STATS_BATCH) as $lot) {
+            $query = http_build_query([
+                'ids' => implode(',', $lot),
+                'rare_threshold' => max(0, $rareThreshold),
+            ]);
+            $result = $this->transport->request('GET', '/api/internal/users/stats?' . $query, null);
+
+            if (!$result['ok']) {
+                continue;
+            }
+
+            foreach ($this->parser->userStats($result['body']) as $uid => $row) {
+                $stats[$uid] = $row;
+            }
+        }
+
+        return $stats;
     }
 
     /**
