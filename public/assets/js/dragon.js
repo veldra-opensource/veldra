@@ -154,8 +154,11 @@
 
         radius = 0;
 
-        // Assez d'itérations pour que la chaîne se déploie complètement.
-        for (let i = 0; i < 260; i += 1) {
+        // Le motif d'un segment est dessiné entre lui et le précédent : tant
+        // que la chaîne n'est pas déployée, ces milieux se chevauchent et la
+        // queue s'entasse en bouchon. Il faut bien plus que les deux cents
+        // premiers pas pour que l'écart s'établisse jusqu'au dernier segment.
+        for (let i = 0; i < 900; i += 1) {
             step();
         }
 
@@ -224,8 +227,14 @@
 
         // Cible de Lissajous : deux fréquences premières entre elles, donc une
         // trajectoire qui ne se referme pas.
-        const ax = (Math.cos(3 * phase) * radius * width) / height;
-        const ay = (Math.sin(4 * phase) * radius * height) / width;
+        // L'amplitude est étirée vers le grand côté, puis ramenée dans le
+        // décor : sans ce plafond, sur une colonne étroite la cible sortait
+        // du cadre et la chaîne, trop longue pour la largeur, se repliait sur
+        // elle-même.
+        const spanX = Math.min((radius * width) / height, width / 2 - 20);
+        const spanY = Math.min((radius * height) / width, height / 2 - 20);
+        const ax = Math.cos(3 * phase) * spanX;
+        const ay = Math.sin(4 * phase) * spanY;
 
         head.x += (centerX + ax - head.x) / 10;
         head.y += (centerY + ay - head.y) / 10;
@@ -342,6 +351,16 @@
             deployed = true;
             deploy();
         } else {
+            // Partie du centre, la chaîne met une quinzaine de secondes à se
+            // déployer : le dragon resterait en bouchon pendant toute la
+            // première page. Elle entre donc déployée, sauf si la page
+            // précédente a laissé une course à reprendre.
+            if (!deployed) {
+                deployed = true;
+
+                if (!restored) deploy();
+            }
+
             start();
         }
     }
