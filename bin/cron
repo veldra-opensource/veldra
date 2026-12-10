@@ -168,6 +168,14 @@ $container->singleton(
     ),
 );
 
+// Pas de visiteur en ligne de commande : le quota par session du
+// téléchargement des affiches n'a rien à retenir d'une exécution à l'autre,
+// mais le contrat doit être satisfait pour que la tâche se construise.
+$container->singleton(
+    \AtlasTorrent\Core\Session\SessionStore::class,
+    static fn (): \AtlasTorrent\Core\Session\SessionStore => new \AtlasTorrent\Core\Session\MemorySession(),
+);
+
 // Captures d'écran des torrents : le rattrapage TMDB en dépend, et son
 // ImageOptimizer réclame un chemin — un scalaire que le conteneur ne devine
 // pas. Même liaison que bootstrap/app.php.
