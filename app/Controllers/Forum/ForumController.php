@@ -25,6 +25,9 @@ use AtlasTorrent\Services\Forum\ForumPostService;
  */
 final class ForumController extends Controller
 {
+    /** Aperçus Markdown par minute et par membre : large, mais pas sans fin. */
+    private const PREVIEWS_PER_MINUTE = 240;
+
     public const RULES_TITLE = 'required|string|min:5|max:120';
     public const RULES_CONTENT = 'required|string|min:2|max:20000';
 
@@ -35,6 +38,7 @@ final class ForumController extends Controller
         private readonly ForumBrowser $forum,
         private readonly ForumPostService $posts,
         private readonly ForumEngagementService $engagement,
+        private readonly \AtlasTorrent\Core\Security\RateLimiter $limiter,
     ) {
         parent::__construct($view, $session);
     }
@@ -236,6 +240,18 @@ final class ForumController extends Controller
     public function preview(Request $request): Response
     {
         $data = $this->validate($request, ['content' => self::RULES_CONTENT]);
+
+        // L'aperçu rend du Markdown à chaque frappe, et sert désormais aussi
+        // la description d'une fiche : large de quoi ne jamais gêner personne
+        // qui écrit, mais plafonné, car c'est le seul point du site où un
+        // membre fait travailler le rendu autant qu'il le veut.
+        $cle = 'markdown:preview:' . $this->auth->id();
+
+        if ($this->limiter->tooManyAttempts($cle, self::PREVIEWS_PER_MINUTE)) {
+            return $this->json(['html' => '<p class="markdown__p">Aperçu momentanément indisponible : laissez passer une minute.</p>']);
+        }
+
+        $this->limiter->hit($cle, 60);
 
         return $this->json(['html' => $this->forum->preview((string) $data['content'])]);
     }

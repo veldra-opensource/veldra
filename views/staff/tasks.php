@@ -38,7 +38,7 @@ $duree = static function (int $minutes): string {
 
 <?php if ($problems > 0) : ?>
     <div class="alert alert--warning" role="alert">
-        <?= $problems ?> tâche<?= $problems > 1 ? 's' : '' ?> en retard ou impossible à charger.
+        <?= (int) $problems ?> tâche<?= $problems > 1 ? 's' : '' ?> en retard ou impossible à charger.
         Vérifiez <code>storage/logs/cron.log</code> sur le serveur.
     </div>
 <?php else : ?>
