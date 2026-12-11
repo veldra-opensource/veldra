@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Config;
 use AtlasTorrent\Core\Http\Middleware;
 use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
+use AtlasTorrent\Services\PublicUrl;
 use Closure;
 
 /**
@@ -18,8 +19,10 @@ use Closure;
  */
 final class SecurityHeaders implements Middleware
 {
-    public function __construct(private readonly Config $config)
-    {
+    public function __construct(
+        private readonly Config $config,
+        private readonly PublicUrl $publicUrl,
+    ) {
     }
 
     public function handle(Request $request, Closure $next): Response
@@ -33,9 +36,11 @@ final class SecurityHeaders implements Middleware
         // Derrière un proxy — Cloudflare, puis Nginx — la requête arrive au
         // PHP sans marque de chiffrement : $_SERVER['HTTPS'] est vide et
         // l'en-tête était retiré de toutes les réponses, alors que le site
-        // n'est servi qu'en HTTPS. L'adresse configurée du site tranche, et
-        // elle, personne ne peut la falsifier depuis l'extérieur — contrairement
-        // à un en-tête X-Forwarded-Proto.
+        // n'est servi qu'en HTTPS. C'est donc l'adresse publique qui tranche.
+        //
+        // Celle-ci, et non APP_URL directement : une installation peut y
+        // laisser une adresse IP en clair, et PublicUrl retombe alors sur le
+        // nom d'hôte de la requête, que le proxy est seul à pouvoir fournir.
         if (!$request->isSecure() && !$this->siteEnHttps()) {
             unset($headers['Strict-Transport-Security']);
         }
@@ -53,6 +58,6 @@ final class SecurityHeaders implements Middleware
     /** L'adresse publique du site est-elle en HTTPS ? */
     private function siteEnHttps(): bool
     {
-        return str_starts_with(strtolower((string) $this->config->get('app.url', '')), 'https://');
+        return str_starts_with(strtolower($this->publicUrl->base()), 'https://');
     }
 }
