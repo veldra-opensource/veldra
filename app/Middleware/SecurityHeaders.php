@@ -29,7 +29,14 @@ final class SecurityHeaders implements Middleware
 
         // HSTS n'a de sens qu'en HTTPS, et l'envoyer en clair est ignoré au
         // mieux, trompeur au pire en développement local.
-        if (!$request->isSecure()) {
+        //
+        // Derrière un proxy — Cloudflare, puis Nginx — la requête arrive au
+        // PHP sans marque de chiffrement : $_SERVER['HTTPS'] est vide et
+        // l'en-tête était retiré de toutes les réponses, alors que le site
+        // n'est servi qu'en HTTPS. L'adresse configurée du site tranche, et
+        // elle, personne ne peut la falsifier depuis l'extérieur — contrairement
+        // à un en-tête X-Forwarded-Proto.
+        if (!$request->isSecure() && !$this->siteEnHttps()) {
             unset($headers['Strict-Transport-Security']);
         }
 
@@ -41,5 +48,11 @@ final class SecurityHeaders implements Middleware
         }
 
         return $next($request)->withHeaders($headers);
+    }
+
+    /** L'adresse publique du site est-elle en HTTPS ? */
+    private function siteEnHttps(): bool
+    {
+        return str_starts_with(strtolower((string) $this->config->get('app.url', '')), 'https://');
     }
 }
