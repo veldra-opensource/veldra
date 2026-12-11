@@ -8,6 +8,7 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var array<string, mixed> $team
  * @var array<int, array<string, mixed>> $members
+ * @var array<int, array<string, mixed>> $upcoming
  * @var bool $isMember
  * @var bool $isLeader
  * @var bool $hasRequested
@@ -161,6 +162,78 @@ $joinRequests ??= [];
                     </li>
                 <?php endforeach; ?>
             </ul>
+        <?php endif; ?>
+    </section>
+
+    <section class="card team-upcoming">
+        <header class="card__header">
+            <h2 class="card__title">Prochaines sorties</h2>
+        </header>
+
+        <?php if ($upcoming === [] && !$isMember) : ?>
+            <p class="team-layout__empty">Cette team n'a rien annoncé pour le moment.</p>
+        <?php endif; ?>
+
+        <?php if ($upcoming !== []) : ?>
+            <ul class="team-upcoming__list">
+                <?php foreach ($upcoming as $sortie) : ?>
+                    <li class="team-upcoming__item">
+                        <div>
+                            <p class="team-upcoming__title"><?= e($sortie['title']) ?></p>
+                            <?php if (($sortie['note'] ?? null) !== null && $sortie['note'] !== '') : ?>
+                                <p class="team-upcoming__note"><?= e($sortie['note']) ?></p>
+                            <?php endif; ?>
+                            <p class="team-upcoming__meta">
+                                <?php if (($sortie['planned_for'] ?? null) !== null) : ?>
+                                    Prévue le <?= e(date('d/m/Y', (int) strtotime((string) $sortie['planned_for']))) ?>
+                                <?php else : ?>
+                                    Sans date annoncée
+                                <?php endif; ?>
+                                <?php if (($sortie['author_name'] ?? null) !== null) : ?>
+                                    · annoncée par <?= e($sortie['author_name']) ?>
+                                <?php endif; ?>
+                            </p>
+                        </div>
+
+                        <?php if ($isMember) : ?>
+                            <form method="post" action="/teams/<?= e($slug) ?>/sorties/<?= (int) $sortie['id'] ?>/retirer">
+                                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                                <button class="button button--ghost button--small" type="submit">Retirer</button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+
+        <?php if ($isMember) : ?>
+            <form method="post" action="/teams/<?= e($slug) ?>/sorties" class="team-upcoming__form">
+                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                <?= $view->include('components.field', [
+                    'name' => 'title',
+                    'label' => 'Ce que la team prépare',
+                    'required' => true,
+                    'attributes' => ['maxlength' => '190', 'placeholder' => 'Titre, saison, édition…'],
+                    'errors' => $errors ?? [],
+                    'old' => $old ?? [],
+                ]) ?>
+                <?= $view->include('components.field', [
+                    'name' => 'note',
+                    'label' => 'Précision (facultatif)',
+                    'attributes' => ['maxlength' => '500', 'placeholder' => 'Qualité, langues, avancement…'],
+                    'errors' => $errors ?? [],
+                    'old' => $old ?? [],
+                ]) ?>
+                <?= $view->include('components.field', [
+                    'name' => 'planned_for',
+                    'label' => 'Date prévue (facultatif)',
+                    'type' => 'date',
+                    'hint' => 'Sans date, l\'annonce reste visible deux mois.',
+                    'errors' => $errors ?? [],
+                    'old' => $old ?? [],
+                ]) ?>
+                <button class="button button--primary" type="submit">Annoncer</button>
+            </form>
         <?php endif; ?>
     </section>
 

@@ -38,6 +38,7 @@ final class TeamController extends Controller
         private readonly TeamService $teams,
         private readonly TeamMembershipService $membership,
         private readonly UserRepository $users,
+        private readonly \AtlasTorrent\Services\Community\TeamUpcomingService $upcoming,
     ) {
         parent::__construct($view, $session);
     }
@@ -63,6 +64,7 @@ final class TeamController extends Controller
             'active' => 'teams',
             ...$data,
             ...$this->membership->viewerState((int) $data['team']['id'], $userId, $data['isLeader']),
+            'upcoming' => $this->upcoming->forTeam((int) $data['team']['id']),
         ]);
     }
 

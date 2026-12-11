@@ -72,6 +72,7 @@ use AtlasTorrent\Controllers\Community\ShopController;
 use AtlasTorrent\Controllers\Community\TeamController;
 use AtlasTorrent\Controllers\Community\TeamMembershipController;
 use AtlasTorrent\Controllers\Community\TeamRequestController;
+use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
@@ -485,6 +486,12 @@ $router->group(
         $router->post('/demande/{id:\d+}/retirer', [TeamRequestController::class, 'withdraw'])
             ->setName('teams.request.withdraw');
         $router->get('/{slug}', [TeamController::class, 'show'])->setName('teams.show');
+
+        // Sorties annoncées : lues par tous, écrites par la team seule (droit
+        // vérifié par TeamUpcomingService, pas par une permission globale).
+        $router->post('/{slug}/sorties', [TeamUpcomingController::class, 'store'])->setName('teams.upcoming.store');
+        $router->post('/{slug}/sorties/{id:\d+}/retirer', [TeamUpcomingController::class, 'destroy'])
+            ->setName('teams.upcoming.destroy');
 
         // Adhésion : demande du membre, décision du responsable (vérifiée
         // par TeamMembershipService, pas par une permission).
