@@ -54,18 +54,25 @@ final class ScheduledTaskStatus
 
     /**
      * Nombre de tâches en retard ou impossibles à construire.
+     *
+     * Lu à chaque ouverture du hub de modération pour décider d'une alerte :
+     * construire les vingt et une tâches à chaque fois coûterait plus cher que
+     * l'alerte ne rapporte. Une minute de cache suffit — une panne de cron se
+     * compte en heures, pas en secondes.
      */
     public function problemCount(): int
     {
-        $count = 0;
+        return (int) $this->cache->remember('cron:problems', 60, function (): int {
+            $count = 0;
 
-        foreach ($this->rows() as $row) {
-            if ($row['late'] || $row['error'] !== null) {
-                ++$count;
+            foreach ($this->rows() as $row) {
+                if ($row['late'] || $row['error'] !== null) {
+                    ++$count;
+                }
             }
-        }
 
-        return $count;
+            return $count;
+        });
     }
 
     /**

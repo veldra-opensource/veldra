@@ -80,7 +80,12 @@ return [
         'X-Content-Type-Options' => 'nosniff',
         'Referrer-Policy' => 'no-referrer',
         'Permissions-Policy' => 'geolocation=(), camera=(), microphone=(), interest-cohort=()',
-        'Strict-Transport-Security' => 'max-age=31536000; includeSubDomains',
+        // Sans `includeSubDomains` : les adresses d'announce injectées dans
+        // les .torrent peuvent vivre sur un sous-domaine, et imposer HTTPS
+        // à un sous-domaine qui ne le sert pas le coupe pour un an, sans
+        // retour en arrière possible côté navigateur. À ajouter le jour où
+        // chaque sous-domaine est vérifié en HTTPS.
+        'Strict-Transport-Security' => 'max-age=31536000',
         // Site privé : même consigne que la balise <meta name="robots">, portée
         // par le protocole pour couvrir les réponses qui n'ont pas de <head>
         // (JSON, fichiers, pages d'erreur en texte brut).
