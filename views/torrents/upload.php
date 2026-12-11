@@ -306,15 +306,25 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
         <section class="upload__section">
             <h2 class="upload__section-title">La description</h2>
 
-            <div class="field">
-                <label class="field__label" for="description">
-                    Description <span class="field__required">*</span>
-                </label>
-                <textarea class="field__input upload__description" id="description" name="description"
-                          rows="12" minlength="20" maxlength="20000" required
-                          placeholder="Source, qualité, langues et sous-titres, encodage, contenu…"><?= e((string) ($old['description'] ?? '')) ?></textarea>
-                <p class="field__hint">Markdown accepté. 20 caractères minimum.</p>
-            </div>
+            <?= $view->include('components.editor', [
+                'name' => 'description',
+                'label' => 'Description',
+                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens. 20 caractères minimum.',
+                'required' => true,
+                'rows' => 12,
+                'draftKey' => 'torrent-upload',
+                // Les images d'une fiche passent par les captures d'écran, qui
+                // ont leur propre dépôt et leurs propres règles : la barre
+                // d'outils n'ouvre donc pas celui du forum.
+                'allowUpload' => false,
+                'attributes' => [
+                    'minlength' => '20',
+                    'maxlength' => '20000',
+                    'placeholder' => 'Source, qualité, langues et sous-titres, encodage, contenu…',
+                ],
+                'errors' => $errors ?? [],
+                'old' => $old ?? [],
+            ]) ?>
         </section>
 
         <section class="upload__section">

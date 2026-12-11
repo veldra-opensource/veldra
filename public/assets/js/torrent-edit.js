@@ -34,7 +34,8 @@ export function initTmdbPanel() {
     const choixTitre = panneau.querySelector('[data-tmdb-chosen-title]');
     const retour = panneau.querySelector('[data-tmdb-feedback]');
     const select = formulaire.querySelector('[data-category-select]');
-    const description = formulaire.querySelector('#description');
+    // Par le nom : l'identifiant dépend du composant de champ, le nom non.
+    const description = formulaire.querySelector('[name="description"]');
     const captures = formulaire.querySelector('[data-screenshots]');
     const miniatures = [];
     let choisie = null;

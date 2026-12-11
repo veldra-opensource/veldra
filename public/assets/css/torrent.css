@@ -868,7 +868,9 @@ a.team-tag:hover {
     text-transform: uppercase;
 }
 
-.upload__description {
+/* La description passe par l'éditeur Markdown commun : son champ ne porte
+   plus de classe propre, on le vise donc par son nom. */
+textarea[name="description"] {
     min-height: 14rem;
     font-family: var(--font-mono, monospace);
     line-height: 1.6;
