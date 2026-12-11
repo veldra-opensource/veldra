@@ -169,14 +169,19 @@ $categorieActuelle = (int) $torrent['category_id'];
         <section class="upload__section">
             <h2 class="upload__section-title">La description</h2>
 
-            <div class="field">
-                <label class="field__label" for="description">
-                    Description <span class="field__required">*</span>
-                </label>
-                <textarea class="field__input upload__description" id="description" name="description"
-                          rows="12" minlength="20" maxlength="20000" required><?= e($torrent['description']) ?></textarea>
-                <p class="field__hint">Markdown accepté. 20 caractères minimum.</p>
-            </div>
+            <?= $view->include('components.editor', [
+                'name' => 'description',
+                'label' => 'Description',
+                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens. 20 caractères minimum.',
+                'required' => true,
+                'rows' => 12,
+                // Pas de brouillon en modification : il écraserait le texte
+                // déjà publié au prochain chargement de la page.
+                'allowUpload' => false,
+                'value' => (string) $torrent['description'],
+                'attributes' => ['minlength' => '20', 'maxlength' => '20000'],
+                'errors' => $errors ?? [],
+            ]) ?>
         </section>
 
         <section class="upload__section">

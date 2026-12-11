@@ -843,7 +843,7 @@ function initSuggestions() {
     const liste = document.querySelector('[data-suggest-list]');
     const note = document.querySelector('[data-suggest-note]');
     const formulaire = document.querySelector('.upload__form');
-    const description = document.querySelector('#description');
+    const description = document.querySelector('[name="description"]');
 
     if (titre === null || select === null || boite === null || liste === null) {
         return { vider: () => {} };
@@ -1306,7 +1306,7 @@ function initConfirmPublish() {
         }
 
         // Description (aperçu)
-        const desc = document.querySelector('#description');
+        const desc = document.querySelector('[name="description"]');
         const descVal = desc?.value.trim() ?? '';
         if (descVal !== '') {
             const apercu = descVal.length > 150 ? descVal.substring(0, 150) + '…' : descVal;
