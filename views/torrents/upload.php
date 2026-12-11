@@ -312,7 +312,10 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                 'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens. 20 caractères minimum.',
                 'required' => true,
                 'rows' => 12,
-                'draftKey' => 'torrent-upload',
+                // Pas de brouillon ici : sur le forum il rattrape un message
+                // perdu, mais sur une page d'upload il rappelle la description
+                // du torrent précédent au moment d'en publier un autre — et
+                // une description qui n'est pas la sienne passe inaperçue.
                 // Les images d'une fiche passent par les captures d'écran, qui
                 // ont leur propre dépôt et leurs propres règles : la barre
                 // d'outils n'ouvre donc pas celui du forum.
