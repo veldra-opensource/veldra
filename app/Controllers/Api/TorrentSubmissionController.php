@@ -50,6 +50,16 @@ final class TorrentSubmissionController
 
     public function store(Request $request): JsonResponse
     {
+        return $this->submit($request, false);
+    }
+
+    public function storePending(Request $request): JsonResponse
+    {
+        return $this->submit($request, true);
+    }
+
+    private function submit(Request $request, bool $forcePending): JsonResponse
+    {
         if ($this->config->get('app.api_torrent_submission', false) !== true) {
             return new JsonResponse(['error' => 'envoi_api_desactive'], 404);
         }
@@ -108,7 +118,7 @@ final class TorrentSubmissionController
         $extra = $tmdb['report'] === null ? [] : ['tmdb' => $tmdb['report']];
 
         try {
-            $result = $this->upload->submit($request, $userId, $tmdb['overrides']);
+            $result = $this->upload->submit($request, $userId, $tmdb['overrides'], $forcePending);
         } catch (ValidationException $error) {
             return new JsonResponse(['error' => 'champs_invalides', 'fields' => $error->errors(), ...$extra], 422);
         } catch (DuplicateTorrentException $doublon) {

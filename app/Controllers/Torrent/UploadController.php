@@ -472,7 +472,7 @@ final class UploadController extends Controller
      * @param array<string, mixed> $overrides Champs qui remplacent ceux de la requête.
      * @return array{id: int, pending: bool}
      */
-    public function submit(Request $request, int $userId, array $overrides = []): array
+    public function submit(Request $request, int $userId, array $overrides = [], bool $forcePending = false): array
     {
         // Champs complétés côté serveur (fiche TMDB de la publication API) :
         // ils passent par la même validation que ceux du membre.
@@ -511,7 +511,7 @@ final class UploadController extends Controller
             ...$this->tmdbChoice($data),
             'imdb_id' => $data['imdb_id'] ?? null,
             'tvdb_id' => $data['tvdb_id'] ?? null,
-        ]);
+        ], $forcePending);
     }
 
     /**

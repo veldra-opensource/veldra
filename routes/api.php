@@ -48,6 +48,7 @@ $router->group(
         $router->get('/categories', [V1Controller::class, 'categories'])->setName('api.v1.categories');
 
         $router->get('/torrents', [V1Controller::class, 'torrents'])->setName('api.v1.torrents');
+        $router->post('/torrents/en-attente', [TorrentSubmissionController::class, 'storePending'])->setName('api.v1.torrents.pending');
         $router->post('/torrents', [TorrentSubmissionController::class, 'store'])->setName('api.v1.torrents.store');
         $router->get('/torrents/{id:\d+}', [V1Controller::class, 'torrent'])->setName('api.v1.torrent');
 

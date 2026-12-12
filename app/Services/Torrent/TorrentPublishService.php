@@ -87,7 +87,7 @@ final class TorrentPublishService
      * @return array{id: int, pending: bool}
      * @throws UploadException|ForbiddenException
      */
-    public function publish(int $userId, string $torrentFile, array $data): array
+    public function publish(int $userId, string $torrentFile, array $data, bool $forcePending = false): array
     {
         $metadata = $this->reader->read($torrentFile);
 
@@ -106,7 +106,7 @@ final class TorrentPublishService
         $categoryId = $this->validator->assertCategory($userId, (int) $data['category_id']);
         $teamId = $this->validator->assertTeam($userId, $data['team_id'] === null ? null : (int) $data['team_id']);
 
-        $direct = $this->publishesDirectly($userId, $teamId);
+        $direct = !$forcePending && $this->publishesDirectly($userId, $teamId);
         $description = trim((string) $data['description']);
         $valueIds = $this->validator->assertAttributes($categoryId, $data['attributes'] ?? []);
         [$nfo, $nfoSource] = $this->validator->buildNfo($categoryId, $valueIds, $metadata, $data, $userId);
