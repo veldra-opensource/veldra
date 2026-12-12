@@ -107,6 +107,7 @@ final class TorrentPublishService
         $teamId = $this->validator->assertTeam($userId, $data['team_id'] === null ? null : (int) $data['team_id']);
 
         $direct = !$forcePending && $this->publishesDirectly($userId, $teamId);
+        $publishAfterSeed = $forcePending && $this->permissions->has($userId, 'torrent.publish_direct');
         $description = trim((string) $data['description']);
         $valueIds = $this->validator->assertAttributes($categoryId, $data['attributes'] ?? []);
         [$nfo, $nfoSource] = $this->validator->buildNfo($categoryId, $valueIds, $metadata, $data, $userId);
@@ -122,6 +123,7 @@ final class TorrentPublishService
             $metadata,
             $description,
             $direct,
+            $publishAfterSeed,
             $valueIds,
             $nfo,
             $nfoSource,
@@ -150,6 +152,7 @@ final class TorrentPublishService
                 'is_public' => $metadata['is_public'],
                 'announce_urls' => $metadata['announce_urls'],
                 'status' => $direct ? 'active' : 'pending',
+                'publish_after_seed' => $publishAfterSeed,
                 'files' => $metadata['files'],
             ]);
 
@@ -168,7 +171,7 @@ final class TorrentPublishService
             return $torrentId;
         });
 
-        if (!$direct) {
+        if (!$direct && !$publishAfterSeed) {
             $this->validation->notifySubmission($userId, $id);
         }
 

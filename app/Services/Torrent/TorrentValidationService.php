@@ -48,6 +48,34 @@ final class TorrentValidationService
         }
     }
 
+    /** Met en ligne les dépôts différés dont le tracker confirme le seed. */
+    public function publishConfirmedSeeds(): int
+    {
+        if ($this->seedCheck === null) {
+            return 0;
+        }
+
+        $count = 0;
+        $cursor = 0;
+        while ($pairs = $this->publications->waitingForSeedAfter($cursor)) {
+            $cursor = max(array_keys($pairs));
+            $statuses = $this->seedCheck->statuses($pairs);
+            foreach ($pairs as $id => $uploader) {
+                if (($statuses[$id] ?? null) !== SeedVerificationService::SEEDE
+                    || !$this->permissions->has($uploader, 'torrent.publish_direct')
+                    || !$this->publications->publishAfterSeed($id, $uploader)) {
+                    continue;
+                }
+
+                $this->tellAuthor($id, null, true, null);
+                $this->log->record(null, 'torrent.auto_approved_after_seed', 'torrent', $id, 'Seed confirmé');
+                $count++;
+            }
+        }
+
+        return $count;
+    }
+
     /**
      * Met en ligne une publication en attente.
      *

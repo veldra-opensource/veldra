@@ -66,14 +66,14 @@ final class TorrentPublishRepository extends Repository
                 `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`,
                 `description`, `description_rendered`, `nfo`, `nfo_source`,
                 `size_bytes`, `file_count`, `is_freeleech`, `freeleech_until`, `is_exclusive`,
-                `is_public`, `announce_urls`, `status`, `published_at`
+                `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`
              ) VALUES (
                 :category_id, :uploader_id, :team_id, :show_uploader, :title, :info_hash,
                 :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id,
                 :description, :description_rendered, :nfo, :nfo_source,
                 :size_bytes, :file_count, :is_freeleech, :freeleech_until, :is_exclusive,
                 :is_public, :announce_urls, :status,
-                IF(:published = \'active\', NOW(), NULL)
+                IF(:published = \'active\', NOW(), NULL), :publish_after_seed
              )',
             [
                 'category_id' => $data['category_id'],
@@ -99,6 +99,7 @@ final class TorrentPublishRepository extends Repository
                 'announce_urls' => $data['announce_urls'] === [] ? null : json_encode($data['announce_urls']),
                 'status' => $data['status'],
                 'published' => $data['status'],
+                'publish_after_seed' => !empty($data['publish_after_seed']) ? 1 : 0,
             ],
         );
 
@@ -193,6 +194,28 @@ final class TorrentPublishRepository extends Repository
         );
     }
 
+    /** @return array<int, int> Identifiants des torrents et de leurs auteurs. */
+    public function waitingForSeedAfter(int $afterId): array
+    {
+        $rows = $this->connection->select(
+            "SELECT id, uploader_id FROM torrents
+             WHERE status = 'pending' AND publish_after_seed = 1 AND id > :after_id
+             ORDER BY id LIMIT 100",
+            ['after_id' => $afterId],
+        );
+
+        return array_map('intval', array_column($rows, 'uploader_id', 'id'));
+    }
+
+    public function publishAfterSeed(int $torrentId, int $uploaderId): bool
+    {
+        return $this->connection->execute(
+            "UPDATE torrents SET status = 'active', published_at = NOW(), publish_after_seed = 0
+             WHERE id = :id AND uploader_id = :uploader AND status = 'pending' AND publish_after_seed = 1",
+            ['id' => $torrentId, 'uploader' => $uploaderId],
+        ) === 1;
+    }
+
     public function setStatus(int $torrentId, string $status): void
     {
         // La mise en ligne date le torrent dans le catalogue : validé
@@ -200,7 +223,7 @@ final class TorrentPublishRepository extends Repository
         $this->connection->execute(
             "UPDATE `torrents`
              SET `published_at` = IF(:active = 'active' AND `status` <> 'active', NOW(), `published_at`),
-                 `status` = :status
+                 `status` = :status, `publish_after_seed` = 0
              WHERE `id` = :id",
             ['active' => $status, 'status' => $status, 'id' => $torrentId],
         );
