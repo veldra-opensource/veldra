@@ -109,6 +109,8 @@ ob_start();
         <li><strong>Année pour les films</strong> : elle départage les remakes et les titres homonymes.</li>
         <li><strong>Des points, pas des espaces</strong>, et pas de caractères accentués dans le nom de release.</li>
         <li><strong>Langue, résolution, source et codec</strong> : c'est ce sur quoi les membres filtrent.</li>
+        <li><strong>Profondeur de bits</strong> (<code>10bits</code>) : placez-la après la source, avant l'audio et le codec.</li>
+        <li><strong>Pack</strong> : <code>S02</code> pour une saison, <code>INTEGRALE</code> pour une série complète, à la place du numéro d'épisode.</li>
     </ul>
 </section>
 
