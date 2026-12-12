@@ -115,7 +115,7 @@ return static function (TestRunner $test): void {
         );
     };
 
-    $categorie = (int) $connection->scalar('SELECT `id` FROM `categories` ORDER BY `id` LIMIT 1');
+    $categorie = (int) $connection->scalar('SELECT `id` FROM `torrent_categories` ORDER BY `id` LIMIT 1');
     $poser = static function (int $auteur, bool $differe, string $statut = 'pending') use ($connection, $categorie): int {
         $connection->execute(
             "INSERT INTO `torrents`
