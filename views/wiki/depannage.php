@@ -62,6 +62,7 @@ $pannes = [
             'Seul le temps annoncé au tracker compte. Un client fermé, en veille ou hors ligne n’annonce plus.',
             'Le temps est cumulé et non consécutif : consultez le décompte réel sur <a href="/parametres/hit-and-run">Réglages → Hit &amp; Run</a>.',
             'Vous avez supprimé le torrent du client avant la fin de l’obligation.',
+            'Vous avez seulement récupéré le .torrent (cross-seed, Prowlarr) sans rien télécharger : à l’échéance, sans aucun octet téléchargé, l’obligation est levée.',
             'Un téléchargement freeleech n’engage rien : si l’obligation existe, c’est qu’il ne l’était pas au moment du téléchargement.',
         ],
     ],

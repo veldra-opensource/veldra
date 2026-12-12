@@ -113,6 +113,16 @@ ob_start();
 <?php endif; ?>
 
 <section class="card settings__card">
+    <h3 class="settings__section">Récupérer un .torrent n'est pas télécharger</h3>
+    <p class="settings__note">
+        Un outil de cross-seed ou un indexeur (Prowlarr) récupère le
+        <code>.torrent</code> sans rien télécharger. Si, à l'échéance, le
+        tracker n'a compté <strong>aucun octet téléchargé</strong> sur ce
+        torrent, l'obligation est levée : ni dette, ni sanction.
+    </p>
+</section>
+
+<section class="card settings__card">
     <h3 class="settings__section">Le sursis si vous avez vraiment seedé</h3>
     <p class="settings__note">
         Une connexion instable fait manquer des annonces au tracker, et votre
