@@ -328,6 +328,27 @@ return static function (TestRunner $test): void {
         $stats = $hitAndRuns->statsForUser($userId);
         $test->same('la dette levée sort du passif', 0, $stats['expired']);
         $test->same('la dette levée est comptée levée', 1, $stats['waived']);
+
+        // --- Cross-seed : .torrent récupéré, rien téléchargé -------------------
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $userId]);
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier);
+
+        $http->next = ['ok' => true, 'status' => 200, 'body' => json_encode([
+            'torrents' => [(string) $a => [
+                'uploaded' => 2048, 'downloaded' => 0, 'seedtime_seconds' => 60,
+                'first_seen_at' => '2026-01-01 10:00:00', 'last_seen_at' => '2026-01-05 12:00:00',
+            ]],
+        ], JSON_THROW_ON_ERROR)];
+
+        $hr->evaluatePending();
+        $stats = $hitAndRuns->statsForUser($userId);
+        $test->same('rien téléchargé : l\'obligation est levée', 1, $stats['waived']);
+        $test->same('rien téléchargé : aucune dette', 0, $stats['expired']);
+        $test->same('rien téléchargé : aucune notification de sanction', 0, (int) $connection->scalar(
+            'SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.hit_and_run\'',
+            ['id' => $userId],
+        ));
     } finally {
         $cleanup();
     }

@@ -142,7 +142,7 @@ final class HitAndRunService
      */
     public function evaluatePending(): string
     {
-        $counts = ['cleared' => 0, 'expired' => 0, 'notified' => 0, 'sanctioned' => 0, 'users' => 0, 'extended' => 0];
+        $counts = ['cleared' => 0, 'expired' => 0, 'notified' => 0, 'sanctioned' => 0, 'users' => 0, 'extended' => 0, 'waived' => 0];
         $expiredTorrents = [];
 
         foreach ($this->hitAndRuns->userIdsWithPending() as $userId) {
@@ -172,6 +172,18 @@ final class HitAndRunService
                 $deadlineAt = (int) strtotime((string) $hr['deadline_at']);
 
                 if ($deadlineAt <= 0 || $deadlineAt >= time()) {
+                    continue;
+                }
+
+                // Rien n'a été téléchargé : le .torrent a seulement été récupéré
+                // (cross-seed, Prowlarr, test d'un fichier déjà présent
+                // ailleurs). Il n'y a pas eu d'abandon, donc pas de dette : la
+                // lever évite une sanction pour un torrent jamais téléchargé.
+                if ((int) ($seed[(int) $hr['torrent_id']]['downloaded'] ?? 0) <= 0) {
+                    if ($this->hitAndRuns->waive($id)) {
+                        $counts['waived']++;
+                    }
+
                     continue;
                 }
 
@@ -288,9 +300,10 @@ final class HitAndRunService
             : ' — torrents : ' . implode(', ', array_unique($expiredTorrents));
 
         return sprintf(
-            '%d membre(s) évalué(s), %d clôturé(s), %d sursis, %d expiré(s) dont %d sanction(s) et %d notification(s)%s',
+            '%d membre(s) évalué(s), %d clôturé(s), %d levé(s) sans téléchargement, %d sursis, %d expiré(s) dont %d sanction(s) et %d notification(s)%s',
             $counts['users'],
             $counts['cleared'],
+            $counts['waived'],
             $counts['extended'],
             $counts['expired'],
             $counts['sanctioned'],
