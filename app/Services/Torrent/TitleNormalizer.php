@@ -7,7 +7,7 @@ namespace AtlasTorrent\Services\Torrent;
 /**
  * Met un titre de publication à la convention du site.
  *
- *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Audio.Codec-GROUPE
+ *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Profondeur.Audio.Codec-GROUPE
  *
  * Le numéro vaut l'année pour un film, SxxEyy pour un épisode.
  *
@@ -61,10 +61,15 @@ final class TitleNormalizer
         $annee = [];
         $aAnnee = preg_match('/(?<!\d)((?:19|20)\d{2})(?!\d)/', $base, $annee, PREG_OFFSET_CAPTURE) === 1;
 
+        $pack = [];
+        $aPack = preg_match('/(?<![A-Za-z0-9])(S\d{2}|INTEGRALE)(?![A-Za-z0-9])/i', $base, $pack, PREG_OFFSET_CAPTURE) === 1;
         if ($serie) {
             $candidat = substr($base, 0, (int) $episode[0][1]);
             $numero = 'S' . str_pad((string) (int) $episode[1][0], 2, '0', STR_PAD_LEFT)
                 . 'E' . str_pad((string) (int) $episode[2][0], 2, '0', STR_PAD_LEFT);
+        } elseif ($aPack) {
+            $candidat = substr($base, 0, (int) $pack[0][1]);
+            $numero = strtoupper($pack[1][0]);
         } elseif ($aAnnee) {
             $candidat = substr($base, 0, (int) $annee[0][1]);
             $numero = (string) $annee[1][0];
@@ -86,14 +91,20 @@ final class TitleNormalizer
             $this->first($base, '(?<!\d)(480p|576p|720p|1080p|2160p)(?!\d)', true),
             $this->platform($base),
             $this->source($base),
+            $this->first($base, '(?<![A-Za-z0-9])((?:8|10|12)bits?)(?![A-Za-z0-9])', true),
             $this->audio($base),
             $this->codec($base),
         ], static fn (string $part): bool => $part !== '');
 
         $groupe = [];
 
-        return implode('.', $parts)
-            . (preg_match('/(?<![ ._-])-([A-Za-z0-9][A-Za-z0-9_]*)$/', $base, $groupe) === 1 ? '-' . $groupe[1] : '');
+        $suffixe = '';
+        if (preg_match('/(?<![ ._-])-([A-Za-z0-9][A-Za-z0-9_]*)$/', $base, $groupe) === 1
+            && preg_match('/^(?:DL|Rip|HD|MA|REMUX|480p|576p|720p|1080[pi]|1440p|2160p|x26[45]|h26[45]|HEVC|AV1|AAC|AC3|EAC3|DDP|DTS|FLAC|HDR10|(?:8|10|12)bits?)$/i', $groupe[1]) !== 1) {
+            $suffixe = '-' . $groupe[1];
+        }
+
+        return implode('.', $parts) . $suffixe;
     }
 
     /**
@@ -111,8 +122,9 @@ final class TitleNormalizer
             return false;
         }
 
-        $avant = $this->tokens($original);
-        $apres = $this->tokens($propose);
+        $extension = '/\.(?:mkv|mp4|avi|m4v|webm|torrent)$/i';
+        $avant = $this->tokens(preg_replace($extension, '', trim($original)) ?? $original);
+        $apres = $this->tokens(preg_replace($extension, '', trim($propose)) ?? $propose);
         sort($avant);
         sort($apres);
 

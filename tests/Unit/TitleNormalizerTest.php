@@ -42,6 +42,23 @@ return static function (TestRunner $test): void {
         $n->propose('Un.Film.2020.1080p.VOSTFR.BluRay.DTS-HD.MA.7.1.x264-AAA'),
     );
 
+    $test->same(
+        'saison : conserve le groupe et le codec',
+        'Serie.S02.MULTi.1080p.WEB-DL.x264-GRP',
+        $n->propose('Serie S02 MULTi WEB-DL 1080p x264-GRP'),
+    );
+    $test->same(
+        'profondeur et audio : conserve 10bits et DDP5.1',
+        'Bad.Day.2026.MULTi.VFF.1080p.WEBRip.10bits.DDP5.1.x265-JTBC',
+        $n->propose('Bad.Day.2026.Multi.VFF.1080p.WEBRip.10bits.DDP5.1.x265-JTBC.mkv'),
+    );
+    $test->same(
+        'resolution repetee : aucun faux groupe',
+        'Serie.S02.MULTi.1080p.BluRay.AC3.x265',
+        $n->propose('Serie.S02.MULTi.1080p.BluRay.AC3.x265-1080p'),
+    );
+    $test->same('etiquette inconnue conservee', null, $n->propose('Serie S02 MULTi 1080p BluRay HDR10 x265-GRP'));
+
     // --- Ce qu'on ne touche pas -------------------------------------------
     $test->same('titre deja conforme : rien a faire', null, $n->propose('Le.Grand.Bleu.1988.MULTi.1080p.BluRay.x264-TEAM'));
     $test->same('sans annee ni episode : on ne sait pas ou finit le titre', null, $n->propose('Un.film.sans.annee.FRENCH.1080p'));
