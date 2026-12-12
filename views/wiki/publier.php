@@ -46,6 +46,21 @@ ob_start();
 </section>
 
 <section class="card settings__card">
+    <h3 class="settings__section">Plus simple : Veldra Upload</h3>
+    <p class="settings__note">
+        <strong>Veldra Upload</strong> est l'application officielle (Windows et
+        Linux) qui prépare et publie vos torrents à votre place : lecture du
+        dossier, titre, catégorie, fiche, création du <code>.torrent</code> et
+        envoi au site. Elle ne vous pose que les questions auxquelles elle ne
+        peut pas répondre seule. Le seed reste à votre charge, comme ci-dessus.
+    </p>
+    <ul class="wiki-list">
+        <li>Téléchargez-la dans les <a href="https://github.com/veldra-opensource/veldra-upload/releases/latest" rel="noopener noreferrer" target="_blank">Releases</a> : <code>veldra-upload-windows-x86_64.exe</code> ou la version Linux, sans rien installer.</li>
+        <li>Connectez-vous avec votre compte Veldra, choisissez le dossier à publier, puis relisez et validez.</li>
+    </ul>
+</section>
+
+<section class="card settings__card">
     <h3 class="settings__section">Ce que le formulaire exige</h3>
 
     <dl class="wiki-facts">
