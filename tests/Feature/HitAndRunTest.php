@@ -72,10 +72,11 @@ return static function (TestRunner $test): void {
 
     $categorieId = (int) $connection->scalar('SELECT `id` FROM `torrent_categories` LIMIT 1');
 
-    // Trois torrents, un par branche d'évaluation.
+    // Trois torrents, un par branche d'évaluation, plus deux pour le seuil
+    // de téléchargement réel.
     $torrents = [];
 
-    for ($i = 1; $i <= 3; ++$i) {
+    for ($i = 1; $i <= 5; ++$i) {
         $connection->execute(
             'INSERT INTO `torrents`
                 (`category_id`, `uploader_id`, `title`, `info_hash`, `description`,
@@ -158,13 +159,19 @@ return static function (TestRunner $test): void {
         new TorrentRepository($connection),
         $users,
         new FreeleechService($settings),
+        $settings,
     );
+
+    // Seuil de téléchargement réel : neutralisé puis restauré comme le
+    // freeleech, pour ne pas dépendre de la base de développement.
+    $seuilAvant = $settings->value(HitAndRunService::SETTING_MIN_DOWNLOAD_PERCENT);
+    $settings->upsert(HitAndRunService::SETTING_MIN_DOWNLOAD_PERCENT, '5');
 
     $seedPayload = static fn (int $id, int $seedtime): string => json_encode([
         'torrents' => [
             (string) $id => [
                 'uploaded'         => 2048,
-                'downloaded'       => 1024,
+                'downloaded'       => 524288,
                 'seedtime_seconds' => $seedtime,
                 'first_seen_at'    => '2026-01-01 10:00:00',
                 'last_seen_at'     => '2026-01-05 12:00:00',
@@ -173,7 +180,7 @@ return static function (TestRunner $test): void {
     ], JSON_THROW_ON_ERROR);
 
     try {
-        [$a, $b, $c] = $torrents;
+        [$a, $b, $c, $d, $e] = $torrents;
 
         // --- Enregistrement au téléchargement --------------------------------
         $hr->registerOnDownload($a, $userId);
@@ -328,7 +335,80 @@ return static function (TestRunner $test): void {
         $stats = $hitAndRuns->statsForUser($userId);
         $test->same('la dette levée sort du passif', 0, $stats['expired']);
         $test->same('la dette levée est comptée levée', 1, $stats['waived']);
+
+        // --- Seuil de téléchargement réel ----------------------------------
+        // Le .torrent récupéré (cross-seed, *arr) ouvre l'obligation, mais
+        // seul le volume vu par le tracker la rend due.
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $userId]);
+
+        $statut = static fn (int $torrentId): string => (string) $connection->scalar(
+            'SELECT `status` FROM `hit_and_runs` WHERE `user_id` = :id AND `torrent_id` = :t',
+            ['id' => $userId, 't' => $torrentId],
+        );
+
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier); // échu, jamais annoncé
+        $hitAndRuns->createOrRenew($userId, $d, 3600, $hier); // échu, cross-seed (rien téléchargé)
+        $hitAndRuns->createOrRenew($userId, $e, 3600, $hier); // échu, 10 % téléchargés
+        $hitAndRuns->createOrRenew($userId, $c, 3600, $demain); // pas encore échu, jamais annoncé
+
+        $http->next = ['ok' => true, 'status' => 200, 'body' => json_encode([
+            'torrents' => [
+                (string) $d => ['uploaded' => 4096, 'downloaded' => 0, 'seedtime_seconds' => 60],
+                (string) $e => ['uploaded' => 0, 'downloaded' => 104858, 'seedtime_seconds' => 60],
+            ],
+        ], JSON_THROW_ON_ERROR)];
+
+        $report = $hr->evaluatePending();
+
+        $test->same('jamais annoncé à l\'échéance : annulé', 'cancelled', $statut($a));
+        $test->same('cross-seed sans téléchargement : annulé', 'cancelled', $statut($d));
+        $test->same('au-delà du seuil : expire comme avant', 'expired', $statut($e));
+        $test->same('avant l\'échéance, rien n\'est annulé', 'pending', $statut($c));
+        $test->same('le rapport compte les annulations', true, str_contains($report, '2 annulé(s)'));
+        $test->same(
+            'une annulation ne notifie pas le membre',
+            1,
+            (int) $connection->scalar(
+                'SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.hit_and_run\'',
+                ['id' => $userId],
+            ),
+        );
+
+        // Compte que le tracker n'a jamais vu : évalué quand même (avant,
+        // la passe le sautait et ses obligations restaient en attente).
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier);
+        $http->next = ['ok' => true, 'status' => 200, 'body' => '{"torrents":[]}'];
+        $hr->evaluatePending();
+        $test->same('compte inconnu du tracker : obligation échue annulée', 'cancelled', $statut($a));
+
+        // Tracker muet : rien n'est tranché.
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier);
+        $http->next = ['ok' => false, 'status' => 503, 'body' => ''];
+        $hr->evaluatePending();
+        $test->same('tracker injoignable : l\'obligation attend', 'pending', $statut($a));
+
+        $http->next = ['ok' => true, 'status' => 200, 'body' => '<html>erreur</html>'];
+        $hr->evaluatePending();
+        $test->same('réponse illisible : l\'obligation attend', 'pending', $statut($a));
+
+        // Seuil désactivé : l'ancien comportement revient.
+        $settings->upsert(HitAndRunService::SETTING_MIN_DOWNLOAD_PERCENT, '0');
+        $http->next = ['ok' => true, 'status' => 200, 'body' => '{"torrents":[]}'];
+        $hr->evaluatePending();
+        $test->same('seuil à 0 : l\'échéance sans seed expire', 'expired', $statut($a));
     } finally {
+        if ($seuilAvant === null) {
+            $connection->execute(
+                'DELETE FROM `settings` WHERE `key` = :k',
+                ['k' => HitAndRunService::SETTING_MIN_DOWNLOAD_PERCENT],
+            );
+        } else {
+            $settings->set(HitAndRunService::SETTING_MIN_DOWNLOAD_PERCENT, $seuilAvant);
+        }
+
         $cleanup();
     }
 };

@@ -112,6 +112,23 @@ ob_start();
     </section>
 <?php endif; ?>
 
+<?php if ((int) $facts['min_download_percent'] > 0): ?>
+    <section class="card settings__card">
+        <h3 class="settings__section">Récupérer un .torrent n'est pas télécharger</h3>
+        <p class="settings__note">
+            Le Hit &amp; Run ne compte que ce que vous avez <strong>réellement
+            téléchargé</strong>, mesuré par le tracker. Si, à l'échéance, vous
+            avez reçu moins de <strong><?= e($facts['min_download_percent']) ?> %</strong>
+            du torrent, l'obligation est simplement annulée.
+        </p>
+        <p class="settings__note">
+            Un .torrent récupéré par un outil de cross-seed ou par Sonarr/Radarr
+            sans jamais être lancé, un cross-seed sur des fichiers que vous
+            aviez déjà : aucun de ces cas ne peut vous valoir un Hit &amp; Run.
+        </p>
+    </section>
+<?php endif; ?>
+
 <section class="card settings__card">
     <h3 class="settings__section">Le sursis si vous avez vraiment seedé</h3>
     <p class="settings__note">
