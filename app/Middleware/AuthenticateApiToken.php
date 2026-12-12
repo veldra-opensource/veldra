@@ -89,7 +89,7 @@ final class AuthenticateApiToken
             return trim(substr($entete, 7));
         }
 
-        if ($request->isMethod('POST') && $request->path() === '/api/v1/torrents') {
+        if ($request->isMethod('POST') && in_array($request->path(), ['/api/v1/torrents', '/api/v1/torrents/en-attente'], true)) {
             return null;
         }
 
