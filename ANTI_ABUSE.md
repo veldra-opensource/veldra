@@ -422,7 +422,7 @@ La sanction est idempotente : chaque infraction n'est sanctionnée qu'une fois
 (waive) ne comptent plus dans la récidive. Le staff peut toujours lever une
 dette : la levée est tracée par le changement de statut, sans suppression de
 ligne — l'historique et la sanction appliquée restent lisibles.
-(Implémentation : migrations 0070, 0071 et 0082, `HitAndRunService`, tâche
+(Implémentation : migrations 0070, 0071, 0082 et 0144, `HitAndRunService`, tâche
 cron `hit-and-run`, pages membre et staff.)
 
 Anti-faux-positifs :
@@ -432,6 +432,15 @@ Anti-faux-positifs :
   que laissées expirer — une dette qu'aucun seed ne peut éviter serait un faux
   positif. Le statut annulé se distingue de la levée : ce n'est pas une
   clémence, c'est l'obligation qui devient sans objet.
+- Récupérer le `.torrent` ouvre l'obligation, mais ne prouve pas un
+  téléchargement : un outil de cross-seed ou un *arr le récupère pour
+  comparer, un client peut ne jamais rien recevoir. À l'échéance, si le
+  tracker a vu le membre télécharger moins de
+  `torrent.hr_min_download_percent` % du torrent (5 par défaut, réglable dans
+  l'administration, 0 = désactivé) — jamais annoncé, cross-seed sur des
+  données déjà présentes, client resté à zéro —, l'obligation est
+  **annulée** (`cancelled`) au lieu d'expirer. Un tracker injoignable, lui,
+  ne tranche rien : l'obligation attend la passe suivante.
 - L'expiration n'est pas une amnistie : re-télécharger un torrent dont
   l'obligation a expiré (ou a été levée) la **réactive** avec une nouvelle
   échéance. La page de modération montre le torrent et le membre concernés.

@@ -332,6 +332,36 @@ final class TrackerClient
     }
 
     /**
+     * Comme userTorrentStats(), mais distingue un tracker muet (null) d'un
+     * compte que le tracker n'a jamais vu (tableau vide).
+     *
+     * Le H&R en a besoin : « jamais annoncé » annule une obligation, alors
+     * qu'un tracker injoignable ne doit rien trancher.
+     *
+     * @return array<int, array{uploaded: int, downloaded: int, seedtime_seconds: int, first_seen_at: string, last_seen_at: string}>|null
+     */
+    public function userTorrentStatsOrNull(int $userId): ?array
+    {
+        if ($userId <= 0) {
+            return null;
+        }
+
+        $result = $this->transport->request('GET', '/api/internal/users/' . $userId . '/torrents', null);
+
+        if (!$result['ok']) {
+            return null;
+        }
+
+        $decoded = json_decode($result['body'], true);
+
+        if (!is_array($decoded) || !is_array($decoded['torrents'] ?? null)) {
+            return null;
+        }
+
+        return $this->parser->userTorrentStats($result['body']);
+    }
+
+    /**
      * Pairs d'un torrent pour le diagnostic d'essaim, anonymisés par le tracker.
      *
      * Aucune identité ne circule (ni IP, ni port, ni peer_id, ni compte) : le

@@ -46,6 +46,7 @@ final class WikiFacts
             'skip_on_freeleech' => (bool) $this->config->get('site.hr.skip_on_freeleech', true),
             'progress_percent' => (int) $this->config->get('site.hr.progress_percent', 50),
             'progress_grace_days' => (int) $this->config->get('site.hr.progress_grace_days', 3),
+            'min_download_percent' => (int) ($this->settings->value('torrent.hr_min_download_percent') ?? '5'),
             'restriction_from' => (int) $this->config->get('site.hr.sanctions.restriction_from', 4),
             'decay_days' => (int) $this->config->get('site.hr.sanctions.decay_days', 365),
         ];

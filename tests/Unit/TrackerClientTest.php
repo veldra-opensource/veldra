@@ -243,4 +243,17 @@ return static function (TestRunner $test): void {
     $test->assert('stats utilisateur : URL d\'un lot sous 2 ko', strlen($appels[0]['url']) < 2048);
     $test->same('stats utilisateur : lots fusionnés', 60, $lots[1]['seedtime_seconds']);
 
+    // Contributions par torrent, tracker muet distingué du compte inconnu :
+    // le H&R annule une obligation jamais annoncée, mais ne tranche rien
+    // quand le tracker ne répond pas.
+    $http->next = ['ok' => true, 'status' => 200, 'body' => '{"torrents":{"42":{"downloaded":1024,"seedtime_seconds":60}}}'];
+    $test->same('par torrent (strict) : lu', 1024, $client->userTorrentStatsOrNull(42)[42]['downloaded'] ?? null);
+    $http->next = ['ok' => true, 'status' => 200, 'body' => '{"torrents":[]}'];
+    $test->same('par torrent (strict) : compte inconnu → vide', [], $client->userTorrentStatsOrNull(42));
+    $http->next = ['ok' => false, 'status' => 503, 'body' => ''];
+    $test->same('par torrent (strict) : tracker muet → null', null, $client->userTorrentStatsOrNull(42));
+    $http->next = ['ok' => true, 'status' => 200, 'body' => '<html>502</html>'];
+    $test->same('par torrent (strict) : réponse illisible → null', null, $client->userTorrentStatsOrNull(42));
+    $test->same('par torrent (strict) : id invalide → null', null, $client->userTorrentStatsOrNull(0));
+
 };
