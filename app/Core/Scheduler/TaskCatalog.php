@@ -16,6 +16,7 @@ use AtlasTorrent\Tasks\PublicScrapeTask;
 use AtlasTorrent\Tasks\RatioAlertTask;
 use AtlasTorrent\Tasks\RestrictionDecayTask;
 use AtlasTorrent\Tasks\SeedReminderTask;
+use AtlasTorrent\Tasks\SeedPublicationTask;
 use AtlasTorrent\Tasks\SessionPurgeTask;
 use AtlasTorrent\Tasks\StaffChatPurgeTask;
 use AtlasTorrent\Tasks\SwarmHistoryTask;
@@ -45,6 +46,7 @@ final class TaskCatalog
         SwarmHistoryTask::class,
         SwarmRescueTask::class,
         HitAndRunTask::class,
+        SeedPublicationTask::class,
         SeedReminderTask::class,
         UnseededRejectionTask::class,
         RestrictionDecayTask::class,
