@@ -129,7 +129,10 @@ final class TmdbEnrichment
             $pack = self::verifiedPack($torrent['files'], $fiche['season_counts'] ?? [], $fiche['series_ended'] ?? false);
             if ($pack !== null) {
                 $values = [];
-                array_walk_recursive($overrides['attributes'] ?? $input['attributes'] ?? [], static function ($value) use (&$values): void {
+                // array_walk_recursive() prend son tableau par référence : une
+                // expression `??` n'est pas une variable et lève une Error.
+                $choisis = $overrides['attributes'] ?? $input['attributes'] ?? [];
+                array_walk_recursive($choisis, static function ($value) use (&$values): void {
                     $values[] = (int) $value;
                 });
                 foreach ($this->attributes->groupsForCategory((int) $category['id']) as $group) {
