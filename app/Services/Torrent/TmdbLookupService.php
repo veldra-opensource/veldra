@@ -143,6 +143,7 @@ final class TmdbLookupService
             }
             $exact = [];
             $article = [];
+            $exactYear = [];
             $cible = self::titleKey($query);
             foreach ($this->factory->results($reponse, 'results') as $resultat) {
                 if (!is_numeric($resultat['id'] ?? null)) {
@@ -160,16 +161,28 @@ final class TmdbLookupService
                     }
                     if ($nom === $cible) {
                         $exact[$id] = true;
+                        if ($year !== null && $sortie === $year) {
+                            $exactYear[$id] = max(0, (int) ($resultat['vote_count'] ?? 0));
+                        }
                     } elseif (self::withoutArticle($nom) === self::withoutArticle($cible)) {
                         $article[$id] = true;
                     }
                 }
             }
-            $retenus = $exact !== [] ? $exact : $article;
+            $retenus = $exactYear !== [] ? $exactYear : ($exact !== [] ? $exact : $article);
             if (count($retenus) === 1) {
                 return (int) array_key_first($retenus);
             }
             if (count($retenus) > 1) {
+                if ($kind === 'movie' && count($exactYear) > 1) {
+                    // Un homonyme de la même année ne doit pas masquer un film
+                    // clairement identifié, mais une concurrence crédible reste ambiguë.
+                    arsort($exactYear, SORT_NUMERIC);
+                    [$first, $second] = array_values($exactYear);
+                    if ($first >= 500 && $first >= 20 * max(1, $second)) {
+                        return (int) array_key_first($exactYear);
+                    }
+                }
                 return null;
             }
         }

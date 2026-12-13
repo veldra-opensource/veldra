@@ -176,13 +176,17 @@ return static function (TestRunner $test): void {
     $http->routes = [
         'language=fr-FR&primary_release_year=2017&query=Coco' => $ok('{"results":[]}'),
         'language=fr-FR&query=Coco' => $ok('{"results":[]}'),
-        'search/movie' => $ok('{"results":[{"id":354912,"title":"Coco","release_date":"2017-11-22"}]}'),
+        'search/movie' => $ok('{"results":[{"id":999999,"title":"Coco","release_date":"2017-06-01","vote_count":4},{"id":354912,"title":"Coco","release_date":"2017-11-22","vote_count":12000}]}'),
         'movie/354912' => $ok('{"id":354912,"title":"Coco","release_date":"2017-11-22","genres":[{"id":16,"name":"Animation"}],"poster_path":"/coco.jpg"}'),
     ];
     $coco = $service->lookup(32, 'Coco.2017.MULTI.2160p.BluRay.HDR.REMUX.HEVC.TRUEHD.Atmos-M4eg.mkv', 'movie');
-    $test->same('repli sur la langue du formulaire', 354912, $coco['id'] ?? null);
+    $test->same('repli sur la langue du formulaire et homonyme marginal', 354912, $coco['id'] ?? null);
     $test->same('genres récupérés avec la fiche', ['Animation'], $coco['genres'] ?? []);
     $test->same('affiche récupérée avec la fiche', 'https://image.tmdb.org/t/p/w500/coco.jpg', $coco['poster'] ?? null);
+
+    $http->routes['search/movie'] = $ok('{"results":[{"id":1,"title":"Homonyme","release_date":"2017-06-01","vote_count":800},{"id":2,"title":"Homonyme","release_date":"2017-11-22","vote_count":900}]}');
+    $test->same('deux homonymes crédibles restent ambigus', TmdbLookupService::NOT_FOUND,
+        $service->lookup(33, 'Homonyme.2017.1080p', 'movie')['status']);
 
     $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"},{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}]}');
     $http->routes['tv/12609'] = $ok('{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}');
