@@ -427,6 +427,9 @@ $router->post('/forum/preview', [ForumController::class, 'preview'])->setName('f
 // Attachements du forum.
 $router->post('/forum/attachments/depot', [ForumAttachmentController::class, 'upload'])->setName('forum.attachment.upload');
 $router->get('/forum/attachments/{file}', [ForumAttachmentController::class, 'show'])->setName('forum.attachment.show');
+// Adresse écrite dans les messages par le dépôt d'image : sans cette route, toutes
+// les images du forum s'affichent cassées. Même contrôleur, mêmes vérifications.
+$router->get('/uploads/forum/{file}', [ForumAttachmentController::class, 'show'])->setName('forum.attachment.legacy');
 
 // Modération du forum.
 $router->group(
