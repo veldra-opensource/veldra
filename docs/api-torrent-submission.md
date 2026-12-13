@@ -192,6 +192,32 @@ Un `409` décrit la publication existante :
 
 `is_own: true` signifie que la publication existante vient du même compte. C’est le cas typique d’un envoi réussi dont la réponse s’est perdue (délai dépassé, `502` du proxy) : un outil d’envoi peut le compter comme publié, avec l’`id` fourni, plutôt que comme un échec.
 
+### Versions déjà présentes : `GET /api/v1/torrents/existants`
+
+Avant d'envoyer, un outil peut demander ce qui existe déjà pour une œuvre. Le jeton doit porter la portée `upload`.
+
+```
+GET /api/v1/torrents/existants?tmdb_id=1234&tmdb_type=movie
+```
+
+`tmdb_id` est obligatoire (`422 tmdb_id_requis` sinon) ; `tmdb_type` vaut `movie` ou `tv`. La réponse liste les publications en ligne et en attente de cette fiche, sans leur auteur :
+
+```json
+{
+  "tmdb_id": 1234,
+  "tmdb_type": "movie",
+  "versions": [
+    {
+      "id": 123, "title": "…", "status": "active", "size_bytes": 1950000000, "seeders": 4,
+      "created_at": "2026-12-13 10:00:00",
+      "attributes": { "resolution": ["1080p"], "source": ["bluray"], "langue-audio": ["francais"] }
+    }
+  ]
+}
+```
+
+Ce n'est qu'une information : un doublon possible n'est jamais refusé. Quand un dépôt en attente ressemble à une version déjà présente (même résolution, source, codec vidéo, dynamique et langue audio, et même saison pour une série), les détenteurs de `torrent.validate` reçoivent une alerte « doublon possible » et tranchent à la validation.
+
 ## Vérifications avant ouverture
 
 Sur une instance de test : jeton sans portée refusé, détails obligatoires, envoi complet avec NFO et capture, doublon, limite par minute, file de modération et enregistrement auprès du tracker. Aucune modification du logiciel tracker n’est requise.

@@ -175,6 +175,10 @@ final class TorrentPublishService
             $this->validation->notifySubmission($userId, $id);
         }
 
+        if (!$direct) {
+            $this->validation->notifyPossibleDuplicate($userId, $id);
+        }
+
         return ['id' => $id, 'pending' => !$direct];
     }
 

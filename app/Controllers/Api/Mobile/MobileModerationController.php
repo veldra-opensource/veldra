@@ -57,6 +57,7 @@ final class MobileModerationController
     {
         $staffId = $this->guard->requireAdmin('torrent.validate');
         $this->notifications->markQueueSeen($staffId, 'torrent.submitted');
+        $this->notifications->markQueueSeen($staffId, 'torrent.possible_duplicate');
 
         return new JsonResponse($this->present->clean($this->queue->page(max(1, (int) $request->query('page', 1)), 25)));
     }

@@ -58,6 +58,7 @@ final class TorrentQueueController extends Controller
         // La file est ouverte : toutes les alertes « torrent à valider »,
         // qui menaient ici, sont vues.
         $this->notifications->markQueueSeen((int) $this->auth->id(), 'torrent.submitted');
+        $this->notifications->markQueueSeen((int) $this->auth->id(), 'torrent.possible_duplicate');
 
         return $this->render('moderation.torrents', [
             'title' => 'Torrents en attente',
