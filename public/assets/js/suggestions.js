@@ -184,6 +184,11 @@ export function applyExternalIds(formulaire, s) {
             input.value = valeur ?? '';
         }
     });
+
+    // Prévient le formulaire : la liste des versions déjà présentes en dépend.
+    formulaire?.dispatchEvent(new CustomEvent('tmdb:choisi', {
+        detail: { tmdbId: s.tmdb_id ?? null, type: s.tmdb_id ? nature : null },
+    }));
 }
 
 /** Description de départ, en Markdown, à partir de la correspondance. */

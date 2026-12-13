@@ -2367,3 +2367,60 @@ a.torrent-attrs__value:hover {
     flex: 1 1 8rem;
     min-width: 0;
 }
+
+/* Versions déjà présentes, affichées dans le formulaire d'upload. */
+.upload__versions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+}
+
+.upload__versions[hidden] {
+    display: none;
+}
+
+.upload__versions-title {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.upload__versions-note {
+    margin: 0;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+.upload__versions-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.upload__version {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.upload__version-title {
+    flex: 1 1 18rem;
+    overflow-wrap: anywhere;
+}
+
+.upload__version-status--active {
+    --badge-color: var(--color-success);
+}
+
+.upload__version-status--pending {
+    --badge-color: var(--color-warning);
+}
+
+.upload__version-detail {
+    color: var(--color-text-muted);
+    font-size: 0.8125rem;
+}

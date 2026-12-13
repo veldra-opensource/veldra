@@ -93,6 +93,8 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
         <input type="hidden" name="imdb_id" value="" data-imdb-id>
         <input type="hidden" name="tvdb_id" value="" data-tvdb-id>
 
+        <section class="card upload__versions" data-existing-versions aria-live="polite" hidden></section>
+
         <?= $view->include('components.help', [
             'title' => 'Publier un bon torrent',
             'items' => [

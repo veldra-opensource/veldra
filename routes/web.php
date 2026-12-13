@@ -77,6 +77,7 @@ use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\UploadController;
+use AtlasTorrent\Controllers\Torrent\UploadVersionsController;
 use AtlasTorrent\Controllers\TotpSettingsController;
 use AtlasTorrent\Controllers\TwoFactorController;
 use AtlasTorrent\Controllers\WarningsController;
@@ -358,6 +359,7 @@ $router->group(
         $router->post('/upload/stocker', [UploadController::class, 'store'])->setName('upload.store');
         $router->post('/upload/inspecter', [UploadController::class, 'inspect'])->setName('upload.inspect');
         $router->post('/upload/suggestions', [UploadController::class, 'suggestions'])->setName('upload.suggestions');
+        $router->get('/upload/versions', [UploadVersionsController::class, 'index'])->setName('upload.versions');
         $router->post('/upload/suggestion-image', [UploadController::class, 'suggestionImage'])->setName('upload.suggestion-image');
         // Récupérer ses propres envois en attente : le service vérifie que le
         // torrent appartient bien au membre qui le demande.
