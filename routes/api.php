@@ -5,6 +5,7 @@ declare(strict_types=1);
 use AtlasTorrent\Controllers\AppAuthorizationController;
 use AtlasTorrent\Controllers\Api\TorznabController;
 use AtlasTorrent\Controllers\Api\TorrentSubmissionController;
+use AtlasTorrent\Controllers\Api\TorrentVersionsController;
 use AtlasTorrent\Controllers\Api\V1Controller;
 use AtlasTorrent\Core\Routing\Router;
 use AtlasTorrent\Controllers\Api\Mobile\MobileAdminController;
@@ -48,6 +49,7 @@ $router->group(
         $router->get('/categories', [V1Controller::class, 'categories'])->setName('api.v1.categories');
 
         $router->get('/torrents', [V1Controller::class, 'torrents'])->setName('api.v1.torrents');
+        $router->get('/torrents/existants', [TorrentVersionsController::class, 'index'])->setName('api.v1.torrents.existing');
         $router->post('/torrents/en-attente', [TorrentSubmissionController::class, 'storePending'])->setName('api.v1.torrents.pending');
         $router->post('/torrents', [TorrentSubmissionController::class, 'store'])->setName('api.v1.torrents.store');
         $router->get('/torrents/{id:\d+}', [V1Controller::class, 'torrent'])->setName('api.v1.torrent');

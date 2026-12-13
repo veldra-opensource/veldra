@@ -23,6 +23,7 @@ final class TorrentValidationService
         private readonly NotificationService $notifications,
         private readonly ModerationLogService $log,
         private readonly ?SeedVerificationService $seedCheck = null,
+        private readonly ?ExistingVersionsService $versions = null,
     ) {
     }
 
@@ -40,6 +41,34 @@ final class TorrentValidationService
                 $staffId,
                 'torrent.submitted',
                 'Nouveau torrent à valider',
+                '/moderation/torrents',
+                $uploaderId,
+                'torrent',
+                $torrentId,
+            );
+        }
+    }
+
+    /**
+     * Prévient le staff quand un dépôt ressemble à une version déjà présente.
+     *
+     * Appelé pour tout dépôt en attente, y compris celui dont la publication
+     * est différée jusqu'au seed : c'est justement celui que personne ne
+     * relit avant sa mise en ligne. Rien n'est refusé, le staff décide.
+     */
+    public function notifyPossibleDuplicate(int $uploaderId, int $torrentId): void
+    {
+        $similaires = $this->versions?->similarToTorrent($torrentId) ?? [];
+
+        if ($similaires === []) {
+            return;
+        }
+
+        foreach ($this->permissions->userIdsWith('torrent.validate') as $staffId) {
+            $this->notifications->notify(
+                $staffId,
+                'torrent.possible_duplicate',
+                sprintf('Doublon possible : %d version(s) identique(s) déjà présente(s)', count($similaires)),
                 '/moderation/torrents',
                 $uploaderId,
                 'torrent',
