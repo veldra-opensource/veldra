@@ -200,7 +200,7 @@ Avant d'envoyer, un outil peut demander ce qui existe déjà pour une œuvre. Le
 GET /api/v1/torrents/existants?tmdb_id=1234&tmdb_type=movie
 ```
 
-`tmdb_id` est obligatoire (`422 tmdb_id_requis` sinon) ; `tmdb_type` vaut `movie` ou `tv`. La réponse liste les publications en ligne et en attente de cette fiche, sans leur auteur :
+`tmdb_id` est obligatoire (`422 tmdb_id_requis` sinon) ; `tmdb_type` vaut `movie` ou `tv`. La réponse liste les publications en ligne et en attente de cette fiche, sans leur auteur. `attributes` donne les identifiants internes des valeurs, `labels` leurs noms lisibles :
 
 ```json
 {
@@ -210,7 +210,8 @@ GET /api/v1/torrents/existants?tmdb_id=1234&tmdb_type=movie
     {
       "id": 123, "title": "…", "status": "active", "size_bytes": 1950000000, "seeders": 4,
       "created_at": "2026-12-13 10:00:00",
-      "attributes": { "resolution": ["1080p"], "source": ["bluray"], "langue-audio": ["francais"] }
+      "attributes": { "resolution": ["1080p"], "source": ["bluray"], "langue-audio": ["francais"] },
+      "labels": { "resolution": ["1080p"], "source": ["Blu-ray"], "langue-audio": ["Français"] }
     }
   ]
 }
