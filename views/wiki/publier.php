@@ -89,7 +89,7 @@ ob_start();
 </section>
 
 <section class="card settings__card">
-    <h3 class="settings__section">Bien nommer</h3>
+    <h3 class="settings__section">Convention de nommage vidéo</h3>
     <p class="settings__note">
         Le nom est ce qui rend une release trouvable — par les membres, et par
         Radarr ou Sonarr qui analysent le titre pour reconnaître un épisode.
@@ -97,7 +97,8 @@ ob_start();
     </p>
 
     <?= $view->include('wiki.partials.code', [
-        'code' => "Film\n  Titre.Original.2024.MULTi.1080p.BluRay.x265-GROUPE\n\n"
+        'code' => "Film — même codec audio sur les deux pistes\n  Titre.Original.2024.MULTi.2160p.BluRay.DDP5.1.HEVC-GROUPE\n\n"
+            . "Film — codecs audio différents selon les pistes\n  Titre.Original.2024.MULTi.1080p.BluRay.x265-GROUPE\n\n"
             . "Série — un épisode\n  Titre.Serie.S02E05.MULTi.1080p.WEB-DL.x264-GROUPE\n\n"
             . "Série — une saison complète\n  Titre.Serie.S02.MULTi.1080p.WEB-DL.x264-GROUPE",
         'language' => 'text',
@@ -108,8 +109,10 @@ ob_start();
         <li><strong>Saison et épisode au format <code>S02E05</code></strong> — c'est celui que reconnaissent les outils d'automatisation.</li>
         <li><strong>Année pour les films</strong> : elle départage les remakes et les titres homonymes.</li>
         <li><strong>Des points, pas des espaces</strong>, et pas de caractères accentués dans le nom de release.</li>
-        <li><strong>Langue, résolution, source et codec</strong> : c'est ce sur quoi les membres filtrent.</li>
-        <li><strong>Profondeur de bits</strong> (<code>10bits</code>) : placez-la après la source, avant l'audio et le codec.</li>
+        <li><strong>Ordre des éléments</strong> — titre, année ou numéro de saison et d’épisode, langue, résolution, plateforme si connue, source, profondeur si indiquée, codec audio commun si connu, codec vidéo, puis groupe d’origine en suffixe si connu.</li>
+        <li><strong>Plusieurs langues</strong> — utilisez <code>MULTi</code> si les pistes sont dans plusieurs langues. Le choix de <code>MULTi</code> dépend des langues présentes.</li>
+        <li><strong>Même codec audio sur toutes les pistes</strong> — indiquez-le une seule fois, avant le codec vidéo. Ajoutez la configuration des canaux lorsqu’elle est commune et vérifiée, comme <code>DDP5.1</code>.</li>
+        <li><strong>Codecs audio différents selon les pistes</strong> — omettez la mention du codec audio dans le titre. Renseignez chaque codec dans les attributs et détaillez les pistes dans le NFO, le rapport technique ou la description.</li>
         <li><strong>Pack</strong> : <code>S02</code> pour une saison, <code>INTEGRALE</code> pour une série complète, à la place du numéro d'épisode.</li>
     </ul>
 </section>
