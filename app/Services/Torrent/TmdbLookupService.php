@@ -125,9 +125,15 @@ final class TmdbLookupService
         }
 
         $yearKey = $kind === 'tv' ? 'first_air_date_year' : 'primary_release_year';
-        $essais = $year !== null ? [$year, null] : [null];
-        foreach ($essais as $annee) {
-            $params = ['query' => $query, 'language' => 'fr-FR'];
+        $annees = $year !== null ? [$year, null] : [null];
+        $essais = [];
+        foreach (['fr-FR', 'fr'] as $langue) {
+            foreach ($annees as $annee) {
+                $essais[] = [$langue, $annee];
+            }
+        }
+        foreach ($essais as [$langue, $annee]) {
+            $params = ['query' => $query, 'language' => $langue];
             if ($annee !== null) {
                 $params[$yearKey] = (string) $annee;
             }

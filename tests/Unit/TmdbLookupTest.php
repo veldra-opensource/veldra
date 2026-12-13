@@ -173,6 +173,16 @@ return static function (TestRunner $test): void {
         $service->lookup(31, 'L.offre.indecente.2025.VFF.1080p.WEB-DL.H265-GRP', 'movie')['id'] ?? null,
     );
 
+    $http->routes = [
+        'language=fr-FR&primary_release_year=2017&query=Coco' => $ok('{"results":[]}'),
+        'language=fr-FR&query=Coco' => $ok('{"results":[]}'),
+        'search/movie' => $ok('{"results":[{"id":354912,"title":"Coco","release_date":"2017-11-22"}]}'),
+        'movie/354912' => $ok('{"id":354912,"title":"Coco","release_date":"2017-11-22","genres":[{"name":"Animation"}],"poster_path":"/coco.jpg"}'),
+    ];
+    $coco = $service->lookup(32, 'Coco.2017.MULTI.2160p.BluRay.HDR.REMUX.HEVC.TRUEHD.Atmos-M4eg.mkv', 'movie');
+    $test->same('repli sur la langue du formulaire', 354912, $coco['id'] ?? null);
+    $test->same('genres récupérés avec la fiche', ['Animation'], $coco['genres'] ?? []);
+
     $http->routes['search/tv'] = $ok('{"results":[{"id":12971,"name":"Dragon Ball Z","first_air_date":"1989-04-26"},{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}]}');
     $http->routes['tv/12609'] = $ok('{"id":12609,"name":"Dragon Ball","first_air_date":"1986-02-26"}');
     $test->same('Dragon Ball exact', 12609, $service->lookup(22, 'Dragon.Ball.INTEGRALE.MULTi.1080p.BDRip.x264-LILAS', 'tv')['id'] ?? null);
