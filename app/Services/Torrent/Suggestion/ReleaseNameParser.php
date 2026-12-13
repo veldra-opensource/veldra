@@ -58,6 +58,14 @@ final class ReleaseNameParser
             $title = preg_replace('/\s*\([^\)]*\)\s*$/', '', $title) ?? $title;
         } while ($title !== $prev);
 
+        // Codec suivi de ses canaux : AAC2.0, DDP5.1, E-AC-3.5.1…
+        // Retirer le bloc entier avant de traiter les canaux isolés.
+        $title = preg_replace(
+            '/\b(?:aac|ddp?|e-?ac-?3|ac-?3|dts(?:[ ._-]?hd(?:[ ._-]?ma)?)?|truehd|flac|opus)[ ._-]*[1-9][.][01]\b/i',
+            ' ',
+            $title,
+        ) ?? $title;
+
         // Canaux audio : 5.1, 7.1, 2.0, 2.1, 6.1 — jamais dans un titre.
         $title = preg_replace('/\b\d\.\d\b/', ' ', $title) ?? $title;
 
