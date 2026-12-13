@@ -104,4 +104,46 @@ final class TorrentVersionRepository extends Repository
 
         return $parTorrent;
     }
+
+    /**
+     * Libellés lisibles des attributs : identifiant → groupe → noms.
+     *
+     * Même lecture que {@see attributesFor()}, avec les noms affichables
+     * (« x264 / H.264 ») à la place des identifiants internes.
+     *
+     * @param array<int, int> $torrentIds
+     * @return array<int, array<string, array<int, string>>>
+     */
+    public function labelsFor(array $torrentIds): array
+    {
+        if ($torrentIds === []) {
+            return [];
+        }
+
+        $bindings = [];
+        $marques = [];
+
+        foreach (array_values($torrentIds) as $i => $id) {
+            $marques[] = ':t' . $i;
+            $bindings['t' . $i] = $id;
+        }
+
+        $rows = $this->connection->select(
+            'SELECT ta.`torrent_id`, g.`slug` AS `group_slug`, v.`name` AS `value_name`
+             FROM `torrent_attributes` ta
+             JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE ta.`torrent_id` IN (' . implode(', ', $marques) . ')
+             ORDER BY v.`position`, v.`id`',
+            $bindings,
+        );
+
+        $parTorrent = [];
+
+        foreach ($rows as $row) {
+            $parTorrent[(int) $row['torrent_id']][(string) $row['group_slug']][] = (string) $row['value_name'];
+        }
+
+        return $parTorrent;
+    }
 }

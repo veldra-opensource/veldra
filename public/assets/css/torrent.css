@@ -2424,3 +2424,14 @@ a.torrent-attrs__value:hover {
     color: var(--color-text-muted);
     font-size: 0.8125rem;
 }
+
+.upload__version-tags {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    gap: var(--space-1);
+}
+
+.upload__version-tag {
+    --badge-color: var(--color-text-muted);
+}

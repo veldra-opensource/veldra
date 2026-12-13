@@ -32,7 +32,9 @@ final class ExistingVersionsService
     public function forWork(int $tmdbId, ?string $type, ?int $excludeId = null): array
     {
         $rows = $this->versions->forWork($tmdbId, $type, $excludeId);
-        $attributs = $this->versions->attributesFor(array_map(static fn (array $r): int => (int) $r['id'], $rows));
+        $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+        $attributs = $this->versions->attributesFor($ids);
+        $libelles = $this->versions->labelsFor($ids);
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
@@ -42,6 +44,7 @@ final class ExistingVersionsService
             'seeders' => (int) $row['seeders'],
             'created_at' => (string) $row['created_at'],
             'attributes' => $attributs[(int) $row['id']] ?? [],
+            'labels' => $libelles[(int) $row['id']] ?? [],
         ], $rows);
     }
 

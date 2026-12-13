@@ -143,6 +143,7 @@ return static function (TestRunner $test): void {
         $test->assert('liste : un torrent retiré n\'y est pas', !in_array($retire, $trouves, true));
         $test->assert('liste : une autre œuvre n\'y est pas', !in_array($autreFilm, $trouves, true));
         $test->same('liste : les attributs accompagnent la version', ['vtest-1080p'], $liste[array_search($enLigne, $trouves, true)]['attributes']['resolution'] ?? []);
+        $test->same('liste : les libellés lisibles accompagnent la version', ['vtest-1080p'], $liste[array_search($enLigne, $trouves, true)]['labels']['resolution'] ?? []);
         $test->assert('liste : l\'auteur n\'est jamais exposé', !array_key_exists('uploader_id', $liste[0]));
         $test->same('liste : l\'exclusion retire le torrent demandé', false, in_array($enLigne, array_column($versions->forWork($tmdb, 'movie', $enLigne), 'id'), true));
 

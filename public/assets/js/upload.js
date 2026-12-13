@@ -918,6 +918,7 @@ function initSuggestions() {
         }
 
         boite.hidden = false;
+        proposerVersions(formulaire, resultats);
 
         if (note !== null) {
             note.textContent = 'Correspondances trouvées en envoyant ce titre à un service '
@@ -928,6 +929,28 @@ function initSuggestions() {
     };
 
     return { chercher, vider };
+}
+
+/**
+ * Montre dès la recherche les versions déjà présentes pour la première
+ * correspondance, sans attendre le choix du membre : à confirmer ensuite.
+ * Un choix déjà fait n'est jamais remplacé par une simple proposition.
+ */
+function proposerVersions(formulaire, resultats) {
+    if (formulaire?.querySelector('[data-tmdb-id]')?.value) {
+        return;
+    }
+
+    const premier = resultats.find((r) => r.tmdb_id && (r.kind === 'movie' || r.kind === 'tv'));
+
+    if (premier === undefined) {
+        return;
+    }
+
+    const annee = premier.year === null || premier.year === undefined ? '' : ` (${premier.year})`;
+    formulaire.dispatchEvent(new CustomEvent('tmdb:choisi', {
+        detail: { tmdbId: premier.tmdb_id, type: premier.kind, provisoire: true, label: `${premier.title}${annee}` },
+    }));
 }
 
 function formatBytes(octets) {

@@ -9,6 +9,9 @@
 
 const STATUTS = { active: 'En ligne', pending: 'En attente' };
 
+// Ce qui fait une version vidéo, dans l'ordre où on la lit.
+const GROUPES = ['resolution', 'source', 'codec-video', 'codec-audio', 'dynamique', 'langue-audio'];
+
 function formatBytes(octets) {
     const unites = ['o', 'Ko', 'Mo', 'Go', 'To'];
     let valeur = octets;
@@ -46,23 +49,41 @@ function ligne(version) {
 
     item.append(titre, statut, detail);
 
+    const pastilles = GROUPES.flatMap((g) => version.labels?.[g] ?? []);
+
+    if (pastilles.length > 0) {
+        const liste = document.createElement('span');
+        liste.className = 'upload__version-tags';
+        pastilles.forEach((nom) => {
+            const pastille = document.createElement('span');
+            pastille.className = 'badge upload__version-tag';
+            pastille.textContent = nom;
+            liste.append(pastille);
+        });
+        item.append(liste);
+    }
+
     return item;
 }
 
-function afficher(zone, versions) {
+function afficher(zone, versions, provisoire, label) {
     const titre = document.createElement('h3');
     titre.className = 'upload__versions-title';
+    const pour = provisoire && label ? ` pour « ${label} »` : '';
     titre.textContent = versions.length === 0
-        ? 'Aucune version de cette œuvre sur Veldra'
-        : `Déjà sur Veldra (${versions.length})`;
+        ? `Aucune version de cette œuvre sur Veldra${pour}`
+        : `Déjà sur Veldra${pour} (${versions.length})`;
 
     const contenu = [titre];
 
     if (versions.length > 0) {
         const note = document.createElement('p');
         note.className = 'upload__versions-note';
-        note.textContent = 'Vérifiez que votre version apporte quelque chose de différent '
-            + '(résolution, source, langue). Un doublon possible est signalé à la modération.';
+        note.textContent = provisoire
+            ? 'Correspondance proposée : choisissez-la ci-dessous pour la confirmer. '
+                + 'Vérifiez que votre version apporte quelque chose de différent.'
+            : 'Vérifiez que votre version apporte quelque chose de différent '
+                + '(résolution, source, langue). Un doublon possible est signalé à la modération.';
 
         const liste = document.createElement('ul');
         liste.className = 'upload__versions-list';
@@ -85,7 +106,7 @@ export function initUploadVersions() {
     let demande = 0;
 
     formulaire.addEventListener('tmdb:choisi', async (evenement) => {
-        const { tmdbId, type } = evenement.detail;
+        const { tmdbId, type, provisoire = false, label = '' } = evenement.detail;
         demande += 1;
         const courante = demande;
 
@@ -103,7 +124,7 @@ export function initUploadVersions() {
 
             // Un choix plus récent a pris la place : sa réponse l'emporte.
             if (courante === demande && reponse.ok && Array.isArray(charge.versions)) {
-                afficher(zone, charge.versions);
+                afficher(zone, charge.versions, provisoire, label);
             }
         } catch {
             zone.hidden = true;
