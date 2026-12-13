@@ -21,6 +21,15 @@ use AtlasTorrent\Services\Torrent\TmdbLookupService;
 return static function (TestRunner $test): void {
     $test->suite('Fiche TMDB pour la publication API');
 
+    $test->same(
+        'le codec audio stéréo ne pollue pas la recherche de la série',
+        ['Dragon Ball Super Beerus', null],
+        (new ReleaseNameParser())->normalize(
+            'Dragon.Ball.Super.Beerus.S01E10.VOSTFR.1080p.CR.WEB-DL.8bits.AAC2.0.H264',
+            120,
+        ),
+    );
+
     $basePath = dirname(__DIR__, 2);
     $config = new Config($basePath . '/config');
     $config->load();
