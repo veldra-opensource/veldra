@@ -124,7 +124,8 @@ return static function (TestRunner $test): void {
     try {
         $test->assert(
             'le type de notification existe et ne se désactive pas',
-            (NotificationService::TYPES['torrent.possible_duplicate']['preference'] ?? 'x') === null,
+            array_key_exists('torrent.possible_duplicate', NotificationService::TYPES)
+                && NotificationService::TYPES['torrent.possible_duplicate']['preference'] === null,
         );
         $test->assert('le propriétaire reçoit les alertes de validation', $permissions->has($proprietaire, 'torrent.validate'));
 
@@ -147,7 +148,8 @@ return static function (TestRunner $test): void {
 
         // --- Ressemblance --------------------------------------------------------
         $titre = 'Film.2019.1080p.BluRay.VFF-D';
-        $test->same('même résolution, source et langue : doublon possible', [$enLigne], array_column($versions->similar($tmdb, 'movie', $titre, $bluray), 'id'));
+        $attributsBluray = ['resolution' => ['vtest-1080p'], 'source' => ['vtest-bluray'], 'langue-audio' => ['vtest-vff']];
+        $test->same('même résolution, source et langue : doublon possible', [$enLigne], array_column($versions->similar($tmdb, 'movie', $titre, $attributsBluray), 'id'));
         $test->same(
             'autre résolution : pas de doublon',
             [],
@@ -164,7 +166,7 @@ return static function (TestRunner $test): void {
         $serie = $tmdb + 10;
         $s01 = $poser($autre, 'Serie.S01.1080p.BluRay.VFF-A', $bluray, 'active', $serie, 'tv');
         $ids[] = $s01;
-        $attributsSerie = ['resolution' => ['vtest-1080p'], 'source' => ['vtest-bluray'], 'langue-audio' => ['vtest-vff']];
+        $attributsSerie = $attributsBluray;
         $test->same('série : même saison = doublon possible', [$s01], array_column($versions->similar($serie, 'tv', 'Serie.S01.1080p.BluRay.VFF-Z', $attributsSerie), 'id'));
         $test->same('série : autre saison = pas de doublon', [], $versions->similar($serie, 'tv', 'Serie.S02.1080p.BluRay.VFF-Z', $attributsSerie));
         $test->same('série : épisode d\'une saison complète = pas de doublon', [], $versions->similar($serie, 'tv', 'Serie.S01E03.1080p.BluRay.VFF-Z', $attributsSerie));
