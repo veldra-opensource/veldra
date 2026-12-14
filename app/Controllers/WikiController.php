@@ -62,6 +62,12 @@ final class WikiController extends Controller
                 . 'une publication en validation.',
             'icon' => 'upload',
         ],
+        'veldra-upload' => [
+            'title' => 'Tutoriel Veldra Upload',
+            'intro' => 'Publier pas à pas avec l\'application officielle, '
+                . 'de l\'installation au seed.',
+            'icon' => 'upload',
+        ],
         'bonus' => [
             'title' => 'Points bonus',
             'intro' => 'Comment on en gagne, et ce qu\'ils permettent d\'obtenir.',
