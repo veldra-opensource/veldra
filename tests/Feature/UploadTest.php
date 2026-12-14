@@ -557,6 +557,21 @@ return static function (TestRunner $test): void {
             ),
         );
 
+        // Une seconde modification alors que le dépôt est déjà en attente :
+        // `pending` ne dit que « vient de repasser en validation » (faux ici),
+        // `status` dit où il est. Le contrôleur s'en sert pour ne pas renvoyer
+        // l'auteur vers une fiche de catalogue qui répond 404.
+        $secondeMiseAJour = $publisher->update($direct['id'], $uploader, $champs);
+        $test->assert(
+            'une seconde modification ne repasse pas un dépôt déjà en attente',
+            !$secondeMiseAJour['pending'],
+        );
+        $test->same(
+            'mais son statut reste « en attente »',
+            'pending',
+            $secondeMiseAJour['status'],
+        );
+
         $validation->approve($direct['id'], $uploader);
         $test->same(
             'la relecture du staff la remet en ligne',

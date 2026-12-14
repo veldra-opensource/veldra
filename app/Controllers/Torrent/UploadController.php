@@ -240,7 +240,7 @@ final class UploadController extends Controller
         // Le tracker décide seul du freeleech à chaque annonce : sans cette
         // poussée, retirer le freeleech depuis la fiche le laisserait actif
         // côté tracker, et le téléchargement ne serait jamais débité.
-        if ($resultat['pending']) {
+        if ($resultat['status'] === 'pending') {
             $this->actions->registerPendingWithTracker($torrentId);
         } else {
             $this->actions->registerWithTracker($torrentId);
@@ -256,7 +256,14 @@ final class UploadController extends Controller
                 : 'Publication mise à jour.',
         );
 
-        return $this->redirect('/torrents/' . $torrentId);
+        // La fiche du catalogue n'existe que pour une publication en ligne :
+        // un dépôt encore en attente y répondrait 404, alors que le
+        // formulaire, lui, reste ouvert à son auteur et porte le message.
+        return $this->redirect(
+            $resultat['status'] === 'active'
+                ? '/torrents/' . $torrentId
+                : '/torrents/' . $torrentId . '/modifier',
+        );
     }
 
     /**

@@ -247,8 +247,11 @@ final class TorrentPublishService
      * n'a pas à se valider elle-même.
      *
      * @param array<string, mixed> $data
-     * @return array{pending: bool} true si la publication est repassée en
-     *                              attente de validation.
+     * @return array{pending: bool, status: string} `pending` vaut true si la
+     *                              modification a fait repasser la publication
+     *                              en validation ; `status` est son statut
+     *                              après modification (un dépôt déjà en attente
+     *                              y reste, sans que `pending` ne le dise).
      * @throws ForbiddenException|UploadException
      */
     public function update(int $torrentId, int $userId, array $data): array
@@ -337,7 +340,10 @@ final class TorrentPublishService
             $this->validation->notifySubmission($userId, $torrentId);
         }
 
-        return ['pending' => $revalidation];
+        return [
+            'pending' => $revalidation,
+            'status' => $revalidation ? 'pending' : (string) $torrent['status'],
+        ];
     }
 
     /**
