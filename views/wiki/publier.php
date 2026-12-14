@@ -57,6 +57,7 @@ ob_start();
     <ul class="wiki-list">
         <li>Téléchargez-la dans les <a href="https://github.com/veldra-opensource/veldra-upload/releases/latest" rel="noopener noreferrer" target="_blank">Releases</a> : <code>veldra-upload-windows-x86_64.exe</code> ou la version Linux, sans rien installer.</li>
         <li>Connectez-vous avec votre compte Veldra, choisissez le dossier à publier, puis relisez et validez.</li>
+        <li>Première fois ? Suivez le <a href="/wiki/veldra-upload">tutoriel pas à pas</a>.</li>
     </ul>
 </section>
 
