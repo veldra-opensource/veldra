@@ -205,7 +205,15 @@ $categorieActuelle = (int) $torrent['category_id'];
         </section>
 
         <div class="form-actions">
-            <a class="button button--ghost" href="/torrents/<?= e($torrent['id']) ?>">Annuler</a>
+            <?php
+            // La fiche du catalogue n'existe que pour une publication en ligne :
+            // un dépôt en attente ou refusé y répondrait 404, on revient donc à
+            // la liste des envois de son auteur.
+            $retour = (string) $torrent['status'] === 'active'
+                ? '/torrents/' . $torrent['id']
+                : '/upload#mes-envois';
+            ?>
+            <a class="button button--ghost" href="<?= e($retour) ?>">Annuler</a>
             <button class="button button--primary" type="submit">Enregistrer</button>
         </div>
     </form>
