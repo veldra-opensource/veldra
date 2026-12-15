@@ -237,7 +237,7 @@ final class ContentRequestService
                 return false;
             }
 
-            if (!$this->requests->delete($requestId)) {
+            if ($this->requests->delete($requestId) === 0) {
                 return false;
             }
 

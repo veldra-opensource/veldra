@@ -115,15 +115,6 @@ final class ContentRequestRepository extends Repository
         ) > 0;
     }
 
-    /** Supprime une demande, quel que soit son auteur (modération). */
-    public function delete(int $id): bool
-    {
-        return $this->connection->execute(
-            'DELETE FROM `content_requests` WHERE `id` = :id',
-            ['id' => $id],
-        ) > 0;
-    }
-
     /**
      * Retire une demande ; l'appartenance est vérifiée (seul l'auteur).
      */
