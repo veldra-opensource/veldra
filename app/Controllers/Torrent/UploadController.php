@@ -198,7 +198,6 @@ final class UploadController extends Controller
             'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
-            'request_id' => 'nullable|integer',
         ], [
             'title.required' => 'Le titre ne peut pas être vide.',
             'category_id.required' => 'Choisissez une catégorie.',
@@ -497,6 +496,7 @@ final class UploadController extends Controller
             'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
+            'request_id' => 'nullable|integer',
         ], [
             'category_id.required' => 'Choisissez une catégorie.',
             'description.required' => 'Décrivez ce que vous publiez.',

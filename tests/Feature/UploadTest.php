@@ -197,6 +197,17 @@ return static function (TestRunner $test): void {
 
     $test->same('les colonnes de la fiche sont alignées', 1, count(array_unique($colonnes)));
 
+    // Une description faite de traits « ─ » sans espace (déco copiée d'un
+    // autre NFO) doit être coupée entre deux caractères, jamais au milieu :
+    // MySQL refuse l'UTF-8 invalide et la publication tombait en erreur 500.
+    $decoree = $generateur->generate(
+        ['name' => 'X', 'info_hash' => str_repeat('b', 40), 'size' => 1, 'files' => [['path' => 'x', 'size' => 1]], 'private' => true],
+        ['title' => 'X', 'category' => 'Jeux vidéo', 'description' => str_repeat('─', 200) . "\n" . str_repeat('é', 150) . ' fin'],
+    );
+
+    $test->assert('une description en traits « ─ » reste de l’UTF-8 valide', mb_check_encoding($decoree, 'UTF-8'));
+    $test->assert('les traits « ─ » survivent à la coupure', str_contains($decoree, str_repeat('─', 74)));
+
     $test->assert(
         'un torrent du site (non public) est marqué privé',
         str_contains(
