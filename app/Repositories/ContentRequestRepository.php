@@ -135,7 +135,7 @@ final class ContentRequestRepository extends Repository
     public function openForPicker(int $limit): array
     {
         return $this->connection->select(
-            "SELECT `id`, `title`, `year`, `resolution`, `bounty`, `vote_count`
+            "SELECT `id`, `title`, `year`, `resolution`, `bounty`, `vote_count`, `tmdb_id`, `tmdb_type`
              FROM `content_requests`
              WHERE `status` = 'open'
              ORDER BY `bounty` DESC, `vote_count` DESC, `created_at` DESC
