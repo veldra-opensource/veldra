@@ -691,6 +691,12 @@ Chaque torrent possède :
   votées en tête). **Commentaires** à plat (2 000 caractères, texte brut) ;
   l'auteur de la demande est notifié ; chacun supprime les siens, le staff
   tous.
+- **Répondre à une demande à l'envoi** : le formulaire d'upload (et l'API, champ
+  `request_id`) propose les demandes ouvertes. Le lien est posé à l'envoi ; la
+  demande n'est remplie — prime versée à l'uploader, demandeur notifié —
+  que quand le torrent passe en ligne : publication directe, validation par le
+  staff ou mise en ligne après seed confirmé. Une demande fermée entre-temps
+  n'empêche jamais la mise en ligne.
 - Le staff (`torrent.validate`) remplit une demande en la liant à un torrent
   publié ; elle ne se remplit qu'une fois. Le demandeur, et l'uploader s'il y a
   une prime, sont notifiés.

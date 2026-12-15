@@ -66,14 +66,14 @@ final class TorrentPublishRepository extends Repository
                 `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`,
                 `description`, `description_rendered`, `nfo`, `nfo_source`,
                 `size_bytes`, `file_count`, `is_freeleech`, `freeleech_until`, `is_exclusive`,
-                `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`
+                `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`, `request_id`
              ) VALUES (
                 :category_id, :uploader_id, :team_id, :show_uploader, :title, :info_hash,
                 :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id,
                 :description, :description_rendered, :nfo, :nfo_source,
                 :size_bytes, :file_count, :is_freeleech, :freeleech_until, :is_exclusive,
                 :is_public, :announce_urls, :status,
-                IF(:published = \'active\', NOW(), NULL), :publish_after_seed
+                IF(:published = \'active\', NOW(), NULL), :publish_after_seed, :request_id
              )',
             [
                 'category_id' => $data['category_id'],
@@ -100,6 +100,7 @@ final class TorrentPublishRepository extends Repository
                 'status' => $data['status'],
                 'published' => $data['status'],
                 'publish_after_seed' => !empty($data['publish_after_seed']) ? 1 : 0,
+                'request_id' => $data['request_id'] ?? null,
             ],
         );
 

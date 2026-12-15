@@ -125,4 +125,40 @@ final class ContentRequestRepository extends Repository
             ['id' => $id, 'user_id' => $userId],
         ) > 0;
     }
+
+    /**
+     * Demandes ouvertes proposées à l'envoi d'un torrent : les plus votées
+     * d'abord.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function openForPicker(int $limit): array
+    {
+        return $this->connection->select(
+            "SELECT `id`, `title`, `year`, `resolution`, `bounty`, `vote_count`
+             FROM `content_requests`
+             WHERE `status` = 'open'
+             ORDER BY `bounty` DESC, `vote_count` DESC, `created_at` DESC
+             LIMIT " . max(1, $limit)
+        );
+    }
+
+    public function isOpen(int $id): bool
+    {
+        return (int) $this->connection->scalar(
+            "SELECT COUNT(*) FROM `content_requests` WHERE `id` = :id AND `status` = 'open'",
+            ['id' => $id],
+        ) > 0;
+    }
+
+    /** Demande visée par un torrent à l'envoi, s'il y en a une. */
+    public function requestOfTorrent(int $torrentId): ?int
+    {
+        $id = $this->connection->scalar(
+            'SELECT `request_id` FROM `torrents` WHERE `id` = :id',
+            ['id' => $torrentId],
+        );
+
+        return $id === null || $id === false ? null : (int) $id;
+    }
 }

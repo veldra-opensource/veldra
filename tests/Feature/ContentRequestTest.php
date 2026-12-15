@@ -252,6 +252,24 @@ return static function (TestRunner $test): void {
         $service->fill($id7, $publie, $staff);
         $test->assert('pas de nouveau vote sur une demande remplie', $social->toggleVote($id7, $autre) === null);
 
+        // --- Torrent déposé pour répondre à une demande ----------------------
+        $solde0 = $solde($autre);
+        $id8 = $service->create($auteur, ['bounty' => 100] + $champs);
+        $pose = $poser($autre, 'pending');
+        $torrents[] = $pose;
+        $connection->execute('UPDATE `torrents` SET `request_id` = :r WHERE `id` = :t', ['r' => $id8, 't' => $pose]);
+        $service->fulfillFromTorrent($pose, $staff);
+        $test->same('un torrent en attente ne remplit rien', 'open', $service->detail($id8)['status'] ?? null);
+        $connection->execute("UPDATE `torrents` SET `status` = 'active' WHERE `id` = :t", ['t' => $pose]);
+        $service->fulfillFromTorrent($pose, $staff);
+        $test->same('mis en ligne : la demande est remplie', 'filled', $service->detail($id8)['status'] ?? null);
+        $test->same('le lien est posé', $pose, (int) ($service->detail($id8)['torrent_id'] ?? 0));
+        $test->same('la prime va à l\'uploader', $solde0 + 100.0, $solde($autre));
+        $service->fulfillFromTorrent($pose, $staff);
+        $test->same('rejouer ne paie pas deux fois', $solde0 + 100.0, $solde($autre));
+        $test->assert('la demande remplie n\'est plus proposée', !$service->isOpen($id8));
+        $test->assert('une demande ouverte est proposée', $service->isOpen($id6));
+
         $test->same(
             'bornes cohérentes',
             true,

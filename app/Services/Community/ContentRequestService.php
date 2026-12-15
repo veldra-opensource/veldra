@@ -224,6 +224,36 @@ final class ContentRequestService
     }
 
     /**
+     * Demandes ouvertes à proposer dans le formulaire d'envoi.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function openChoices(): array
+    {
+        return $this->requests->openForPicker(100);
+    }
+
+    public function isOpen(int $requestId): bool
+    {
+        return $this->requests->isOpen($requestId);
+    }
+
+    /**
+     * Appelé quand un torrent passe en ligne : si son auteur l'avait déposé
+     * pour répondre à une demande encore ouverte, elle est remplie (prime
+     * versée, demandeur prévenu). Sans demande liée, ou déjà remplie
+     * ailleurs, il ne se passe rien : la mise en ligne n'en dépend jamais.
+     */
+    public function fulfillFromTorrent(int $torrentId, int $actorId): void
+    {
+        $requestId = $this->requests->requestOfTorrent($torrentId);
+
+        if ($requestId !== null) {
+            $this->fill($requestId, $torrentId, $actorId);
+        }
+    }
+
+    /**
      * Retire une demande : son auteur, ou le staff (`$asStaff`). La prime d'une
      * demande encore ouverte est rendue à l'auteur ; une demande remplie l'a
      * déjà versée.
