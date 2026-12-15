@@ -696,7 +696,9 @@ Chaque torrent possède :
   demande n'est remplie — prime versée à l'uploader, demandeur notifié —
   que quand le torrent passe en ligne : publication directe, validation par le
   staff ou mise en ligne après seed confirmé. Une demande fermée entre-temps
-  n'empêche jamais la mise en ligne.
+  n'empêche jamais la mise en ligne. `GET /api/v1/demandes` (portée `upload`)
+  liste les demandes ouvertes (id, titre, année, qualité, prime, votes, TMDB),
+  jamais le demandeur.
 - Le staff (`torrent.validate`) remplit une demande en la liant à un torrent
   publié ; elle ne se remplit qu'une fois. Le demandeur, et l'uploader s'il y a
   une prime, sont notifiés.
