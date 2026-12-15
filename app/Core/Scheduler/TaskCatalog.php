@@ -23,6 +23,7 @@ use AtlasTorrent\Tasks\SwarmHistoryTask;
 use AtlasTorrent\Tasks\SwarmRescueTask;
 use AtlasTorrent\Tasks\TitleNormalizationTask;
 use AtlasTorrent\Tasks\TmdbBackfillTask;
+use AtlasTorrent\Tasks\TrackerRetryTask;
 use AtlasTorrent\Tasks\TrackerStatsTask;
 use AtlasTorrent\Tasks\UnseededRejectionTask;
 use AtlasTorrent\Tasks\WarningExpiryTask;
@@ -38,6 +39,7 @@ final class TaskCatalog
 {
     /** @var list<class-string<Task>> */
     public const CLASSES = [
+        TrackerRetryTask::class,
         TrackerStatsTask::class,
         EventClosureTask::class,
         WarningExpiryTask::class,

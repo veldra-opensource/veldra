@@ -97,11 +97,18 @@ return static function (TestRunner $test): void {
         },
     );
 
-    $ligne = $status->rows()[0];
+    // Repérée par son nom : la position dans le catalogue suit les intervalles
+    // et bouge dès qu'une tâche plus fréquente s'ajoute.
+    $ligneDe = static fn (): array => array_values(array_filter(
+        $status->rows(),
+        static fn (array $row): bool => $row['name'] === 'tracker-stats',
+    ))[0] ?? ['name' => null, 'late' => true, 'error' => 'absente'];
+
+    $ligne = $ligneDe();
     $test->same('tâche reconnue', 'tracker-stats', $ligne['name']);
     $test->assert('exécution fraîche → pas de retard', !$ligne['late'] && $ligne['error'] === null);
 
     // Une marque trop ancienne vaut un retard : trois intervalles de marge.
     $cache->values['cron:last:tracker-stats'] = (string) (time() - 60 * 60);
-    $test->assert('exécution ancienne → retard', $status->rows()[0]['late']);
+    $test->assert('exécution ancienne → retard', $ligneDe()['late']);
 };

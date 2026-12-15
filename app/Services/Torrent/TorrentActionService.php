@@ -337,10 +337,6 @@ final class TorrentActionService
     }
 
     /**
-     * Enregistre le torrent auprès du tracker (best effort). Appelé après
-     * publication ; le seed de démo l'utilise pour peupler les compteurs.
-     */
-    /**
      * Retire un torrent du tracker.
      *
      * Sans cela, une release retirée du catalogue continuerait d'être annoncée
@@ -351,15 +347,19 @@ final class TorrentActionService
         $this->sync->removeTorrent($torrentId);
     }
 
-    public function registerWithTracker(int $torrentId): void
+    /**
+     * Enregistre un torrent en ligne auprès du tracker ; vrai si le tracker a
+     * confirmé. Un refus est repris par la tâche planifiée `tracker-retry`.
+     */
+    public function registerWithTracker(int $torrentId): bool
     {
         $torrent = $this->torrents->findActiveById($torrentId);
 
         if ($torrent === null) {
-            return;
+            return false;
         }
 
-        $this->sync->registerTorrent(
+        return $this->sync->registerTorrent(
             (string) $torrent['info_hash'],
             $torrentId,
             (int) ($torrent['is_freeleech'] ?? 0) === 1,
@@ -376,15 +376,15 @@ final class TorrentActionService
      * rien rendre public, puisque le hash n'est visible de personne tant que
      * la fiche n'est pas en ligne.
      */
-    public function registerPendingWithTracker(int $torrentId): void
+    public function registerPendingWithTracker(int $torrentId): bool
     {
         $torrent = $this->publications?->find($torrentId);
 
         if ($torrent === null) {
-            return;
+            return false;
         }
 
-        $this->sync->registerTorrent(
+        return $this->sync->registerTorrent(
             (string) $torrent['info_hash'],
             $torrentId,
             (int) ($torrent['is_freeleech'] ?? 0) === 1,

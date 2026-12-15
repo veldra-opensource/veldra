@@ -148,10 +148,11 @@ final class TorrentSubmissionController
             $warnings[] = 'tmdb_non_applique';
         }
         try {
-            if ($result['pending']) {
-                $this->actions->registerPendingWithTracker($id);
-            } else {
-                $this->actions->registerWithTracker($id);
+            $enregistre = $result['pending']
+                ? $this->actions->registerPendingWithTracker($id)
+                : $this->actions->registerWithTracker($id);
+            if (!$enregistre) {
+                $warnings[] = 'synchronisation_tracker_a_verifier';
             }
             $this->swarm->refreshForTorrent($id);
         } catch (Throwable) {

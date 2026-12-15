@@ -119,10 +119,13 @@ final class TorrentDiagnosticController extends Controller
     {
         $bilan = $this->sync->syncAll();
 
-        $this->flash('success', sprintf(
-            '%d compte(s) et %d torrent(s) repoussés au tracker.',
+        $this->flash($bilan['echecs'] === 0 ? 'success' : 'warning', sprintf(
+            '%d compte(s) et %d torrent(s) repoussés au tracker.%s',
             $bilan['comptes'],
             $bilan['torrents'],
+            $bilan['echecs'] === 0
+                ? ''
+                : sprintf(' %d torrent(s) refusé(s) : nouvel essai automatique toutes les 5 minutes.', $bilan['echecs']),
         ));
 
         return $this->redirect('/administration/diagnostic/comptes');

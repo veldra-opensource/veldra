@@ -77,6 +77,8 @@ return static function (TestRunner $test): void {
         $users,
         new UserCredentialRepository($connection),
         new TorrentPublishRepository($connection),
+        new \AtlasTorrent\Repositories\TrackerSyncStateRepository($connection),
+        $logger,
     );
 
     $shop = new ShopService($connection, $catalog, $bonus, $ledger, $users, $sync,
