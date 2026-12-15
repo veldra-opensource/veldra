@@ -686,6 +686,11 @@ Chaque torrent possède :
   du torrent qui remplit la demande (`request_reward`) ou rendus si la demande
   est retirée (`request_refund`) ou remplie par son propre auteur. Les trois
   mouvements sont idempotents.
+- **Votes « moi aussi »** : un membre appuie la demande ouverte d'un autre
+  (un vote, retirable). Le compteur classe la liste (ouvertes d'abord, les plus
+  votées en tête). **Commentaires** à plat (2 000 caractères, texte brut) ;
+  l'auteur de la demande est notifié ; chacun supprime les siens, le staff
+  tous.
 - Le staff (`torrent.validate`) remplit une demande en la liant à un torrent
   publié ; elle ne se remplit qu'une fois. Le demandeur, et l'uploader s'il y a
   une prime, sont notifiés.

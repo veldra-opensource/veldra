@@ -12,6 +12,7 @@ use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Repositories\TorrentCategoryRepository;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\Community\ContentRequestCommunityService;
 use AtlasTorrent\Services\Community\ContentRequestService;
 use AtlasTorrent\Services\Community\RequestBountyService;
 use AtlasTorrent\Services\PermissionService;
@@ -36,6 +37,7 @@ final class ContentRequestController extends Controller
         private readonly ContentRequestService $requests,
         private readonly TorrentCategoryRepository $categories,
         private readonly PermissionService $permissions,
+        private readonly ContentRequestCommunityService $community,
     ) {
         parent::__construct($view, $session);
     }
@@ -67,6 +69,8 @@ final class ContentRequestController extends Controller
             'item' => $demande,
             'currentUserId' => (int) $this->auth->id(),
             'isStaff' => $this->canFill(),
+            'hasVoted' => $this->community->hasVoted((int) $demande['id'], (int) $this->auth->id()),
+            'comments' => $this->community->comments((int) $demande['id']),
         ]);
     }
 

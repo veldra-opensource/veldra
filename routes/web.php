@@ -61,6 +61,7 @@ use AtlasTorrent\Controllers\PhoneLoginSettingsController;
 use AtlasTorrent\Controllers\Auth\RecoveryController;
 use AtlasTorrent\Controllers\Auth\RegisterController;
 use AtlasTorrent\Controllers\Community\ChatController;
+use AtlasTorrent\Controllers\Community\ContentRequestCommunityController;
 use AtlasTorrent\Controllers\Community\ContentRequestController;
 use AtlasTorrent\Controllers\Community\FavoriteController;
 use AtlasTorrent\Controllers\Community\InvitationController;
@@ -284,6 +285,9 @@ $router->get('/demandes/creer', [ContentRequestController::class, 'create'])->se
 $router->get('/demandes/{id:\d+}', [ContentRequestController::class, 'show'])->setName('requests.show');
 $router->post('/demandes', [ContentRequestController::class, 'store'])->setName('requests.store');
 $router->post('/demandes/{id:\d+}/prime', [ContentRequestController::class, 'bounty'])->setName('requests.bounty');
+$router->post('/demandes/{id:\d+}/vote', [ContentRequestCommunityController::class, 'vote'])->setName('requests.vote');
+$router->post('/demandes/{id:\d+}/commentaires', [ContentRequestCommunityController::class, 'comment'])->setName('requests.comment');
+$router->post('/demandes/{id:\d+}/commentaires/{commentId:\d+}/supprimer', [ContentRequestCommunityController::class, 'deleteComment'])->setName('requests.comment.delete');
 $router->post('/demandes/{id:\d+}/annuler', [ContentRequestController::class, 'cancel'])->setName('requests.cancel');
 
 $router->group(
