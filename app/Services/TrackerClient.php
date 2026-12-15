@@ -262,6 +262,41 @@ final class TrackerClient
     }
 
     /**
+     * Parmi ces torrents, lesquels le tracker connaît-il ?
+     *
+     * Le tracker omet de sa réponse les torrents qu'il ne connaît pas : la
+     * différence avec la liste demandée donne ceux à réenregistrer. Contrairement
+     * à `torrentStats()`, un tracker muet se distingue ici d'un tracker qui ne
+     * connaît personne : sans cela, une panne passerait pour « tout est perdu ».
+     *
+     * @param list<int> $ids
+     *
+     * @return list<int>|null null si le tracker n'a pas répondu correctement.
+     */
+    public function knownTorrentIds(array $ids): ?array
+    {
+        $ids = $this->positiveIds($ids);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $query = http_build_query(['ids' => implode(',', $ids)]);
+        $result = $this->transport->request('GET', '/api/internal/torrents/stats?' . $query, null);
+
+        if (!$result['ok']) {
+            return null;
+        }
+
+        // Un corps illisible n'est pas une réponse « aucun torrent connu ».
+        if (!is_array(json_decode($result['body'], true))) {
+            return null;
+        }
+
+        return array_keys($this->parser->torrentStats($result['body']));
+    }
+
+    /**
      * Compteurs cumulés (upload, download, temps de seed) pour une liste de
      * comptes. Alimente les classements (RankingsService) et le profil.
      *

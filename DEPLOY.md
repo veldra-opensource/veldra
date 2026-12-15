@@ -382,6 +382,10 @@ Un seul point d'entrée chaque minute ; le planificateur décide quelles tâches
 lancer selon leur intervalle, avec un verrou par tâche. Liste complète dans
 `app/Core/Scheduler/TaskCatalog.php`, dont : reprise des torrents que le
 tracker n'a pas confirmés (`tracker-retry`, toutes les 5 minutes),
+vérification que le tracker connaît bien les torrents du site et
+réenregistrement de ceux qu'il a perdus (`tracker-reconcile`, toutes les
+10 minutes : publications en attente à chaque passe, catalogue en ligne par
+lots),
 statistiques du tracker et points bonus, expiration des avertissements, relevé
 des torrents publics, historique et sauvetage des essaims, alertes de ratio,
 promotions, purge des pièces jointes orphelines, purge des sessions,
