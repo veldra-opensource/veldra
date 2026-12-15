@@ -302,6 +302,8 @@ return (static function (string $basePath): Application {
             $c->make(\AtlasTorrent\Repositories\UserRepository::class),
             $c->make(\AtlasTorrent\Repositories\UserCredentialRepository::class),
             $c->make(\AtlasTorrent\Repositories\TorrentPublishRepository::class),
+            $c->make(\AtlasTorrent\Repositories\TrackerSyncStateRepository::class),
+            $c->make(Logger::class),
         ),
     );
 

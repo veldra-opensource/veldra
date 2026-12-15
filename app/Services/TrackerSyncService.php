@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services;
 
+use AtlasTorrent\Core\Log\Logger;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
+use AtlasTorrent\Repositories\TrackerSyncStateRepository;
 use AtlasTorrent\Repositories\UserCredentialRepository;
 use AtlasTorrent\Repositories\UserRepository;
 
@@ -15,17 +17,30 @@ use AtlasTorrent\Repositories\UserRepository;
  * restriction, is_active depuis l'état du compte) et ne fait jamais échouer
  * l'action web d'origine : tout échec réseau ou tracker est avalé et
  * journalisé par le client (Zero Log, aucune donnée utilisateur).
+ *
+ * Exception à la règle du « une fois et on oublie » : l'enregistrement d'un
+ * torrent. Un torrent inconnu du tracker voit toutes ses annonces refusées,
+ * auteur compris ; l'échec est donc noté sur le torrent et repris par la
+ * tâche planifiée `tracker-retry` jusqu'à confirmation.
  */
 final class TrackerSyncService
 {
     /** Comptes poussés par requête au tracker. */
     private const TAILLE_LOT = 200;
 
+    /** Torrents repris par passe de la tâche planifiée. */
+    private const REPRISE_MAX = 100;
+
+    /** Refus consécutifs au-delà desquels la passe s'arrête. */
+    private const ECHECS_AVANT_ARRET = 3;
+
     public function __construct(
         private readonly TrackerClient $tracker,
         private readonly UserRepository $users,
         private readonly UserCredentialRepository $credentials,
         private readonly TorrentPublishRepository $publications,
+        private readonly TrackerSyncStateRepository $syncState,
+        private readonly Logger $logger,
     ) {
     }
 
@@ -61,7 +76,11 @@ final class TrackerSyncService
      * rattrapage est le seul chemin de retour, et il est rejouable : les deux
      * appels sont des upserts.
      *
-     * @return array{comptes: int, torrents: int}
+     * Les torrents refusés sont notés pour la reprise planifiée et comptés à
+     * part : annoncer « poussés » ce que le tracker n'a pas accepté masquait
+     * justement la panne qu'on venait réparer.
+     *
+     * @return array{comptes: int, torrents: int, echecs: int}
      */
     public function syncAll(): array
     {
@@ -97,18 +116,51 @@ final class TrackerSyncService
         }
 
         $torrents = 0;
+        $echecs = 0;
 
         foreach ($this->publications->onlineForTracker() as $torrent) {
-            $this->tracker->upsertTorrent(
-                (string) $torrent['info_hash'],
-                (int) $torrent['id'],
-                (bool) $torrent['is_freeleech'],
-                (bool) $torrent['is_public'],
-            );
-            ++$torrents;
+            $this->pushTorrent($torrent) ? ++$torrents : ++$echecs;
         }
 
-        return ['comptes' => $comptes, 'torrents' => $torrents];
+        return ['comptes' => $comptes, 'torrents' => $torrents, 'echecs' => $echecs];
+    }
+
+    /**
+     * Reprend les torrents dont l'enregistrement n'a pas été confirmé.
+     *
+     * @return array{repris: int, echecs: int}
+     */
+    public function retryUnsyncedTorrents(): array
+    {
+        $repris = 0;
+        $echecs = 0;
+        $echecsDeSuite = 0;
+
+        foreach ($this->syncState->unsynced(self::REPRISE_MAX) as $torrent) {
+            if ($this->pushTorrent($torrent)) {
+                ++$repris;
+                $echecsDeSuite = 0;
+                continue;
+            }
+
+            ++$echecs;
+
+            // Un tracker qui refuse plusieurs fois de suite est en panne :
+            // inutile d'empiler cent délais d'attente dans le cron.
+            if (++$echecsDeSuite >= self::ECHECS_AVANT_ARRET) {
+                break;
+            }
+        }
+
+        return ['repris' => $repris, 'echecs' => $echecs];
+    }
+
+    /**
+     * Torrents en ligne ou en attente que le tracker n'a pas confirmés.
+     */
+    public function unsyncedTorrentCount(): int
+    {
+        return $this->syncState->countUnsynced();
     }
 
     /**
@@ -154,7 +206,11 @@ final class TrackerSyncService
     }
 
     /**
-     * Enregistre un torrent publié sur le site.
+     * Enregistre un torrent publié sur le site et rapporte si le tracker a
+     * confirmé.
+     *
+     * Ne lève jamais : un échec est journalisé et, quand le torrent est
+     * identifié, noté pour la reprise planifiée.
      *
      * @param bool|null $isFreeleech Marquage posé à l'upload ; null = ne pas
      *                                modifier l'état côté tracker.
@@ -164,8 +220,47 @@ final class TrackerSyncService
         ?int $torrentId = null,
         ?bool $isFreeleech = null,
         ?bool $isPublic = null,
-    ): void {
-        $this->safe(fn () => $this->tracker->upsertTorrent($infoHash, $torrentId, $isFreeleech, $isPublic));
+    ): bool {
+        try {
+            $ok = $this->tracker->upsertTorrent($infoHash, $torrentId, $isFreeleech, $isPublic);
+        } catch (\Throwable) {
+            $ok = false;
+        }
+
+        if ($torrentId === null) {
+            return $ok;
+        }
+
+        try {
+            if ($ok) {
+                $this->syncState->markSynced($torrentId);
+            } else {
+                $this->syncState->markUnsynced($torrentId);
+                // Niveau erreur : le client journalise l'appel en simple
+                // avertissement, sous le seuil de la production. Seul
+                // l'identifiant technique du torrent est noté (Zero Log).
+                $this->logger->error('Torrent non enregistré au tracker, nouvel essai planifié', [
+                    'torrent_id' => $torrentId,
+                ]);
+            }
+        } catch (\Throwable $exception) {
+            $this->logger->exception($exception);
+        }
+
+        return $ok;
+    }
+
+    /**
+     * @param array{id: int, info_hash: string, is_freeleech: bool, is_public: bool} $torrent
+     */
+    private function pushTorrent(array $torrent): bool
+    {
+        return $this->registerTorrent(
+            $torrent['info_hash'],
+            $torrent['id'],
+            $torrent['is_freeleech'],
+            $torrent['is_public'],
+        );
     }
 
     /**

@@ -46,7 +46,8 @@ return static function (TestRunner $test): void {
     $users = new UserRepository($connection);
     $credentials = new \AtlasTorrent\Repositories\UserCredentialRepository($connection);
     $publications = new \AtlasTorrent\Repositories\TorrentPublishRepository($connection);
-    $sync = new TrackerSyncService($tracker, $users, $credentials, $publications);
+    $syncState = new \AtlasTorrent\Repositories\TrackerSyncStateRepository($connection);
+    $sync = new TrackerSyncService($tracker, $users, $credentials, $publications, $syncState, $logger);
 
     $roleId = (int) $connection->scalar(
         'SELECT `id` FROM `roles` WHERE `name` = :n',
@@ -150,6 +151,89 @@ return static function (TestRunner $test): void {
         true,
         $http->calls[count($http->calls) - 1]['payload']['can_download'] ?? null,
     );
+
+    // --- Enregistrement d'un torrent : échec noté, repris, puis confirmé -----
+    // L'upload n'essayait qu'une fois et avalait l'échec : un tracker muet à
+    // cet instant laissait le torrent inconnu, toutes ses annonces refusées,
+    // et ni la réannonce ni la resynchronisation ne le signalaient.
+    $categoryId = (int) $connection->scalar('SELECT `id` FROM `torrent_categories` LIMIT 1');
+    $creerTorrent = static function (string $statut) use ($connection, $categoryId, $userId): int {
+        $connection->execute(
+            'INSERT INTO `torrents` (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `status`)
+             VALUES (:c, :u, :t, :h, :d, :r, :s)',
+            [
+                'c' => $categoryId,
+                'u' => $userId,
+                't' => 'debian-13.2.0-amd64-netinst.iso',
+                'h' => bin2hex(random_bytes(20)),
+                'd' => 'Image d\'installation Debian.',
+                'r' => '<p>Image d\'installation Debian.</p>',
+                's' => $statut,
+            ],
+        );
+
+        return $connection->lastInsertId();
+    };
+
+    if ($categoryId > 0) {
+        $enAttente = $creerTorrent('pending');
+        $retire = $creerTorrent('removed');
+        $hashEnAttente = (string) $connection->scalar('SELECT `info_hash` FROM `torrents` WHERE `id` = :id', ['id' => $enAttente]);
+
+        $http->next = ['ok' => false, 'status' => 401, 'body' => ''];
+        $test->same(
+            'torrent : un refus du tracker est rapporté',
+            false,
+            $sync->registerTorrent($hashEnAttente, $enAttente, false, false),
+        );
+        $premierEchec = $syncState->unsyncedSince($enAttente);
+        $test->assert('torrent : l\'échec est noté sur le torrent', $premierEchec !== null);
+
+        $connection->execute('UPDATE `torrents` SET `tracker_unsynced_since` = NOW() - INTERVAL 1 HOUR WHERE `id` = :id', ['id' => $enAttente]);
+        $sync->registerTorrent($hashEnAttente, $enAttente, false, false);
+        $test->assert(
+            'torrent : la date du premier échec est conservée',
+            $syncState->unsyncedSince($enAttente) < (string) date('Y-m-d H:i:s', time() - 1800),
+        );
+
+        $sync->registerTorrent(bin2hex(random_bytes(20)), $retire, false, false);
+        $test->assert(
+            'reprise : un torrent retiré n\'est pas repris',
+            !in_array($retire, array_column($syncState->unsynced(1000), 'id'), true),
+        );
+
+        // Tracker toujours en panne : la reprise échoue sans rien effacer.
+        $bilan = $sync->retryUnsyncedTorrents();
+        $test->assert('reprise en panne : échec compté', $bilan['echecs'] >= 1);
+        $test->assert('reprise en panne : le torrent reste à reprendre', $syncState->unsyncedSince($enAttente) !== null);
+
+        // Le tracker revient : la tâche planifiée rattrape le torrent en attente.
+        $http->next = ['ok' => true, 'status' => 200, 'body' => '{"ok":true}'];
+        $http->calls = [];
+        $message = (new \AtlasTorrent\Tasks\TrackerRetryTask($tracker, $sync))->run();
+
+        $pousse = array_filter(
+            $http->calls,
+            static fn (array $appel): bool => ($appel['payload']['torrent_id'] ?? null) === $enAttente,
+        );
+        $test->assert('reprise : le torrent en attente est renvoyé au tracker', $pousse !== []);
+        $test->same(
+            'reprise : avec son empreinte',
+            $hashEnAttente,
+            array_values($pousse)[0]['payload']['info_hash'] ?? null,
+        );
+        $test->same('reprise : le torrent est marqué synchronisé', null, $syncState->unsyncedSince($enAttente));
+        $test->assert('reprise : la tâche rend compte', str_contains($message, 'enregistré'));
+
+        // Rattrapage complet : les refus sont comptés à part et notés.
+        $http->next = ['ok' => false, 'status' => 0, 'body' => ''];
+        $bilan = $sync->syncAll();
+        $test->assert('rattrapage en panne : refus comptés', $bilan['echecs'] >= 1);
+        $test->same('rattrapage en panne : aucun torrent annoncé comme poussé', 0, $bilan['torrents']);
+        $test->assert('rattrapage en panne : torrent noté pour reprise', $syncState->unsyncedSince($enAttente) !== null);
+
+        $connection->execute('DELETE FROM `torrents` WHERE `id` IN (:a, :b)', ['a' => $enAttente, 'b' => $retire]);
+    }
 
     // Nettoyage.
     $connection->execute('DELETE FROM `users` WHERE `id` = :id', ['id' => $userId]);

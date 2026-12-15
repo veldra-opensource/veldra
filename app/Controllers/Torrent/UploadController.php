@@ -240,20 +240,18 @@ final class UploadController extends Controller
         // Le tracker décide seul du freeleech à chaque annonce : sans cette
         // poussée, retirer le freeleech depuis la fiche le laisserait actif
         // côté tracker, et le téléchargement ne serait jamais débité.
-        if ($resultat['status'] === 'pending') {
-            $this->actions->registerPendingWithTracker($torrentId);
-        } else {
-            $this->actions->registerWithTracker($torrentId);
-        }
+        $enregistre = $resultat['status'] === 'pending'
+            ? $this->actions->registerPendingWithTracker($torrentId)
+            : $this->actions->registerWithTracker($torrentId);
 
         // Une modification de l'auteur repasse en validation : la modération
         // doit revoir ce qui change. Le torrent reste visible du membre qui
         // le modifie, mais son retour au catalogue attend le feu vert.
-        $this->flash(
-            'success',
+        $this->flashPublication(
             $resultat['pending']
                 ? 'Publication mise à jour. Elle repasse en attente de validation par le staff.'
                 : 'Publication mise à jour.',
+            $enregistre,
         );
 
         // La fiche du catalogue n'existe que pour une publication en ligne :
@@ -450,16 +448,16 @@ final class UploadController extends Controller
             // Le tracker doit connaître la publication en attente : sans lui,
             // l'auteur ne peut pas annoncer — donc pas prouver son seed,
             // condition de validation (« soit tu seed, soit on valide pas »).
-            $this->actions->registerPendingWithTracker($result['id']);
+            $enregistre = $this->actions->registerPendingWithTracker($result['id']);
 
             // Les compteurs d'essaim dès maintenant : si la publication vient
             // d'un tracker public, ses seedeurs réels sont relevés tout de
             // suite, sans attendre la prochaine passe de la tâche planifiée.
             $this->swarm->refreshForTorrent($result['id']);
 
-            $this->flash(
-                'success',
+            $this->flashPublication(
                 'Votre torrent est envoyé. Mettez votre client en seed pour prouver la release : le staff validera quand il vous verra seed.',
+                $enregistre,
             );
 
             return $this->redirect('/upload');
@@ -468,11 +466,35 @@ final class UploadController extends Controller
         // Publication immédiate : le tracker doit connaître le torrent avant
         // que quiconque puisse l'annoncer, et la fiche doit montrer les
         // seedeurs réels (privés comme publics) dès la première visite.
-        $this->actions->registerWithTracker($result['id']);
+        $enregistre = $this->actions->registerWithTracker($result['id']);
         $this->swarm->refreshForTorrent($result['id']);
-        $this->flash('success', 'Votre torrent est en ligne.');
+        $this->flashPublication('Votre torrent est en ligne.', $enregistre);
 
         return $this->redirect('/torrents/' . $result['id']);
+    }
+
+    /**
+     * Confirme la publication, en prévenant l'auteur si le tracker n'a pas
+     * confirmé l'enregistrement.
+     *
+     * Sans cet avertissement, son client affiche « torrent non enregistré » et
+     * forcer la réannonce n'y change rien : rien ne lui disait que la cause
+     * était côté site, ni que la reprise est automatique. Un seul message : la
+     * session ne garde qu'une alerte.
+     */
+    private function flashPublication(string $message, bool $enregistre): void
+    {
+        if ($enregistre) {
+            $this->flash('success', $message);
+
+            return;
+        }
+
+        $this->flash(
+            'warning',
+            $message . ' Le tracker n\'a pas encore confirmé ce torrent : votre client peut afficher une erreur '
+            . 'd\'annonce d\'ici là. Un nouvel essai est fait automatiquement toutes les 5 minutes, inutile de le renvoyer.',
+        );
     }
 
     /**

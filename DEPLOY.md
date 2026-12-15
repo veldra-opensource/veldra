@@ -348,7 +348,8 @@ php database/migrate.php --seed
 php tracker/bin/migrate.php
 
 # 3. Rattrapage site → tracker : pousse les comptes, les torrents en ligne
-#    et la politique en cours. À rejouer sans risque, c'est idempotent.
+#    ou en attente et la politique en cours. À rejouer sans risque, c'est
+#    idempotent. Code de sortie 1 si le tracker a refusé des torrents.
 php bin/sync-tracker
 ```
 
@@ -378,7 +379,9 @@ indéfiniment.
 ```
 
 Un seul point d'entrée chaque minute ; le planificateur décide quelles tâches
-lancer selon leur intervalle, avec un verrou par tâche. Dix tâches :
+lancer selon leur intervalle, avec un verrou par tâche. Liste complète dans
+`app/Core/Scheduler/TaskCatalog.php`, dont : reprise des torrents que le
+tracker n'a pas confirmés (`tracker-retry`, toutes les 5 minutes),
 statistiques du tracker et points bonus, expiration des avertissements, relevé
 des torrents publics, historique et sauvetage des essaims, alertes de ratio,
 promotions, purge des pièces jointes orphelines, purge des sessions,

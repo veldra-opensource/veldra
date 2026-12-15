@@ -140,6 +140,8 @@ return static function (TestRunner $test): void {
             $users,
             $credentials,
             new \AtlasTorrent\Repositories\TorrentPublishRepository($connection),
+            new \AtlasTorrent\Repositories\TrackerSyncStateRepository($connection),
+            $logger,
         ),
         $notifier,
         $bans,

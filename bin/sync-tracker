@@ -23,7 +23,8 @@ use AtlasTorrent\Services\TrackerSyncService;
  * repartie de zéro. Sans ce script, un tracker vidé refuse toutes les annonces
  * (« passkey inconnue ») et aucune action du site ne le remet d'aplomb.
  *
- * Rejouable sans risque : les deux appels d'API sont des upserts.
+ * Rejouable sans risque : les deux appels d'API sont des upserts. Les torrents
+ * refusés sont signalés et notés pour la tâche planifiée `tracker-retry`.
  *
  * Usage : php bin/sync-tracker
  */
@@ -85,6 +86,14 @@ try {
         $bilan['comptes'],
         $bilan['torrents'],
     );
+
+    if ($bilan['echecs'] > 0) {
+        printf(
+            "\033[33m!\033[0m %d torrent(s) refusé(s) par le tracker, repris par la tâche tracker-retry.\n",
+            $bilan['echecs'],
+        );
+        exit(1);
+    }
 } catch (Throwable $exception) {
     $logger->exception($exception);
     fwrite(STDERR, "\n\033[31mÉchec :\033[0m " . $exception->getMessage() . "\n");
