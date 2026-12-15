@@ -187,12 +187,46 @@ final class NfoGenerator
                 continue;
             }
 
-            foreach (explode("\n", wordwrap($ligne, self::WIDTH - 4, "\n", true)) as $morceau) {
+            foreach ($this->wrap($ligne, self::WIDTH - 4) as $morceau) {
                 $lignes[] = $morceau;
             }
         }
 
         return array_slice($lignes, 0, 60);
+    }
+
+    /**
+     * Coupe une ligne à `$largeur` caractères, entre les mots si possible.
+     *
+     * wordwrap() compte en octets : il coupait au milieu d'un caractère
+     * multioctet (un trait « ─ » collé, un accent), et MySQL refusait alors
+     * la fiche entière en UTF-8 invalide.
+     *
+     * @return array<int, string>
+     */
+    private function wrap(string $ligne, int $largeur): array
+    {
+        $morceaux = [];
+        $courant = '';
+
+        foreach (preg_split('/\s+/u', $ligne, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $mot) {
+            foreach (mb_str_split($mot, $largeur) as $bout) {
+                if ($courant === '') {
+                    $courant = $bout;
+                } elseif (mb_strlen($courant) + 1 + mb_strlen($bout) <= $largeur) {
+                    $courant .= ' ' . $bout;
+                } else {
+                    $morceaux[] = $courant;
+                    $courant = $bout;
+                }
+            }
+        }
+
+        if ($courant !== '') {
+            $morceaux[] = $courant;
+        }
+
+        return $morceaux;
     }
 
     /**
