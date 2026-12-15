@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Torrent;
 use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Services\Community\ContentRequestService;
 use AtlasTorrent\Core\Exceptions\DuplicateTorrentException;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
@@ -49,6 +50,7 @@ final class TorrentPublishService
         // Optionnel et dernier : les jeux de tests construisent ce service par
         // arguments positionnels, le stockage du dictionnaire est arrivé après.
         private readonly ?TorrentMetainfoStore $metainfoStore = null,
+        private readonly ?ContentRequestService $contentRequests = null,
     ) {
     }
 
@@ -60,7 +62,8 @@ final class TorrentPublishService
      *     teams: array<int, array<string, mixed>>,
      *     canPublishDirectly: bool,
      *     canFreeleech: bool,
-     *     attributes: array<int, array<int, array<string, mixed>>>
+     *     attributes: array<int, array<int, array<string, mixed>>>,
+     *     openRequests: array<int, array<string, mixed>>
      * }
      */
     public function formOptions(int $userId): array
@@ -77,6 +80,10 @@ final class TorrentPublishService
             // la catégorie choisie, mais les recharger à chaque changement de
             // menu ferait attendre pour une donnée qui tient en mémoire.
             'attributes' => $this->attributes->groupsByCategory(),
+
+            // Demandes ouvertes : l'envoi peut y répondre, la demande se
+            // remplit quand le torrent passe en ligne.
+            'openRequests' => $this->contentRequests?->openChoices() ?? [],
         ];
     }
 
@@ -106,6 +113,7 @@ final class TorrentPublishService
         $categoryId = $this->validator->assertCategory($userId, (int) $data['category_id']);
         $teamId = $this->validator->assertTeam($userId, $data['team_id'] === null ? null : (int) $data['team_id']);
 
+        $requestId = $this->assertRequest($data['request_id'] ?? null);
         $direct = !$forcePending && $this->publishesDirectly($userId, $teamId);
         $publishAfterSeed = $forcePending && $this->permissions->has($userId, 'torrent.publish_direct');
         $description = trim((string) $data['description']);
@@ -116,6 +124,7 @@ final class TorrentPublishService
             && !empty($data['is_freeleech']);
 
         $id = $this->connection->transaction(function () use (
+            $requestId,
             $categoryId,
             $userId,
             $teamId,
@@ -153,6 +162,7 @@ final class TorrentPublishService
                 'announce_urls' => $metadata['announce_urls'],
                 'status' => $direct ? 'active' : 'pending',
                 'publish_after_seed' => $publishAfterSeed,
+                'request_id' => $requestId,
                 'files' => $metadata['files'],
             ]);
 
@@ -171,6 +181,10 @@ final class TorrentPublishService
             return $torrentId;
         });
 
+        if ($direct) {
+            $this->contentRequests?->fulfillFromTorrent($id, $userId);
+        }
+
         if (!$direct && !$publishAfterSeed) {
             $this->validation->notifySubmission($userId, $id);
         }
@@ -180,6 +194,25 @@ final class TorrentPublishService
         }
 
         return ['id' => $id, 'pending' => !$direct];
+    }
+
+    /**
+     * La demande visée doit exister et être ouverte : mieux vaut le dire à
+     * l'envoi que laisser un lien qui ne fermera jamais rien.
+     *
+     * @throws UploadException
+     */
+    private function assertRequest(mixed $value): ?int
+    {
+        if ($value === null || $value === '' || (int) $value === 0) {
+            return null;
+        }
+
+        if ($this->contentRequests === null || !$this->contentRequests->isOpen((int) $value)) {
+            throw new UploadException('La demande choisie n\'est plus ouverte. Choisissez-en une autre ou laissez le champ vide.');
+        }
+
+        return (int) $value;
     }
 
     /**

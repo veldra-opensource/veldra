@@ -7,6 +7,7 @@ namespace AtlasTorrent\Services\Torrent;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
+use AtlasTorrent\Services\Community\ContentRequestService;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\PermissionService;
 use AtlasTorrent\Services\Staff\ModerationLogService;
@@ -24,6 +25,7 @@ final class TorrentValidationService
         private readonly ModerationLogService $log,
         private readonly ?SeedVerificationService $seedCheck = null,
         private readonly ?ExistingVersionsService $versions = null,
+        private readonly ?ContentRequestService $contentRequests = null,
     ) {
     }
 
@@ -97,6 +99,7 @@ final class TorrentValidationService
                 }
 
                 $this->tellAuthor($id, null, true, null);
+                $this->contentRequests?->fulfillFromTorrent($id, $uploader);
                 $this->log->record(null, 'torrent.auto_approved_after_seed', 'torrent', $id, 'Seed confirmé');
                 $count++;
             }
@@ -136,6 +139,7 @@ final class TorrentValidationService
 
         $this->publications->setStatus($torrentId, 'active');
         $this->tellAuthor($torrentId, $moderatorId, true, null);
+        $this->contentRequests?->fulfillFromTorrent($torrentId, $moderatorId);
 
         // Mettre un torrent en ligne engage le site : la décision doit se
         // relire, ne serait-ce que pour savoir qui l'a prise.

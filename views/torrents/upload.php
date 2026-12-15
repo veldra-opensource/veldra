@@ -10,7 +10,8 @@ declare(strict_types=1);
  *     categories: array<int, array<string, mixed>>,
  *     teams: array<int, array<string, mixed>>,
  *     canPublishDirectly: bool,
- *     canFreeleech: bool
+ *     canFreeleech: bool,
+ *     openRequests: array<int, array<string, mixed>>
  * } $options
  * @var array<int, array<string, mixed>> $unpublished
  * @var array<string, mixed> $old Saisie précédente, repartagée après un refus.
@@ -104,6 +105,32 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                 'Tant que le torrent n\'est pas seédé, il ne peut pas être mis en ligne : la preuve de seed est exigée.',
             ],
         ]) ?>
+
+        <?php if (($options['openRequests'] ?? []) !== []) : ?>
+            <section class="upload__section">
+                <h2 class="upload__section-title">Répondre à une demande</h2>
+
+                <div class="field">
+                    <label class="field__label" for="request_id">Demande de la communauté</label>
+                    <select class="field__input field__input--select" id="request_id" name="request_id">
+                        <option value="">Aucune</option>
+                        <?php foreach ($options['openRequests'] as $demande) : ?>
+                            <option value="<?= e($demande['id']) ?>"
+                                    <?= (int) ($old['request_id'] ?? 0) === (int) $demande['id'] ? 'selected' : '' ?>>
+                                <?= e($demande['title']) ?>
+                                <?= $demande['year'] !== null ? '(' . e($demande['year']) . ')' : '' ?>
+                                <?= $demande['resolution'] !== null ? ' · ' . e($demande['resolution']) : '' ?>
+                                <?= (int) $demande['bounty'] > 0 ? ' · prime ' . e($demande['bounty']) . ' pts' : '' ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="field__hint">
+                        La demande est remplie, et la prime éventuelle versée, quand votre torrent est mis en ligne.
+                        <a href="/demandes">Voir les demandes</a>
+                    </p>
+                </div>
+            </section>
+        <?php endif; ?>
 
         <?php
         // Au nom de qui l'on publie se décide avant de choisir le fichier :
