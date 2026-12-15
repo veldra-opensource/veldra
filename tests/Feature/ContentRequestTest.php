@@ -86,13 +86,13 @@ return static function (TestRunner $test): void {
 
         $test->same('qualité enregistrée', '1080p', $detail['resolution'] ?? null);
         $test->same('anonymat enregistré', 1, (int) ($detail['anonymous'] ?? 0));
-        $test->assert('sans lien TMDB, pas de fiche', ($detail['sheet'] ?? 'x') === null);
+        $test->assert('sans lien TMDB, pas de fiche', array_key_exists('sheet', $detail) && $detail['sheet'] === null);
 
         $invalide = $service->create($auteur, ['resolution' => '8k', 'anonymous' => false] + $champs);
-        $test->same(
+        $ligne = $service->detail($invalide);
+        $test->assert(
             'une qualité inconnue est ignorée',
-            null,
-            $service->detail($invalide)['resolution'] ?? 'x',
+            is_array($ligne) && array_key_exists('resolution', $ligne) && $ligne['resolution'] === null,
         );
 
         $brouillon = $poser($auteur, 'pending');
