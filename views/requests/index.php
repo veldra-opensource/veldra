@@ -6,9 +6,9 @@ declare(strict_types=1);
  * Demandes de contenu : liste des titres réclamés par la communauté.
  *
  * @var AtlasTorrent\Core\View\View $view
- * @var array{item: array<int, mixed>, page: int, pages: int, total: int} $pagination
+ * @var array{items: array<int, array<string, mixed>>, page: int, pages: int, total: int} $pagination
  * @var int $currentUserId
- * @var bool $canFill
+ * @var bool $isStaff
  */
 
 $view->extend('layouts.app');
@@ -40,59 +40,42 @@ $items = $pagination['items'];
 <?php else : ?>
     <div class="request-list">
         <?php foreach ($items as $item) : ?>
-            <article class="card request<?= $item['status'] === 'filled' ? ' request--filled' : '' ?>">
-                <header class="card__header">
-                    <h2 class="card__title"><?= e($item['title']) ?></h2>
-                    <span class="badge<?= $item['status'] === 'filled' ? ' badge--success' : '' ?>">
-                        <?= $item['status'] === 'filled' ? 'Remplie' : 'Ouverte' ?>
-                    </span>
-                </header>
-
-                <div class="card__body">
-                    <?php if ($item['description'] !== null) : ?>
-                        <p class="request__desc"><?= e($item['description']) ?></p>
+            <?php $filled = $item['status'] === 'filled'; ?>
+            <article class="card request<?= $filled ? ' request--filled' : '' ?>">
+                <a class="request__thumb" href="/demandes/<?= e($item['id']) ?>" tabindex="-1" aria-hidden="true">
+                    <?php if (($item['sheet']['poster'] ?? null) !== null) : ?>
+                        <img src="<?= e($item['sheet']['poster']) ?>" alt="" loading="lazy">
                     <?php endif; ?>
+                </a>
 
-                    <?php if ($item['reference_url'] !== null) : ?>
-                        <p class="request__ref">
-                            <a href="<?= e($item['reference_url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($item['reference_url']) ?></a>
-                        </p>
-                    <?php endif; ?>
+                <div class="request__main">
+                    <h2 class="request__title">
+                        <a href="/demandes/<?= e($item['id']) ?>"><?= e($item['title']) ?></a>
+                        <?php if ($item['year'] !== null) : ?>
+                            <span class="request__year">(<?= e((string) $item['year']) ?>)</span>
+                        <?php endif; ?>
+                    </h2>
+
+                    <p class="request__tags">
+                        <span class="badge<?= $filled ? ' badge--success' : '' ?>"><?= $filled ? 'Remplie' : 'Ouverte' ?></span>
+                        <?php if ($item['category_name'] !== null) : ?>
+                            <span class="badge"><?= e($item['category_name']) ?></span>
+                        <?php endif; ?>
+                        <?php if ($item['resolution'] !== null) : ?>
+                            <span class="badge"><?= e($item['resolution']) ?></span>
+                        <?php endif; ?>
+                    </p>
 
                     <p class="request__meta">
-                        <?php if ($item['category_name'] !== null) : ?>
-                            <?= e($item['category_name']) ?> ·
-                        <?php endif; ?>
-                        <?php if ($item['year'] !== null) : ?>
-                            <?= e((string) $item['year']) ?> ·
-                        <?php endif; ?>
-                        par <strong><?= e($item['requester_name']) ?></strong>
+                        <?= $view->include('requests.partials.author', ['item' => $item, 'currentUserId' => $currentUserId, 'isStaff' => $isStaff]) ?>
                         · <?= e(relative_time($item['created_at'])) ?>
                     </p>
 
-                    <?php if ($item['status'] === 'filled' && $item['torrent_id'] !== null) : ?>
+                    <?php if ($filled && $item['torrent_id'] !== null) : ?>
                         <p class="request__filled">
                             Remplie par
                             <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>
                         </p>
-                    <?php endif; ?>
-
-                    <?php if ($item['status'] !== 'filled' && ((int) $item['user_id'] === $currentUserId || $canFill)) : ?>
-                        <div class="request__actions">
-                            <?php if ((int) $item['user_id'] === $currentUserId) : ?>
-                                <form method="post" action="/demandes/<?= e($item['id']) ?>/supprimer" data-confirm="Retirer cette demande ?">
-                                    <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-                                    <button class="button button--ghost button--small" type="submit">Retirer</button>
-                                </form>
-                            <?php endif; ?>
-
-                            <?php if ($canFill) : ?>
-                                <form method="post" action="/demandes/<?= e($item['id']) ?>/remplir">
-                                    <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-                                    <button class="button button--ghost button--small" type="submit">Marquer remplie</button>
-                                </form>
-                            <?php endif; ?>
-                        </div>
                     <?php endif; ?>
                 </div>
             </article>

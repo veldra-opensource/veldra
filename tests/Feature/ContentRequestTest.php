@@ -1,0 +1,150 @@
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Core\Application;
+use AtlasTorrent\Core\Container;
+use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Core\Exceptions\DatabaseException;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Community\ContentRequestService;
+
+/**
+ * Demandes de contenu : création, qualité, anonymat, remplissage réel.
+ *
+ * Aucune demande de test ne porte de lien TMDB : la création ne sort donc
+ * jamais vers le réseau.
+ */
+return static function (TestRunner $test): void {
+    /** @var Application $application */
+    $application = require dirname(__DIR__, 2) . '/bootstrap/app.php';
+    $container = (new ReflectionProperty($application, 'container'))->getValue($application);
+    assert($container instanceof Container);
+
+    $connection = $container->make(Connection::class);
+
+    try {
+        $connection->scalar('SELECT 1');
+    } catch (DatabaseException) {
+        $test->suite('Demandes de contenu (ignoré — base injoignable)');
+
+        return;
+    }
+
+    $test->suite('Demandes de contenu');
+
+    $service = $container->make(ContentRequestService::class);
+
+    $creerCompte = static function () use ($connection): int {
+        $username = 'demande_' . bin2hex(random_bytes(4));
+        $connection->execute(
+            'INSERT INTO `users` (`username`, `username_canonical`, `password_hash`, `secret_code_hash`, `passkey`, `primary_role_id`)
+             VALUES (:u, :c, :p, :s, :k, (SELECT `id` FROM `roles` WHERE `name` = :r))',
+            [
+                'u' => $username,
+                'c' => UserRepository::canonicalize($username),
+                'p' => password_hash('x', PASSWORD_DEFAULT),
+                's' => password_hash('x', PASSWORD_DEFAULT),
+                'k' => bin2hex(random_bytes(32)),
+                'r' => 'member',
+            ],
+        );
+
+        return (int) $connection->scalar(
+            'SELECT `id` FROM `users` WHERE `username_canonical` = :c',
+            ['c' => UserRepository::canonicalize($username)],
+        );
+    };
+
+    $categorie = (int) $connection->scalar('SELECT `id` FROM `torrent_categories` ORDER BY `id` LIMIT 1');
+    $poser = static function (int $auteur, string $statut) use ($connection, $categorie): int {
+        $connection->execute(
+            "INSERT INTO `torrents`
+                (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `status`)
+             VALUES (:cat, :up, :titre, :hash, 'd', '<p>d</p>', :statut)",
+            [
+                'cat' => $categorie, 'up' => $auteur, 'titre' => 'Demande.Test.2020.1080p-T',
+                'hash' => bin2hex(random_bytes(20)), 'statut' => $statut,
+            ],
+        );
+
+        return $connection->lastInsertId();
+    };
+
+    $auteur = $creerCompte();
+    $staff = $creerCompte();
+    $autre = $creerCompte();
+    $torrents = [];
+
+    try {
+        $champs = [
+            'title' => 'Un film de test', 'description' => null, 'category_id' => null,
+            'year' => 2020, 'reference_url' => null, 'resolution' => '1080p', 'anonymous' => true,
+        ];
+        $id = $service->create($auteur, $champs);
+        $detail = $service->detail($id);
+
+        $test->same('qualité enregistrée', '1080p', $detail['resolution'] ?? null);
+        $test->same('anonymat enregistré', 1, (int) ($detail['anonymous'] ?? 0));
+        $test->assert('sans lien TMDB, pas de fiche', ($detail['sheet'] ?? 'x') === null);
+
+        $invalide = $service->create($auteur, ['resolution' => '8k', 'anonymous' => false] + $champs);
+        $test->same(
+            'une qualité inconnue est ignorée',
+            null,
+            $service->detail($invalide)['resolution'] ?? 'x',
+        );
+
+        $brouillon = $poser($auteur, 'pending');
+        $torrents[] = $brouillon;
+        $test->same(
+            'un torrent non publié ne remplit pas',
+            ContentRequestService::BAD_TORRENT,
+            $service->fill($id, $brouillon, $staff),
+        );
+        $test->same(
+            'un torrent inexistant ne remplit pas',
+            ContentRequestService::BAD_TORRENT,
+            $service->fill($id, 2147483000, $staff),
+        );
+        $test->same('la demande reste ouverte', 'open', $service->detail($id)['status'] ?? null);
+
+        $publie = $poser($autre, 'active');
+        $torrents[] = $publie;
+        $test->same('un torrent publié remplit', ContentRequestService::FILLED, $service->fill($id, $publie, $staff));
+
+        $rempli = $service->detail($id);
+        $test->same('le torrent est lié', $publie, (int) ($rempli['torrent_id'] ?? 0));
+        $test->same('le remplisseur est gardé', $staff, (int) ($rempli['filled_by'] ?? 0));
+        $test->same(
+            'le demandeur est prévenu',
+            1,
+            (int) $connection->scalar(
+                "SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :u AND `type` = 'request.filled' AND `subject_id` = :s",
+                ['u' => $auteur, 's' => $id],
+            ),
+        );
+        $test->same(
+            'on ne remplit qu\'une fois',
+            ContentRequestService::NOT_OPEN,
+            $service->fill($id, $publie, $staff),
+        );
+        $test->same(
+            'demande inconnue',
+            ContentRequestService::NOT_FOUND,
+            $service->fill(2147483000, $publie, $staff),
+        );
+
+        $test->assert('un autre membre ne peut pas retirer la demande', !$service->cancel($invalide, $autre));
+        $test->assert('l\'auteur peut retirer sa demande', $service->cancel($invalide, $auteur));
+    } finally {
+        foreach ($torrents as $torrent) {
+            $connection->execute('DELETE FROM `torrents` WHERE `id` = :id', ['id' => $torrent]);
+        }
+        foreach ([$auteur, $staff, $autre] as $compte) {
+            $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $compte]);
+            $connection->execute('DELETE FROM `content_requests` WHERE `user_id` = :id', ['id' => $compte]);
+            $connection->execute('DELETE FROM `users` WHERE `id` = :id', ['id' => $compte]);
+        }
+    }
+};
