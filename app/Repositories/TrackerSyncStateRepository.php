@@ -88,4 +88,46 @@ final class TrackerSyncStateRepository extends Repository
 
         return $value === null || $value === false ? null : (string) $value;
     }
+
+    /**
+     * Publications en attente de validation : le tracker doit toutes les
+     * connaître, leur auteur ne peut sinon pas annoncer pour prouver son seed.
+     *
+     * @return list<array{id: int, info_hash: string, is_freeleech: bool, is_public: bool}>
+     */
+    public function pendingForReconcile(int $limit): array
+    {
+        return $this->fetchForReconcile("`status` = 'pending'", [], 'ORDER BY `id`', $limit);
+    }
+
+    /**
+     * Torrents en ligne après un identifiant, pour parcourir le catalogue par
+     * lots d'une passe à l'autre.
+     *
+     * @return list<array{id: int, info_hash: string, is_freeleech: bool, is_public: bool}>
+     */
+    public function activeAfter(int $afterId, int $limit): array
+    {
+        return $this->fetchForReconcile("`status` = 'active' AND `id` > :after", ['after' => $afterId], 'ORDER BY `id`', $limit);
+    }
+
+    /**
+     * @param array<string, mixed> $bindings
+     * @return list<array{id: int, info_hash: string, is_freeleech: bool, is_public: bool}>
+     */
+    private function fetchForReconcile(string $where, array $bindings, string $order, int $limit): array
+    {
+        $rows = $this->connection->select(
+            'SELECT `id`, `info_hash`, `is_freeleech`, `is_public` FROM `torrents`
+             WHERE ' . $where . ' ' . $order . ' LIMIT ' . max(1, $limit),
+            $bindings,
+        );
+
+        return array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'info_hash' => (string) $row['info_hash'],
+            'is_freeleech' => (bool) $row['is_freeleech'],
+            'is_public' => (bool) $row['is_public'],
+        ], $rows);
+    }
 }
