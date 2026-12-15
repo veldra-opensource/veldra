@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @var int $currentUserId
  * @var bool $isStaff
  * @var bool $hasVoted
+ * @var array<int, array<string, mixed>> $proposals
  * @var array<int, array<string, mixed>> $comments
  * @var string $csrfToken
  */
@@ -115,6 +116,37 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
         </p>
     </section>
 <?php else : ?>
+    <?php if ($isStaff && $proposals !== []) : ?>
+        <section class="card request-status">
+            <h2 class="request-sheet__heading">Torrents déposés pour cette demande</h2>
+            <?php foreach ($proposals as $proposal) : ?>
+                <div class="request-proposal">
+                    <p class="request-proposal__title">
+                        <a href="/torrents/<?= e($proposal['id']) ?>"><?= e($proposal['title']) ?></a>
+                        <span class="request__meta">par <?= e($proposal['uploader_name']) ?></span>
+                    </p>
+                    <p class="request__tags">
+                        <?php if ($proposal['match_ok'] === null) : ?>
+                            <span class="badge badge--warning">Fiche TMDB non comparable</span>
+                        <?php elseif ((int) $proposal['match_ok'] === 1) : ?>
+                            <span class="badge badge--success">Même fiche TMDB</span>
+                        <?php else : ?>
+                            <span class="badge badge--danger">Fiche TMDB différente</span>
+                        <?php endif; ?>
+                        <span class="badge badge--neutral"><?= $proposal['status'] === 'active' ? 'En ligne' : 'En attente de validation' ?></span>
+                    </p>
+                    <?php if ($proposal['status'] === 'active') : ?>
+                        <form method="post" action="/demandes/<?= e($item['id']) ?>/remplir">
+                            <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                            <input type="hidden" name="torrent_id" value="<?= e($proposal['id']) ?>">
+                            <button class="button button--primary button--small" type="submit">Confirmer le remplissage</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php if ($isStaff) : ?>
         <section class="card request-status">
             <h2 class="request-sheet__heading">Remplir la demande</h2>

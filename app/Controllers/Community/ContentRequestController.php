@@ -69,6 +69,7 @@ final class ContentRequestController extends Controller
             'item' => $demande,
             'currentUserId' => (int) $this->auth->id(),
             'isStaff' => $this->canFill(),
+            'proposals' => $this->canFill() ? $this->requests->proposals((int) $demande['id']) : [],
             'hasVoted' => $this->community->hasVoted((int) $demande['id'], (int) $this->auth->id()),
             'comments' => $this->community->comments((int) $demande['id']),
         ]);
@@ -116,7 +117,7 @@ final class ContentRequestController extends Controller
             'bounty' => (int) ($data['bounty'] ?? 0),
             ]);
         } catch (\DomainException $refus) {
-            $this->flash('error', $this->messagePrime($refus->getMessage()));
+            $this->flash('danger', $this->messagePrime($refus->getMessage()));
 
             return $this->redirect('/demandes/creer');
         }
@@ -135,16 +136,22 @@ final class ContentRequestController extends Controller
         $requestId = (int) $request->route('id');
         $data = $this->validate($request, ['torrent_id' => 'required|integer|min:1']);
 
-        $resultat = $this->requests->fill($requestId, (int) $data['torrent_id'], (int) $this->auth->id());
+        $torrentId = (int) $data['torrent_id'];
+        $correspond = $this->requests->matches($requestId, $torrentId);
+        $resultat = $this->requests->fill($requestId, $torrentId, (int) $this->auth->id());
 
         if ($resultat === ContentRequestService::NOT_FOUND) {
             throw new NotFoundException();
         }
 
         match ($resultat) {
-            ContentRequestService::FILLED => $this->flash('success', 'Demande marquée comme remplie.'),
-            ContentRequestService::NOT_OPEN => $this->flash('error', 'Cette demande est déjà remplie.'),
-            default => $this->flash('error', 'Ce torrent n\'existe pas ou n\'est pas encore publié.'),
+            ContentRequestService::FILLED => $correspond === true
+                ? $this->flash('success', 'Demande marquée comme remplie.')
+                : $this->flash('warning', $correspond === false
+                    ? 'Demande remplie, mais la fiche TMDB du torrent n\'est pas celle de la demande : vérifiez que c\'est bien le bon contenu.'
+                    : 'Demande remplie, mais la correspondance n\'a pas pu être vérifiée (fiche TMDB absente) : vérifiez que c\'est bien le bon contenu.'),
+            ContentRequestService::NOT_OPEN => $this->flash('danger', 'Cette demande est déjà remplie.'),
+            default => $this->flash('danger', 'Ce torrent n\'existe pas ou n\'est pas encore publié.'),
         };
 
         return $this->redirect('/demandes/' . $requestId);
@@ -174,7 +181,7 @@ final class ContentRequestController extends Controller
         if ($resultat === ContentRequestService::BOUNTY_SET) {
             $this->flash('success', 'Prime ajoutée : les points sont mis de côté jusqu\'au remplissage.');
         } else {
-            $this->flash('error', $this->messagePrime($resultat));
+            $this->flash('danger', $this->messagePrime($resultat));
         }
 
         return $this->redirect('/demandes/' . $requestId);

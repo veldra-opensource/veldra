@@ -240,17 +240,36 @@ final class ContentRequestService
 
     /**
      * Appelé quand un torrent passe en ligne : si son auteur l'avait déposé
-     * pour répondre à une demande encore ouverte, elle est remplie (prime
-     * versée, demandeur prévenu). Sans demande liée, ou déjà remplie
-     * ailleurs, il ne se passe rien : la mise en ligne n'en dépend jamais.
+     * pour répondre à une demande encore ouverte, et que sa fiche TMDB est
+     * celle de la demande, elle est remplie (prime versée, demandeur prévenu).
+     *
+     * Sans correspondance prouvée (fiche différente ou absente d'un côté), la
+     * demande reste ouverte : le staff tranche depuis la fiche de la demande.
+     * La mise en ligne du torrent n'en dépend jamais.
      */
     public function fulfillFromTorrent(int $torrentId, int $actorId): void
     {
         $requestId = $this->requests->requestOfTorrent($torrentId);
 
-        if ($requestId !== null) {
+        if ($requestId !== null && $this->requests->torrentMatches($requestId, $torrentId) === true) {
             $this->fill($requestId, $torrentId, $actorId);
         }
+    }
+
+    /** Fiche TMDB du torrent identique à celle de la demande ? null si on ne peut pas comparer. */
+    public function matches(int $requestId, int $torrentId): ?bool
+    {
+        return $this->requests->torrentMatches($requestId, $torrentId);
+    }
+
+    /**
+     * Torrents déposés pour répondre à cette demande (staff).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function proposals(int $requestId): array
+    {
+        return $this->requests->proposals($requestId);
     }
 
     /**

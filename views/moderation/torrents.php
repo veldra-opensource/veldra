@@ -112,6 +112,19 @@ $SEED_LABELS = [
                                 <?php endif; ?>
                                 · <?= e(relative_time((string) $item['created_at'])) ?>
                             </p>
+                            <?php if (($item['request_id'] ?? null) !== null) : ?>
+                                <p class="queue__meta">
+                                    Répond à la demande
+                                    <a href="/demandes/<?= e($item['request_id']) ?>"><?= e($item['request_title']) ?></a>
+                                    <?php if ($item['request_match'] === null) : ?>
+                                        <span class="badge badge--warning">fiche non comparable : à confirmer</span>
+                                    <?php elseif ((int) $item['request_match'] === 1) : ?>
+                                        <span class="badge badge--success">même fiche TMDB</span>
+                                    <?php else : ?>
+                                        <span class="badge badge--danger">fiche TMDB différente : à confirmer</span>
+                                    <?php endif; ?>
+                                </p>
+                            <?php endif; ?>
                         </div>
                     </div>
 

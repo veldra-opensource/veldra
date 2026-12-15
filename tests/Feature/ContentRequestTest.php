@@ -261,8 +261,22 @@ return static function (TestRunner $test): void {
         $service->fulfillFromTorrent($pose, $staff);
         $test->same('un torrent en attente ne remplit rien', 'open', $service->detail($id8)['status'] ?? null);
         $connection->execute("UPDATE `torrents` SET `status` = 'active' WHERE `id` = :t", ['t' => $pose]);
+
+        $test->same('sans fiche TMDB, correspondance inconnue', null, $service->matches($id8, $pose));
         $service->fulfillFromTorrent($pose, $staff);
-        $test->same('mis en ligne : la demande est remplie', 'filled', $service->detail($id8)['status'] ?? null);
+        $test->same('sans fiche comparable, la demande reste ouverte', 'open', $service->detail($id8)['status'] ?? null);
+
+        $connection->execute("UPDATE `content_requests` SET `tmdb_id` = 603, `tmdb_type` = 'movie' WHERE `id` = :r", ['r' => $id8]);
+        $connection->execute("UPDATE `torrents` SET `tmdb_id` = 604, `tmdb_type` = 'movie' WHERE `id` = :t", ['t' => $pose]);
+        $test->same('autre fiche : pas de correspondance', false, $service->matches($id8, $pose));
+        $service->fulfillFromTorrent($pose, $staff);
+        $test->same('autre fiche, la demande reste ouverte', 'open', $service->detail($id8)['status'] ?? null);
+        $test->same('le staff voit le torrent proposé', 1, count($service->proposals($id8)));
+
+        $connection->execute("UPDATE `torrents` SET `tmdb_id` = 603 WHERE `id` = :t", ['t' => $pose]);
+        $test->same('même fiche : correspondance', true, $service->matches($id8, $pose));
+        $service->fulfillFromTorrent($pose, $staff);
+        $test->same('même fiche : la demande est remplie', 'filled', $service->detail($id8)['status'] ?? null);
         $test->same('le lien est posé', $pose, (int) ($service->detail($id8)['torrent_id'] ?? 0));
         $test->same('la prime va à l\'uploader', $solde0 + 100.0, $solde($autre));
         $service->fulfillFromTorrent($pose, $staff);
