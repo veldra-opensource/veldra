@@ -133,13 +133,14 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
         </section>
     <?php endif; ?>
 
-    <?php if ($mine) : ?>
+<?php endif; ?>
+
+<?php if ($mine || $isStaff) : ?>
         <section class="card request-status">
             <form method="post" action="/demandes/<?= e($item['id']) ?>/annuler" data-confirm="Retirer cette demande ?">
                 <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-                <button class="button button--ghost" type="submit">Retirer ma demande</button>
+                <button class="button button--ghost" type="submit"><?= $mine ? 'Retirer ma demande' : 'Supprimer la demande (staff)' ?></button>
             </form>
         </section>
-    <?php endif; ?>
 <?php endif; ?>
 <?php $view->stop(); ?>

@@ -213,6 +213,12 @@ return static function (TestRunner $test): void {
         $service->fill($id4, $propre, $staff);
         $test->same('auto-remplissage : prime rendue', 700.0, $solde($auteur));
 
+        $id5 = $service->create($auteur, ['bounty' => 100] + $champs);
+        $test->assert('un autre membre ne supprime pas', !$service->cancel($id5, $autre));
+        $test->assert('le staff supprime une demande', $service->cancel($id5, $staff, true));
+        $test->same('la prime revient au demandeur', 700.0, $solde($auteur));
+        $test->assert('le staff supprime aussi une demande remplie', $service->cancel($id4, $staff, true));
+
         $test->same(
             'bornes cohérentes',
             true,

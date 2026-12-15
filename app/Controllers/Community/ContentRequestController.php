@@ -150,7 +150,7 @@ final class ContentRequestController extends Controller
     {
         $requestId = (int) $request->route('id');
 
-        if (!$this->requests->cancel($requestId, (int) $this->auth->id())) {
+        if (!$this->requests->cancel($requestId, (int) $this->auth->id(), $this->canFill())) {
             throw new NotFoundException();
         }
 

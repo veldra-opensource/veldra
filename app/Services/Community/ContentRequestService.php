@@ -223,18 +223,26 @@ final class ContentRequestService
         return self::FILLED;
     }
 
-    /** Retire la demande d'un membre ; sa prime éventuelle lui est rendue. */
-    public function cancel(int $requestId, int $userId): bool
+    /**
+     * Retire une demande : son auteur, ou le staff (`$asStaff`). La prime d'une
+     * demande encore ouverte est rendue à l'auteur ; une demande remplie l'a
+     * déjà versée.
+     */
+    public function cancel(int $requestId, int $userId, bool $asStaff = false): bool
     {
-        return $this->connection->transaction(function () use ($requestId, $userId): bool {
+        return $this->connection->transaction(function () use ($requestId, $userId, $asStaff): bool {
             $demande = $this->requests->detail($requestId);
 
-            if ($demande === null || !$this->requests->deleteForUser($requestId, $userId)) {
+            if ($demande === null || (!$asStaff && (int) $demande['user_id'] !== $userId)) {
+                return false;
+            }
+
+            if ($this->requests->delete($requestId) === 0) {
                 return false;
             }
 
             if ($demande['status'] === 'open') {
-                $this->bounties->refund($userId, $requestId, (int) $demande['bounty']);
+                $this->bounties->refund((int) $demande['user_id'], $requestId, (int) $demande['bounty']);
             }
 
             return true;
