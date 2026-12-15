@@ -694,8 +694,11 @@ Chaque torrent possède :
 - **Répondre à une demande à l'envoi** : le formulaire d'upload (et l'API, champ
   `request_id`) propose les demandes ouvertes. Le lien est posé à l'envoi ; la
   demande n'est remplie — prime versée à l'uploader, demandeur notifié —
-  que quand le torrent passe en ligne : publication directe, validation par le
-  staff ou mise en ligne après seed confirmé. Une demande fermée entre-temps
+  que quand le torrent passe en ligne (publication directe, validation par le
+  staff ou mise en ligne après seed confirmé) **et** que sa fiche TMDB est celle
+  de la demande. Fiche différente ou absente : la demande reste ouverte, le
+  staff voit le torrent proposé (file de validation et fiche de la demande) et
+  confirme ou ignore ; le remplissage manuel avertit en cas de fiche différente. Une demande fermée entre-temps
   n'empêche jamais la mise en ligne. `GET /api/v1/demandes` (portée `upload`)
   liste les demandes ouvertes (id, titre, année, qualité, prime, votes, TMDB),
   jamais le demandeur.

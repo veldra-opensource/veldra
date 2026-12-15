@@ -250,11 +250,18 @@ final class TorrentPublishRepository extends Repository
                t.`uploader_id`,
                c.`name` AS `category_name`,
                u.`username` AS `uploader_name`,
-               tm.`name` AS `team_name`
+               tm.`name` AS `team_name`,
+               t.`request_id`, cr.`title` AS `request_title`,
+               CASE
+                   WHEN cr.`tmdb_id` IS NULL OR t.`tmdb_id` IS NULL OR cr.`tmdb_type` IS NULL OR t.`tmdb_type` IS NULL THEN NULL
+                   WHEN cr.`tmdb_id` = t.`tmdb_id` AND cr.`tmdb_type` = t.`tmdb_type` THEN 1
+                   ELSE 0
+               END AS `request_match`
         FROM `torrents` t
         JOIN `torrent_categories` c ON c.`id` = t.`category_id`
         JOIN `users` u ON u.`id` = t.`uploader_id`
         LEFT JOIN `teams` tm ON tm.`id` = t.`team_id`
+        LEFT JOIN `content_requests` cr ON cr.`id` = t.`request_id`
         SQL;
 
     /**

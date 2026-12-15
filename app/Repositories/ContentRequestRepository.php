@@ -20,6 +20,13 @@ final class ContentRequestRepository extends Repository
                     c.`name` AS `category_name`, c.`slug` AS `category_slug`,
                     t.`id` AS `torrent_id`, t.`title` AS `torrent_title`';
 
+    /** Comparaison des fiches TMDB : 1, 0, ou NULL si l'une manque. Alias r et t. */
+    private const MATCH = 'CASE
+            WHEN r.`tmdb_id` IS NULL OR t.`tmdb_id` IS NULL OR r.`tmdb_type` IS NULL OR t.`tmdb_type` IS NULL THEN NULL
+            WHEN r.`tmdb_id` = t.`tmdb_id` AND r.`tmdb_type` = t.`tmdb_type` THEN 1
+            ELSE 0
+        END';
+
     private const JOINS = 'FROM `content_requests` r
              JOIN `users` u ON u.`id` = r.`user_id`
              LEFT JOIN `torrent_categories` c ON c.`id` = r.`category_id`
@@ -160,5 +167,44 @@ final class ContentRequestRepository extends Repository
         );
 
         return $id === null || $id === false ? null : (int) $id;
+    }
+
+    /**
+     * La fiche TMDB du torrent est-elle celle de la demande ?
+     *
+     * @return bool|null null quand l'un des deux n'a pas de fiche : rien ne
+     *                   permet alors de comparer.
+     */
+    public function torrentMatches(int $requestId, int $torrentId): ?bool
+    {
+        $rows = $this->connection->select(
+            'SELECT ' . self::MATCH . ' AS `ok`
+             FROM `content_requests` r, `torrents` t
+             WHERE r.`id` = :r AND t.`id` = :t',
+            ['r' => $requestId, 't' => $torrentId],
+        );
+
+        $ok = $rows[0]['ok'] ?? null;
+
+        return $ok === null ? null : (int) $ok === 1;
+    }
+
+    /**
+     * Torrents déposés pour répondre à une demande, avec leur état et la
+     * correspondance de fiche.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function proposals(int $requestId): array
+    {
+        return $this->connection->select(
+            'SELECT t.`id`, t.`title`, t.`status`, u.`username` AS `uploader_name`, ' . self::MATCH . ' AS `match_ok`
+             FROM `torrents` t
+             JOIN `content_requests` r ON r.`id` = t.`request_id`
+             JOIN `users` u ON u.`id` = t.`uploader_id`
+             WHERE t.`request_id` = :r AND t.`status` IN (\'active\', \'pending\')
+             ORDER BY t.`created_at`, t.`id`',
+            ['r' => $requestId],
+        );
     }
 }

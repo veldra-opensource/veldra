@@ -34,7 +34,7 @@ final class ContentRequestCommunityController extends Controller
         $requestId = (int) $request->route('id');
 
         if ($this->community->toggleVote($requestId, (int) $this->auth->id()) === null) {
-            $this->flash('error', 'Vote impossible : demande ouverte d\'un autre membre uniquement.');
+            $this->flash('danger', 'Vote impossible : demande ouverte d\'un autre membre uniquement.');
         }
 
         return $this->redirect('/demandes/' . $requestId);
