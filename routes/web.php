@@ -179,6 +179,8 @@ $router->get('/ratio', [RatioController::class, 'index'])->setName('ratio');
 // ─── Wiki ────────────────────────────────────────────────────────────
 
 $router->get('/wiki', [WikiController::class, 'index'])->setName('wiki');
+// Avant `/wiki/{section}`, sinon « jackett.yml » serait lu comme une page du wiki.
+$router->get('/wiki/jackett.yml', [WikiController::class, 'jackettDefinition'])->setName('wiki.jackett');
 $router->get('/wiki/{section}', [WikiController::class, 'show'])->setName('wiki.section');
 
 // ─── Notifications ───────────────────────────────────────────────────
