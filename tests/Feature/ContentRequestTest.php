@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Community\ContentRequestService;
+use AtlasTorrent\Services\Community\RequestBountyService;
 
 /**
  * Demandes de contenu : création, qualité, anonymat, remplissage réel.
@@ -137,11 +138,92 @@ return static function (TestRunner $test): void {
 
         $test->assert('un autre membre ne peut pas retirer la demande', !$service->cancel($invalide, $autre));
         $test->assert('l\'auteur peut retirer sa demande', $service->cancel($invalide, $auteur));
+
+        // --- Prime en points -------------------------------------------------
+        $solde = static fn (int $compte): float => (float) $connection->scalar(
+            'SELECT COALESCE(SUM(`delta`), 0) FROM `bonus_events` WHERE `user_id` = :u',
+            ['u' => $compte],
+        );
+        $crediter = static function (int $compte, float $points) use ($connection): void {
+            $connection->execute(
+                "INSERT INTO `bonus_events` (`user_id`, `delta`, `reason`) VALUES (:u, :d, 'grant')",
+                ['u' => $compte, 'd' => $points],
+            );
+            $connection->execute('UPDATE `users` SET `bonus_points` = :p WHERE `id` = :u', ['p' => $points, 'u' => $compte]);
+        };
+        $crediter($auteur, 1000);
+
+        $test->same(
+            'prime hors bornes refusée',
+            ContentRequestService::BOUNTY_INVALID,
+            $service->addBounty($id2 = $service->create($auteur, $champs), $auteur, 5),
+        );
+        $test->same(
+            'prime sans solde suffisant refusée',
+            ContentRequestService::BOUNTY_FUNDS,
+            $service->addBounty($id2, $auteur, 5000),
+        );
+        $test->same('rien n\'est retiré en cas de refus', 1000.0, $solde($auteur));
+        $test->same(
+            'un autre membre ne peut pas primer',
+            ContentRequestService::BOUNTY_REFUSED,
+            $service->addBounty($id2, $autre, 100),
+        );
+        $test->same('prime posée', ContentRequestService::BOUNTY_SET, $service->addBounty($id2, $auteur, 300));
+        $test->same('points mis de côté', 700.0, $solde($auteur));
+        $test->same(
+            'une seule prime par demande',
+            ContentRequestService::BOUNTY_REFUSED,
+            $service->addBounty($id2, $auteur, 100),
+        );
+
+        $refusee = false;
+        try {
+            $service->create($auteur, ['bounty' => 5000] + $champs);
+        } catch (DomainException) {
+            $refusee = true;
+        }
+        $test->assert('création avec prime impayable : refusée', $refusee);
+        $test->same(
+            'et aucune demande n\'est créée',
+            2,
+            (int) $connection->scalar('SELECT COUNT(*) FROM `content_requests` WHERE `user_id` = :u', ['u' => $auteur]),
+        );
+
+        $publie2 = $poser($autre, 'active');
+        $torrents[] = $publie2;
+        $test->same('remplissage avec prime', ContentRequestService::FILLED, $service->fill($id2, $publie2, $staff));
+        $test->same('l\'uploader touche la prime', 300.0, $solde($autre));
+        $test->same('le demandeur ne récupère rien', 700.0, $solde($auteur));
+        $test->same(
+            'pas de double versement',
+            ContentRequestService::NOT_OPEN,
+            $service->fill($id2, $publie2, $staff),
+        );
+        $test->same('solde de l\'uploader inchangé', 300.0, $solde($autre));
+
+        $id3 = $service->create($auteur, ['bounty' => 200] + $champs);
+        $test->same('prime posée à la création', 500.0, $solde($auteur));
+        $test->assert('retrait de la demande', $service->cancel($id3, $auteur));
+        $test->same('prime rendue au retrait', 700.0, $solde($auteur));
+
+        $id4 = $service->create($auteur, ['bounty' => 100] + $champs);
+        $propre = $poser($auteur, 'active');
+        $torrents[] = $propre;
+        $service->fill($id4, $propre, $staff);
+        $test->same('auto-remplissage : prime rendue', 700.0, $solde($auteur));
+
+        $test->same(
+            'bornes cohérentes',
+            true,
+            RequestBountyService::MIN < RequestBountyService::MAX,
+        );
     } finally {
         foreach ($torrents as $torrent) {
             $connection->execute('DELETE FROM `torrents` WHERE `id` = :id', ['id' => $torrent]);
         }
         foreach ([$auteur, $staff, $autre] as $compte) {
+            $connection->execute('DELETE FROM `bonus_events` WHERE `user_id` = :id', ['id' => $compte]);
             $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $compte]);
             $connection->execute('DELETE FROM `content_requests` WHERE `user_id` = :id', ['id' => $compte]);
             $connection->execute('DELETE FROM `users` WHERE `id` = :id', ['id' => $compte]);
