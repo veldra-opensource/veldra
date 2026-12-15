@@ -13,6 +13,7 @@ use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Repositories\TorrentCategoryRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Community\ContentRequestService;
+use AtlasTorrent\Services\Community\RequestBountyService;
 use AtlasTorrent\Services\PermissionService;
 
 /**
@@ -26,6 +27,7 @@ final class ContentRequestController extends Controller
     private const RULES_YEAR = 'nullable|integer';
     private const RULES_REFERENCE_URL = 'nullable|url|max:500';
     private const RULES_RESOLUTION = 'nullable|string|max:16';
+    private const RULES_BOUNTY = 'nullable|integer|min:0';
 
     public function __construct(
         View $view,
@@ -75,6 +77,8 @@ final class ContentRequestController extends Controller
             'active' => 'requests',
             'categories' => $this->categories->parentsFor(),
             'resolutions' => ContentRequestService::RESOLUTIONS,
+            'bountyMin' => RequestBountyService::MIN,
+            'bountyMax' => RequestBountyService::MAX,
         ]);
     }
 
@@ -87,6 +91,7 @@ final class ContentRequestController extends Controller
             'description' => self::RULES_DESCRIPTION,
             'category_id' => self::RULES_CATEGORY,
             'resolution' => self::RULES_RESOLUTION,
+            'bounty' => self::RULES_BOUNTY,
         ]);
 
         $year = isset($data['year']) && $data['year'] !== '' ? (int) $data['year'] : null;
@@ -95,7 +100,8 @@ final class ContentRequestController extends Controller
             $year = null;
         }
 
-        $id = $this->requests->create((int) $this->auth->id(), [
+        try {
+            $id = $this->requests->create((int) $this->auth->id(), [
             'title' => (string) $data['title'],
             'description' => isset($data['description']) && $data['description'] !== '' ? (string) $data['description'] : null,
             'category_id' => isset($data['category_id']) && $data['category_id'] !== '' ? (int) $data['category_id'] : null,
@@ -103,7 +109,13 @@ final class ContentRequestController extends Controller
             'reference_url' => isset($data['reference_url']) && $data['reference_url'] !== '' ? (string) $data['reference_url'] : null,
             'resolution' => isset($data['resolution']) && $data['resolution'] !== '' ? (string) $data['resolution'] : null,
             'anonymous' => $request->has('anonymous') && $request->string('anonymous') !== '0',
-        ]);
+            'bounty' => (int) ($data['bounty'] ?? 0),
+            ]);
+        } catch (\DomainException $refus) {
+            $this->flash('error', $this->messagePrime($refus->getMessage()));
+
+            return $this->redirect('/demandes/creer');
+        }
 
         $this->flash('success', 'Demande publiée.');
 
@@ -145,6 +157,36 @@ final class ContentRequestController extends Controller
         $this->flash('success', 'Demande retirée.');
 
         return $this->redirect('/demandes');
+    }
+
+    /** L'auteur ajoute une prime en points à sa demande ouverte. */
+    public function bounty(Request $request): Response
+    {
+        $requestId = (int) $request->route('id');
+        $data = $this->validate($request, ['bounty' => 'required|integer|min:1']);
+
+        $resultat = $this->requests->addBounty($requestId, (int) $this->auth->id(), (int) $data['bounty']);
+
+        if ($resultat === ContentRequestService::BOUNTY_SET) {
+            $this->flash('success', 'Prime ajoutée : les points sont mis de côté jusqu\'au remplissage.');
+        } else {
+            $this->flash('error', $this->messagePrime($resultat));
+        }
+
+        return $this->redirect('/demandes/' . $requestId);
+    }
+
+    private function messagePrime(string $resultat): string
+    {
+        return match ($resultat) {
+            ContentRequestService::BOUNTY_INVALID => sprintf(
+                'La prime doit être comprise entre %d et %d points.',
+                RequestBountyService::MIN,
+                RequestBountyService::MAX,
+            ),
+            ContentRequestService::BOUNTY_FUNDS => 'Solde de points insuffisant pour cette prime.',
+            default => 'Prime impossible : seule votre demande ouverte et sans prime peut en recevoir une.',
+        };
     }
 
     private function canFill(): bool

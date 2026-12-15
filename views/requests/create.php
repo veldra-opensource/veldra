@@ -7,6 +7,9 @@ declare(strict_types=1);
  *
  * @var AtlasTorrent\Core\View\View $view
  * @var array<int, array{id: int, name: string}> $categories
+ * @var array<int, string> $resolutions
+ * @var int $bountyMin
+ * @var int $bountyMax
  */
 
 $view->extend('layouts.app');
@@ -75,6 +78,12 @@ $view->start('content');
                 <?php endforeach; ?>
             </select>
             <p class="field__hint">La résolution minimale que vous attendez. (facultatif)</p>
+        </div>
+
+        <div class="field">
+            <label class="field__label" for="champ-bounty">Prime (points)</label>
+            <input class="field__input" type="number" id="champ-bounty" name="bounty" min="0" max="<?= e((string) $bountyMax) ?>" placeholder="0">
+            <p class="field__hint">Facultatif, de <?= e((string) $bountyMin) ?> à <?= e((string) $bountyMax) ?> points. Retirés de votre solde tout de suite, versés à l'uploader qui remplit la demande, rendus si vous la retirez.</p>
         </div>
 
         <div class="field field--checkbox">

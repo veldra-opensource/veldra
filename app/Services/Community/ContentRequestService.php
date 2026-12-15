@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Community;
 
+use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Repositories\ContentRequestRepository;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\Torrent\TmdbLookupService;
@@ -23,11 +24,18 @@ final class ContentRequestService
     public const NOT_OPEN = 'not_open';
     public const BAD_TORRENT = 'bad_torrent';
 
+    public const BOUNTY_SET = 'set';
+    public const BOUNTY_INVALID = 'invalid';
+    public const BOUNTY_FUNDS = 'funds';
+    public const BOUNTY_REFUSED = 'refused';
+
     public function __construct(
         private readonly ContentRequestRepository $requests,
         private readonly TmdbReference $references,
         private readonly TmdbLookupService $tmdb,
         private readonly NotificationService $notifications,
+        private readonly RequestBountyService $bounties,
+        private readonly Connection $connection,
     ) {
     }
 
@@ -35,9 +43,10 @@ final class ContentRequestService
      * Crée une demande après avoir normalisé les champs (la validation des
      * règles est faite en amont par le contrôleur). Si le lien de référence
      * est une fiche TMDB, la fiche est lue et conservée ; un échec de TMDB ne
-     * bloque jamais la demande.
+     * bloque jamais la demande. Une prime est mise de côté dans la même
+     * transaction : si le solde ne suffit pas, rien n'est créé.
      *
-     * @param array{title: string, description: ?string, category_id: ?int, year: ?int, reference_url: ?string, resolution: ?string, anonymous: bool} $fields
+     * @param array{bounty?: int, title: string, description: ?string, category_id: ?int, year: ?int, reference_url: ?string, resolution: ?string, anonymous: bool} $fields
      */
     public function create(int $userId, array $fields): int
     {
@@ -58,7 +67,13 @@ final class ContentRequestService
             }
         }
 
-        return $this->requests->create([
+        $prime = (int) ($fields['bounty'] ?? 0);
+
+        if ($prime > 0 && !$this->bounties->validAmount($prime)) {
+            throw new \DomainException(self::BOUNTY_INVALID);
+        }
+
+        $champs = [
             'user_id' => $userId,
             'title' => $titre,
             'year' => $annee,
@@ -70,7 +85,39 @@ final class ContentRequestService
             'resolution' => $resolution,
             'anonymous' => $fields['anonymous'] ? 1 : 0,
             'sheet' => $fiche !== null ? json_encode($fiche, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
-        ]);
+        ];
+
+        return $this->connection->transaction(function () use ($champs, $prime, $userId): int {
+            $id = $this->requests->create($champs);
+
+            if ($prime > 0) {
+                $this->poserPrime($id, $userId, $prime);
+            }
+
+            return $id;
+        });
+    }
+
+    /**
+     * Ajoute une prime à une demande ouverte qui n'en a pas (auteur seulement).
+     *
+     * @return string `BOUNTY_SET`, `BOUNTY_INVALID`, `BOUNTY_FUNDS` ou `BOUNTY_REFUSED`.
+     */
+    public function addBounty(int $requestId, int $userId, int $amount): string
+    {
+        if (!$this->bounties->validAmount($amount)) {
+            return self::BOUNTY_INVALID;
+        }
+
+        try {
+            $this->connection->transaction(function () use ($requestId, $userId, $amount): void {
+                $this->poserPrime($requestId, $userId, $amount);
+            });
+        } catch (\DomainException $refus) {
+            return $refus->getMessage();
+        }
+
+        return self::BOUNTY_SET;
     }
 
     /** @return array<string, mixed>|null */
@@ -131,12 +178,36 @@ final class ContentRequestService
             return self::NOT_OPEN;
         }
 
-        if (!$this->requests->torrentIsActive($torrentId)) {
+        $uploader = $this->requests->activeTorrentUploader($torrentId);
+
+        if ($uploader === null) {
             return self::BAD_TORRENT;
         }
 
-        if (!$this->requests->markFilled($requestId, $torrentId, $actorId)) {
+        $verse = $this->connection->transaction(function () use ($requestId, $torrentId, $actorId, $uploader, $demande): bool {
+            if (!$this->requests->markFilled($requestId, $torrentId, $actorId)) {
+                return false;
+            }
+
+            $this->verserPrime($demande, $uploader);
+
+            return true;
+        });
+
+        if (!$verse) {
             return self::NOT_OPEN;
+        }
+
+        if ((int) $demande['bounty'] > 0 && $uploader !== (int) $demande['user_id']) {
+            $this->notifications->notify(
+                $uploader,
+                'request.reward',
+                'Vous recevez ' . (int) $demande['bounty'] . ' pts pour la demande « ' . $demande['title'] . ' ».',
+                '/demandes/' . $requestId,
+                $actorId,
+                'content_request',
+                $requestId,
+            );
         }
 
         $this->notifications->notify(
@@ -152,9 +223,58 @@ final class ContentRequestService
         return self::FILLED;
     }
 
+    /** Retire la demande d'un membre ; sa prime éventuelle lui est rendue. */
     public function cancel(int $requestId, int $userId): bool
     {
-        return $this->requests->deleteForUser($requestId, $userId);
+        return $this->connection->transaction(function () use ($requestId, $userId): bool {
+            $demande = $this->requests->detail($requestId);
+
+            if ($demande === null || !$this->requests->deleteForUser($requestId, $userId)) {
+                return false;
+            }
+
+            if ($demande['status'] === 'open') {
+                $this->bounties->refund($userId, $requestId, (int) $demande['bounty']);
+            }
+
+            return true;
+        });
+    }
+
+    /**
+     * À appeler dans une transaction : l'exception l'annule.
+     *
+     * @throws \DomainException `BOUNTY_REFUSED` (pas votre demande, fermée ou déjà primée)
+     *                          ou `BOUNTY_FUNDS` (solde insuffisant).
+     */
+    private function poserPrime(int $requestId, int $userId, int $amount): void
+    {
+        if (!$this->requests->setBounty($requestId, $userId, $amount)) {
+            throw new \DomainException(self::BOUNTY_REFUSED);
+        }
+
+        if (!$this->bounties->hold($userId, $requestId, $amount)) {
+            throw new \DomainException(self::BOUNTY_FUNDS);
+        }
+    }
+
+    /**
+     * L'uploader touche la prime ; s'il est lui-même le demandeur, elle lui
+     * revient simplement.
+     *
+     * @param array<string, mixed> $demande
+     */
+    private function verserPrime(array $demande, int $uploader): void
+    {
+        $prime = (int) $demande['bounty'];
+        $demandeur = (int) $demande['user_id'];
+        $id = (int) $demande['id'];
+
+        if ($uploader === $demandeur) {
+            $this->bounties->refund($demandeur, $id, $prime);
+        } else {
+            $this->bounties->reward($uploader, $id, $prime);
+        }
     }
 
     /**

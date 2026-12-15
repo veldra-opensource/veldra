@@ -14,7 +14,7 @@ final class ContentRequestRepository extends Repository
     protected string $table = 'content_requests';
 
     private const COLUMNS = 'r.`id`, r.`user_id`, r.`title`, r.`year`, r.`reference_url`, r.`description`, r.`status`,
-                    r.`tmdb_id`, r.`tmdb_type`, r.`resolution`, r.`anonymous`, r.`sheet`,
+                    r.`tmdb_id`, r.`tmdb_type`, r.`resolution`, r.`anonymous`, r.`bounty`, r.`sheet`,
                     r.`created_at`, r.`filled_at`, r.`filled_by`,
                     u.`username` AS `requester_name`,
                     c.`name` AS `category_name`, c.`slug` AS `category_slug`,
@@ -67,9 +67,35 @@ final class ContentRequestRepository extends Repository
     /** Le torrent existe-t-il et est-il publié ? */
     public function torrentIsActive(int $torrentId): bool
     {
-        return (int) $this->connection->scalar(
-            "SELECT COUNT(*) FROM `torrents` WHERE `id` = :id AND `status` = 'active'",
+        return $this->activeTorrentUploader($torrentId) !== null;
+    }
+
+    /**
+     * Auteur d'un torrent publié, ou null si le torrent n'existe pas ou n'est
+     * pas publié.
+     */
+    public function activeTorrentUploader(int $torrentId): ?int
+    {
+        $uploader = $this->connection->scalar(
+            "SELECT `uploader_id` FROM `torrents` WHERE `id` = :id AND `status` = 'active'",
             ['id' => $torrentId],
+        );
+
+        return $uploader === null || $uploader === false ? null : (int) $uploader;
+    }
+
+    /**
+     * Pose la prime d'une demande ouverte qui n'en a pas encore.
+     *
+     * @return bool false si la demande n'est pas à `$userId`, n'est plus
+     *              ouverte ou porte déjà une prime.
+     */
+    public function setBounty(int $id, int $userId, int $amount): bool
+    {
+        return $this->connection->execute(
+            "UPDATE `content_requests` SET `bounty` = :amount
+             WHERE `id` = :id AND `user_id` = :user_id AND `status` = 'open' AND `bounty` = 0",
+            ['amount' => $amount, 'id' => $id, 'user_id' => $userId],
         ) > 0;
     }
 

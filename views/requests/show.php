@@ -51,6 +51,9 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
             <?php if ($item['resolution'] !== null) : ?>
                 <span class="badge badge--accent">Qualité : <?= e($item['resolution']) ?></span>
             <?php endif; ?>
+            <?php if ((int) $item['bounty'] > 0) : ?>
+                <span class="badge badge--success"><?= e(number_format((int) $item['bounty'], 0, ',', ' ')) ?> pts de prime</span>
+            <?php endif; ?>
             <?php foreach (($fiche['genres'] ?? []) as $genre) : ?>
                 <span class="badge badge--neutral"><?= e((string) $genre) ?></span>
             <?php endforeach; ?>
@@ -111,6 +114,21 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
                     'attributes' => ['min' => '1'],
                 ]) ?>
                 <button class="button button--primary" type="submit">Marquer remplie</button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($mine && (int) $item['bounty'] === 0) : ?>
+        <section class="card request-status">
+            <h2 class="request-sheet__heading">Ajouter une prime</h2>
+            <form class="request-status__form" method="post" action="/demandes/<?= e($item['id']) ?>/prime">
+                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                <div class="field">
+                    <label class="field__label" for="champ-bounty">Points</label>
+                    <input class="field__input" type="number" id="champ-bounty" name="bounty" min="1" required>
+                    <p class="field__hint">Mis de côté tout de suite, versés à l'uploader, rendus si vous retirez la demande.</p>
+                </div>
+                <button class="button button--primary" type="submit">Poser la prime</button>
             </form>
         </section>
     <?php endif; ?>

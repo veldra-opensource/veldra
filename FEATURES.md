@@ -672,6 +672,24 @@ Chaque torrent possède :
 
 ---
 
+## Demandes de contenu
+
+- Tout membre ouvre une demande (`/demandes/creer`) : titre, année, catégorie,
+  qualité souhaitée (480p à 2160p), précisions, lien de référence, option
+  « anonyme » (pseudo masqué sauf pour l'auteur et le staff).
+- Si le lien est une fiche TMDB, la fiche (affiche, synopsis, genres,
+  réalisation, distribution) est lue une fois à la création et conservée ;
+  la page `/demandes/{id}` ne rappelle jamais TMDB.
+- **Prime en points** (100 à 50 000) : posée à la création ou ensuite, une
+  seule par demande, par l'auteur. Les points quittent son solde tout de suite
+  (registre `bonus_events`, raison `request_bounty`), sont versés à l'uploader
+  du torrent qui remplit la demande (`request_reward`) ou rendus si la demande
+  est retirée (`request_refund`) ou remplie par son propre auteur. Les trois
+  mouvements sont idempotents.
+- Le staff (`torrent.validate`) remplit une demande en la liant à un torrent
+  publié ; elle ne se remplit qu'une fois. Le demandeur, et l'uploader s'il y a
+  une prime, sont notifiés.
+
 ## Favoris
 
 L'utilisateur peut sauvegarder :
