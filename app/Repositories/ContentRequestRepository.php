@@ -13,25 +13,26 @@ final class ContentRequestRepository extends Repository
 {
     protected string $table = 'content_requests';
 
+    private const COLUMNS = 'r.`id`, r.`user_id`, r.`title`, r.`year`, r.`reference_url`, r.`description`, r.`status`,
+                    r.`tmdb_id`, r.`tmdb_type`, r.`resolution`, r.`anonymous`, r.`sheet`,
+                    r.`created_at`, r.`filled_at`, r.`filled_by`,
+                    u.`username` AS `requester_name`,
+                    c.`name` AS `category_name`, c.`slug` AS `category_slug`,
+                    t.`id` AS `torrent_id`, t.`title` AS `torrent_title`';
+
+    private const JOINS = 'FROM `content_requests` r
+             JOIN `users` u ON u.`id` = r.`user_id`
+             LEFT JOIN `torrent_categories` c ON c.`id` = r.`category_id`
+             LEFT JOIN `torrents` t ON t.`id` = r.`torrent_id`';
+
     /**
      * Crée une demande ouverte.
+     *
+     * @param array<string, mixed> $fields Colonnes de `content_requests`.
      */
-    public function create(
-        int $userId,
-        string $title,
-        ?string $description,
-        ?int $categoryId,
-        ?int $year,
-        ?string $referenceUrl,
-    ): int {
-        return $this->insert([
-            'user_id' => $userId,
-            'title' => $title,
-            'year' => $year,
-            'reference_url' => $referenceUrl,
-            'description' => $description,
-            'category_id' => $categoryId,
-        ]);
+    public function create(array $fields): int
+    {
+        return $this->insert($fields);
     }
 
     /**
@@ -42,31 +43,50 @@ final class ContentRequestRepository extends Repository
     public function paginate(int $limit, int $offset): array
     {
         return $this->connection->select(
-            "SELECT r.`id`, r.`user_id`, r.`title`, r.`year`, r.`reference_url`, r.`description`, r.`status`,
-                    r.`created_at`, r.`filled_at`,
-                    u.`username` AS `requester_name`,
-                    c.`name` AS `category_name`, c.`slug` AS `category_slug`,
-                    t.`id` AS `torrent_id`, t.`title` AS `torrent_title`
-             FROM `content_requests` r
-             JOIN `users` u ON u.`id` = r.`user_id`
-             LEFT JOIN `torrent_categories` c ON c.`id` = r.`category_id`
-             LEFT JOIN `torrents` t ON t.`id` = r.`torrent_id`
+            'SELECT ' . self::COLUMNS . ' ' . self::JOINS . "
              ORDER BY (r.`status` = 'open') DESC, r.`created_at` DESC, r.`id` DESC
-             LIMIT " . max(1, $limit) . " OFFSET " . max(0, $offset)
+             LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset)
         );
     }
 
     /**
-     * Marque une demande comme remplie, en la liant éventuellement à un torrent.
+     * Une demande avec son demandeur, sa catégorie et son torrent.
+     *
+     * @return array<string, mixed>|null
      */
-    public function markFilled(int $id, ?int $torrentId): void
+    public function detail(int $id): ?array
     {
-        $this->connection->execute(
-            "UPDATE `content_requests`
-             SET `status` = 'filled', `torrent_id` = :torrent_id, `filled_at` = NOW()
-             WHERE `id` = :id",
-            ['torrent_id' => $torrentId, 'id' => $id],
+        $lignes = $this->connection->select(
+            'SELECT ' . self::COLUMNS . ' ' . self::JOINS . ' WHERE r.`id` = :id LIMIT 1',
+            ['id' => $id],
         );
+
+        return $lignes[0] ?? null;
+    }
+
+    /** Le torrent existe-t-il et est-il publié ? */
+    public function torrentIsActive(int $torrentId): bool
+    {
+        return (int) $this->connection->scalar(
+            "SELECT COUNT(*) FROM `torrents` WHERE `id` = :id AND `status` = 'active'",
+            ['id' => $torrentId],
+        ) > 0;
+    }
+
+    /**
+     * Marque une demande ouverte comme remplie, en la liant à un torrent.
+     *
+     * @return bool false si la demande n'existe pas ou n'est plus ouverte : un
+     *              remplissage ne se fait qu'une fois.
+     */
+    public function markFilled(int $id, ?int $torrentId, ?int $filledBy): bool
+    {
+        return $this->connection->execute(
+            "UPDATE `content_requests`
+             SET `status` = 'filled', `torrent_id` = :torrent_id, `filled_by` = :filled_by, `filled_at` = NOW()
+             WHERE `id` = :id AND `status` = 'open'",
+            ['torrent_id' => $torrentId, 'filled_by' => $filledBy, 'id' => $id],
+        ) > 0;
     }
 
     /**

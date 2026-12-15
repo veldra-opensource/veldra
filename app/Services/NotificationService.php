@@ -82,6 +82,7 @@ final class NotificationService
 
         // --- Site ---
         'announcement' => ['label' => 'annonce officielle', 'group' => 'site', 'preference' => 'notify.announcement'],
+        'request.filled' => ['label' => 'demande de contenu remplie', 'group' => 'site', 'preference' => null],
     ];
 
     /**

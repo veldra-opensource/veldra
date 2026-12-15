@@ -44,7 +44,7 @@ $view->start('content');
             'name' => 'reference_url',
             'label' => 'Lien de référence',
             'type' => 'url',
-            'hint' => 'Lien IMDB, TMDB, AlloCiné… pour identifier précisément le contenu. Facultatif.',
+            'hint' => 'Un lien TMDB (themoviedb.org/movie/… ou /tv/…) affiche automatiquement l\'affiche, le synopsis et la distribution. IMDB, AlloCiné… restent acceptés. Facultatif.',
         ]) ?>
 
         <?= $view->include('components.field', [
@@ -65,6 +65,23 @@ $view->start('content');
             </select>
             <p class="field__hint">La catégorie où le contenu devrait être publié. (facultatif)</p>
         </div>
+
+        <div class="field">
+            <label class="field__label" for="champ-resolution">Qualité souhaitée</label>
+            <select class="field__input" id="champ-resolution" name="resolution">
+                <option value="">— Peu importe —</option>
+                <?php foreach ($resolutions as $resolution) : ?>
+                    <option value="<?= e($resolution) ?>"><?= e($resolution) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <p class="field__hint">La résolution minimale que vous attendez. (facultatif)</p>
+        </div>
+
+        <div class="field field--checkbox">
+            <input class="field__checkbox" type="checkbox" id="champ-anonymous" name="anonymous" value="1">
+            <label class="field__label" for="champ-anonymous">Demande anonyme</label>
+        </div>
+        <p class="field__hint">Votre pseudo n'apparaît ni dans la liste ni sur la fiche. Le staff le voit toujours.</p>
 
         <div class="form-actions">
             <a class="button button--ghost" href="/demandes">Annuler</a>

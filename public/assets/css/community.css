@@ -1310,6 +1310,105 @@
     opacity: 0.75;
 }
 
+.request {
+    display: flex;
+    gap: var(--space-4);
+    padding: var(--space-4);
+}
+
+.request__thumb {
+    flex: 0 0 4.5rem;
+    min-height: 6.5rem;
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+    overflow: hidden;
+}
+
+.request__thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.request__main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.request__title {
+    margin: 0 0 var(--space-2);
+    font-size: 1.125rem;
+}
+
+.request__title a {
+    color: inherit;
+}
+
+.request__year {
+    color: var(--color-text-muted);
+    font-weight: 400;
+}
+
+.request__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: 0 0 var(--space-2);
+}
+
+.request-sheet {
+    display: flex;
+    gap: var(--space-5);
+    padding: var(--space-5);
+    margin-bottom: var(--space-4);
+}
+
+.request-sheet__poster {
+    flex: 0 0 12rem;
+    align-self: flex-start;
+    width: 12rem;
+    border-radius: var(--radius-md);
+}
+
+.request-sheet__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.request-sheet__overview {
+    margin: 0 0 var(--space-3);
+    line-height: 1.6;
+}
+
+.request-sheet__heading {
+    margin: var(--space-4) 0 var(--space-2);
+    font-size: 1rem;
+}
+
+.request-status {
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+}
+
+.request-status__form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--space-3);
+}
+
+@media (max-width: 40rem) {
+    .request-sheet {
+        flex-direction: column;
+    }
+
+    .request-sheet__poster {
+        width: 8rem;
+        flex-basis: auto;
+    }
+}
+
 .request__desc {
     margin: 0 0 var(--space-2);
 }

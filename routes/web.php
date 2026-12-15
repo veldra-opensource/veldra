@@ -281,6 +281,7 @@ $router->post('/chat/membres/{userId:\d+}/silence/lever', [ChatController::class
 
 $router->get('/demandes', [ContentRequestController::class, 'index'])->setName('requests');
 $router->get('/demandes/creer', [ContentRequestController::class, 'create'])->setName('requests.create');
+$router->get('/demandes/{id:\d+}', [ContentRequestController::class, 'show'])->setName('requests.show');
 $router->post('/demandes', [ContentRequestController::class, 'store'])->setName('requests.store');
 $router->post('/demandes/{id:\d+}/annuler', [ContentRequestController::class, 'cancel'])->setName('requests.cancel');
 
