@@ -10,6 +10,8 @@ declare(strict_types=1);
  * @var array<string, mixed> $item
  * @var int $currentUserId
  * @var bool $isStaff
+ * @var bool $hasVoted
+ * @var array<int, array<string, mixed>> $comments
  * @var string $csrfToken
  */
 
@@ -34,7 +36,20 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
         </p>
     </div>
 
-    <a class="button button--ghost" href="/demandes">Toutes les demandes</a>
+    <div class="request-sheet__actions">
+        <?php if (!$mine) : ?>
+            <form method="post" action="/demandes/<?= e($item['id']) ?>/vote">
+                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                <button class="button <?= $hasVoted ? 'button--primary' : 'button--ghost' ?>" type="submit"
+                        <?= (!$hasVoted && $filled) ? 'disabled' : '' ?>>
+                    <?= $hasVoted ? 'Vous voulez aussi cette demande' : 'Moi aussi' ?> · <?= e((string) (int) $item['vote_count']) ?>
+                </button>
+            </form>
+        <?php else : ?>
+            <span class="badge badge--neutral"><?= e((string) (int) $item['vote_count']) ?> « moi aussi »</span>
+        <?php endif; ?>
+        <a class="button button--ghost" href="/demandes">Toutes les demandes</a>
+    </div>
 </header>
 
 <section class="card request-sheet">
@@ -143,4 +158,12 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
             </form>
         </section>
 <?php endif; ?>
+
+<?= $view->include('requests.partials.comments', [
+    'item' => $item,
+    'comments' => $comments,
+    'currentUserId' => $currentUserId,
+    'isStaff' => $isStaff,
+    'csrfToken' => $csrfToken,
+]) ?>
 <?php $view->stop(); ?>

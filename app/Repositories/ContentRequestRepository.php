@@ -14,7 +14,7 @@ final class ContentRequestRepository extends Repository
     protected string $table = 'content_requests';
 
     private const COLUMNS = 'r.`id`, r.`user_id`, r.`title`, r.`year`, r.`reference_url`, r.`description`, r.`status`,
-                    r.`tmdb_id`, r.`tmdb_type`, r.`resolution`, r.`anonymous`, r.`bounty`, r.`sheet`,
+                    r.`tmdb_id`, r.`tmdb_type`, r.`resolution`, r.`anonymous`, r.`bounty`, r.`vote_count`, r.`sheet`,
                     r.`created_at`, r.`filled_at`, r.`filled_by`,
                     u.`username` AS `requester_name`,
                     c.`name` AS `category_name`, c.`slug` AS `category_slug`,
@@ -36,7 +36,7 @@ final class ContentRequestRepository extends Repository
     }
 
     /**
-     * Liste paginée, ouvertes d'abord, avec demandeur, catégorie et torrent lié.
+     * Liste paginée, ouvertes d'abord, les plus votées en tête, avec demandeur, catégorie et torrent lié.
      *
      * @return array<int, array<string, mixed>>
      */
@@ -44,7 +44,7 @@ final class ContentRequestRepository extends Repository
     {
         return $this->connection->select(
             'SELECT ' . self::COLUMNS . ' ' . self::JOINS . "
-             ORDER BY (r.`status` = 'open') DESC, r.`created_at` DESC, r.`id` DESC
+             ORDER BY (r.`status` = 'open') DESC, r.`vote_count` DESC, r.`created_at` DESC, r.`id` DESC
              LIMIT " . max(1, $limit) . ' OFFSET ' . max(0, $offset)
         );
     }

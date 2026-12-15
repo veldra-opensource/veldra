@@ -7,6 +7,7 @@ use AtlasTorrent\Core\Container;
 use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Community\ContentRequestCommunityService;
 use AtlasTorrent\Services\Community\ContentRequestService;
 use AtlasTorrent\Services\Community\RequestBountyService;
 
@@ -35,6 +36,7 @@ return static function (TestRunner $test): void {
     $test->suite('Demandes de contenu');
 
     $service = $container->make(ContentRequestService::class);
+    $social = $container->make(ContentRequestCommunityService::class);
 
     $creerCompte = static function () use ($connection): int {
         $username = 'demande_' . bin2hex(random_bytes(4));
@@ -218,6 +220,37 @@ return static function (TestRunner $test): void {
         $test->assert('le staff supprime une demande', $service->cancel($id5, $staff, true));
         $test->same('la prime revient au demandeur', 700.0, $solde($auteur));
         $test->assert('le staff supprime aussi une demande remplie', $service->cancel($id4, $staff, true));
+
+        // --- Votes et commentaires -------------------------------------------
+        $id6 = $service->create($auteur, $champs);
+        $test->assert('on ne vote pas pour sa propre demande', $social->toggleVote($id6, $auteur) === null);
+        $test->same('premier vote', ['voted' => true, 'count' => 1], $social->toggleVote($id6, $autre));
+        $test->same('deuxième membre', ['voted' => true, 'count' => 2], $social->toggleVote($id6, $staff));
+        $test->assert('le vote est mémorisé', $social->hasVoted($id6, $autre));
+        $test->same('retrait du vote', ['voted' => false, 'count' => 1], $social->toggleVote($id6, $autre));
+
+        $test->assert('commentaire vide refusé', !$social->addComment($id6, $autre, '   '));
+        $test->assert('commentaire trop long refusé', !$social->addComment($id6, $autre, str_repeat('a', 2001)));
+        $test->assert('commentaire accepté', $social->addComment($id6, $autre, 'Dispo en 4K chez moi'));
+        $test->same('le demandeur est prévenu', 1, (int) $connection->scalar(
+            "SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :u AND `type` = 'request.comment'",
+            ['u' => $auteur],
+        ));
+        $test->assert('l\'auteur se commente sans notification', $social->addComment($id6, $auteur, 'Merci'));
+        $test->same('une seule notification', 1, (int) $connection->scalar(
+            "SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :u AND `type` = 'request.comment'",
+            ['u' => $auteur],
+        ));
+        $liste = $social->comments($id6);
+        $test->same('deux commentaires listés', 2, count($liste));
+        $premier = (int) $liste[0]['id'];
+        $test->assert('un tiers ne supprime pas', !$social->deleteComment($premier, $id6, $staff, false));
+        $test->assert('l\'auteur supprime le sien', $social->deleteComment($premier, $id6, $autre, false));
+        $test->assert('le staff supprime n\'importe lequel', $social->deleteComment((int) $liste[1]['id'], $id6, $staff, true));
+
+        $id7 = $service->create($auteur, $champs);
+        $service->fill($id7, $publie, $staff);
+        $test->assert('pas de nouveau vote sur une demande remplie', $social->toggleVote($id7, $autre) === null);
 
         $test->same(
             'bornes cohérentes',

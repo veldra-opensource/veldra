@@ -82,6 +82,7 @@ final class NotificationService
 
         // --- Site ---
         'announcement' => ['label' => 'annonce officielle', 'group' => 'site', 'preference' => 'notify.announcement'],
+        'request.comment' => ['label' => 'commentaire sur votre demande', 'group' => 'site', 'preference' => null],
         'request.reward' => ['label' => 'prime de demande reçue', 'group' => 'site', 'preference' => null],
         'request.filled' => ['label' => 'demande de contenu remplie', 'group' => 'site', 'preference' => null],
     ];

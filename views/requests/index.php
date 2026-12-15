@@ -64,6 +64,9 @@ $items = $pagination['items'];
                         <?php if ($item['resolution'] !== null) : ?>
                             <span class="badge badge--accent"><?= e($item['resolution']) ?></span>
                         <?php endif; ?>
+                        <?php if ((int) $item['vote_count'] > 0) : ?>
+                            <span class="badge badge--neutral"><?= e((string) (int) $item['vote_count']) ?> « moi aussi »</span>
+                        <?php endif; ?>
                         <?php if ((int) $item['bounty'] > 0) : ?>
                             <span class="badge badge--success"><?= e(number_format((int) $item['bounty'], 0, ',', ' ')) ?> pts</span>
                         <?php endif; ?>
