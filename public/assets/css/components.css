@@ -281,6 +281,7 @@
 .badge--warning { background-color: color-mix(in srgb, var(--color-warning) 15%, transparent); color: var(--color-warning); }
 .badge--danger  { background-color: color-mix(in srgb, var(--color-danger) 15%, transparent);  color: var(--color-danger); }
 .badge--info    { background-color: color-mix(in srgb, var(--color-info) 15%, transparent);    color: var(--color-info); }
+.badge--neutral { background-color: var(--color-surface-raised); color: var(--color-text-muted); border-color: var(--color-border); }
 .badge--accent  { background-color: color-mix(in srgb, var(--color-accent) 15%, transparent);  color: var(--color-accent); }
 .badge--neutral { background-color: var(--color-surface-raised); color: var(--color-text-muted); }
 

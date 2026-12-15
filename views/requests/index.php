@@ -57,12 +57,12 @@ $items = $pagination['items'];
                     </h2>
 
                     <p class="request__tags">
-                        <span class="badge<?= $filled ? ' badge--success' : '' ?>"><?= $filled ? 'Remplie' : 'Ouverte' ?></span>
+                        <span class="badge <?= $filled ? 'badge--success' : 'badge--warning' ?>"><?= $filled ? 'Remplie' : 'Ouverte' ?></span>
                         <?php if ($item['category_name'] !== null) : ?>
-                            <span class="badge"><?= e($item['category_name']) ?></span>
+                            <span class="badge badge--info"><?= e($item['category_name']) ?></span>
                         <?php endif; ?>
                         <?php if ($item['resolution'] !== null) : ?>
-                            <span class="badge"><?= e($item['resolution']) ?></span>
+                            <span class="badge badge--accent"><?= e($item['resolution']) ?></span>
                         <?php endif; ?>
                     </p>
 
