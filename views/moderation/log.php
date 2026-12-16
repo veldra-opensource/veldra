@@ -108,7 +108,7 @@ $exportUrl = '/moderation/journal/export?' . http_build_query(array_filter($quer
                                 <?= e($entry['staff_name']) ?>
                             </a>
                         <?php else : ?>
-                            <?= e($entry['staff_name'] ?? ($entry['action'] === 'torrent.auto_rejected' ? 'automatique' : 'compte supprimé')) ?>
+                            <?= e(\AtlasTorrent\Support\ModerationActor::name($entry['staff_name'], (string) $entry['action'])) ?>
                         <?php endif; ?>
                     </td>
                     <td><?= $view->include('partials.moderation-action', ['action' => $entry['action']]) ?></td>

@@ -22,6 +22,7 @@ declare(strict_types=1);
 $libelles = [
     'torrent.approved' => 'Torrent mis en ligne',
     'torrent.rejected' => 'Torrent refusé',
+    'torrent.auto_approved_after_seed' => 'Torrent validé automatiquement après mise en seed',
     'torrent.auto_rejected' => 'Torrent refusé automatiquement (sans seed)',
     'torrent.removed' => 'Torrent retiré',
     'comment.deleted' => 'Commentaires supprimés',
