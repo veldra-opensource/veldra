@@ -7,6 +7,7 @@ use AtlasTorrent\Controllers\Api\TorznabController;
 use AtlasTorrent\Controllers\Api\OpenRequestsController;
 use AtlasTorrent\Controllers\Api\TorrentSubmissionController;
 use AtlasTorrent\Controllers\Api\TorrentVersionsController;
+use AtlasTorrent\Controllers\Api\TmdbSearchController;
 use AtlasTorrent\Controllers\Api\V1Controller;
 use AtlasTorrent\Core\Routing\Router;
 use AtlasTorrent\Controllers\Api\Mobile\MobileAdminController;
@@ -52,6 +53,7 @@ $router->group(
         $router->get('/torrents', [V1Controller::class, 'torrents'])->setName('api.v1.torrents');
         $router->get('/demandes', [OpenRequestsController::class, 'index'])->setName('api.v1.requests');
         $router->get('/torrents/existants', [TorrentVersionsController::class, 'index'])->setName('api.v1.torrents.existing');
+        $router->get('/tmdb/recherche', [TmdbSearchController::class, 'index'])->setName('api.v1.tmdb.search');
         $router->post('/torrents/en-attente', [TorrentSubmissionController::class, 'storePending'])->setName('api.v1.torrents.pending');
         $router->post('/torrents', [TorrentSubmissionController::class, 'store'])->setName('api.v1.torrents.store');
         $router->get('/torrents/{id:\d+}', [V1Controller::class, 'torrent'])->setName('api.v1.torrent');
