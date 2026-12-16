@@ -284,6 +284,15 @@ return static function (TestRunner $test): void {
         $test->assert('la demande remplie n\'est plus proposée', !$service->isOpen($id8));
         $test->assert('une demande ouverte est proposée', $service->isOpen($id6));
 
+        // Retrait après remplissage : la prime a déjà été versée, rien n'est rendu.
+        $crediter($auteur, 1000.0);
+        $id9 = $service->create($auteur, ['bounty' => 100] + $champs);
+        $soldeAuteur = $solde($auteur);
+        $service->fill($id9, $publie, $staff);
+        $test->assert('une demande remplie se retire', $service->cancel($id9, $auteur));
+        $test->same('aucun remboursement après versement', $soldeAuteur, $solde($auteur));
+        $test->assert('demande inconnue : rien à retirer', !$service->cancel(999999999, $auteur));
+
         $test->same(
             'bornes cohérentes',
             true,
