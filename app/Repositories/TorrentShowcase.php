@@ -12,15 +12,24 @@ namespace AtlasTorrent\Repositories;
  */
 trait TorrentShowcase
 {
+    private const SEEDED = ' AND (t.`seeders` + t.`public_seeders`) > 0';
+
     /**
      * Dernières mises en ligne, toutes catégories confondues.
      *
      * @param list<int> $favoriteIds
      * @return array<int, array<string, mixed>>
      */
-    public function latest(int $limit, array $favoriteIds = [], int $userId = 0, bool $hideAdult = false): array
-    {
-        return $this->listQuery("t.`status` = 'active'", [], $limit, $favoriteIds, $userId, $hideAdult);
+    public function latest(
+        int $limit,
+        array $favoriteIds = [],
+        int $userId = 0,
+        bool $hideAdult = false,
+        bool $seededOnly = false,
+    ): array {
+        $where = "t.`status` = 'active'" . ($seededOnly ? self::SEEDED : '');
+
+        return $this->listQuery($where, [], $limit, $favoriteIds, $userId, $hideAdult);
     }
     /**
      * Exclusivités du site, de la plus récente à la plus ancienne.
@@ -28,10 +37,15 @@ trait TorrentShowcase
      * @param list<int> $favoriteIds
      * @return array<int, array<string, mixed>>
      */
-    public function exclusives(int $limit, array $favoriteIds = [], int $userId = 0, bool $hideAdult = false): array
-    {
+    public function exclusives(
+        int $limit,
+        array $favoriteIds = [],
+        int $userId = 0,
+        bool $hideAdult = false,
+        bool $seededOnly = false,
+    ): array {
         return $this->listQuery(
-            "t.`status` = 'active' AND t.`is_exclusive` = 1",
+            "t.`status` = 'active' AND t.`is_exclusive` = 1" . ($seededOnly ? self::SEEDED : ''),
             [],
             $limit,
             $favoriteIds,

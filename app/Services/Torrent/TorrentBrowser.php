@@ -283,8 +283,8 @@ final class TorrentBrowser
         $favoriteIds = $userId > 0 ? $this->favorites->idsForUser($userId) : [];
         $hideAdult = $this->hideAdult($userId);
 
-        $latest = $this->torrents->latest($limit, $favoriteIds, $userId, $hideAdult);
-        $exclusives = $this->torrents->exclusives($limit, $favoriteIds, $userId, $hideAdult);
+        $latest = $this->torrents->latest($limit, $favoriteIds, $userId, $hideAdult, true);
+        $exclusives = $this->torrents->exclusives($limit, $favoriteIds, $userId, $hideAdult, true);
 
         $ensemble = array_merge($latest, $exclusives);
         $this->hydrateStats($ensemble);

@@ -1155,3 +1155,9 @@ Veldra doit être :
 - complète pour les experts
 
 Chaque fonctionnalité doit améliorer l'expérience utilisateur.
+
+## Accueil : torrents sans seeder
+
+Les deux vitrines de l'accueil (exclusivités et dernières sorties) masquent les
+torrents sans aucun seeder. Ils restent dans le catalogue et sur leur fiche, et
+reviennent à l'accueil après la recopie des compteurs (tâche `torrent-swarm`).
