@@ -23,6 +23,7 @@ use AtlasTorrent\Tasks\SwarmHistoryTask;
 use AtlasTorrent\Tasks\SwarmRescueTask;
 use AtlasTorrent\Tasks\TitleNormalizationTask;
 use AtlasTorrent\Tasks\TmdbBackfillTask;
+use AtlasTorrent\Tasks\TorrentSwarmTask;
 use AtlasTorrent\Tasks\TrackerReconcileTask;
 use AtlasTorrent\Tasks\TrackerRetryTask;
 use AtlasTorrent\Tasks\TrackerStatsTask;
@@ -43,6 +44,7 @@ final class TaskCatalog
         TrackerRetryTask::class,
         TrackerReconcileTask::class,
         TrackerStatsTask::class,
+        TorrentSwarmTask::class,
         EventClosureTask::class,
         WarningExpiryTask::class,
         FreeleechExpiryTask::class,
