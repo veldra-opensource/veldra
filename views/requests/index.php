@@ -45,6 +45,8 @@ $items = $pagination['items'];
                 <a class="request__thumb" href="/demandes/<?= e($item['id']) ?>" tabindex="-1" aria-hidden="true">
                     <?php if (($item['sheet']['poster'] ?? null) !== null) : ?>
                         <img src="<?= e($item['sheet']['poster']) ?>" alt="" loading="lazy">
+                    <?php else : ?>
+                        <?= $view->include('components.icon', ['name' => 'image', 'class' => 'request__empty']) ?>
                     <?php endif; ?>
                 </a>
 
