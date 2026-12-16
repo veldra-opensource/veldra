@@ -71,6 +71,34 @@ final class ContentRequestRepository extends Repository
         return $lignes[0] ?? null;
     }
 
+    /**
+     * Verrouille une demande jusqu'à la fin de la transaction et la relit.
+     *
+     * Sert à ne décider (verser, rembourser) que sur un état que personne ne
+     * peut changer en parallèle. À appeler dans une transaction.
+     *
+     * @return array{id: int, user_id: int, status: string, bounty: int, title: string}|null
+     */
+    public function lockForUpdate(int $id): ?array
+    {
+        $lignes = $this->connection->select(
+            'SELECT `id`, `user_id`, `status`, `bounty`, `title` FROM `content_requests` WHERE `id` = :id FOR UPDATE',
+            ['id' => $id],
+        );
+
+        if ($lignes === []) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $lignes[0]['id'],
+            'user_id' => (int) $lignes[0]['user_id'],
+            'status' => (string) $lignes[0]['status'],
+            'bounty' => (int) $lignes[0]['bounty'],
+            'title' => (string) $lignes[0]['title'],
+        ];
+    }
+
     /** Le torrent existe-t-il et est-il publié ? */
     public function torrentIsActive(int $torrentId): bool
     {

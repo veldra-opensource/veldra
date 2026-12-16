@@ -184,19 +184,28 @@ final class ContentRequestService
             return self::BAD_TORRENT;
         }
 
-        $verse = $this->connection->transaction(function () use ($requestId, $torrentId, $actorId, $uploader, $demande): bool {
-            if (!$this->requests->markFilled($requestId, $torrentId, $actorId)) {
-                return false;
+        $verse = $this->connection->transaction(function () use ($requestId, $torrentId, $actorId, $uploader): ?array {
+            // État relu sous verrou : une prime posée ou une demande retirée
+            // entre-temps ne doit ni être versée sur un montant périmé ni
+            // l'être deux fois.
+            $verrou = $this->requests->lockForUpdate($requestId);
+
+            if ($verrou === null || $verrou['status'] !== 'open'
+                || !$this->requests->markFilled($requestId, $torrentId, $actorId)
+            ) {
+                return null;
             }
 
-            $this->verserPrime($demande, $uploader);
+            $this->verserPrime($verrou, $uploader);
 
-            return true;
+            return $verrou;
         });
 
-        if (!$verse) {
+        if ($verse === null) {
             return self::NOT_OPEN;
         }
+
+        $demande['bounty'] = $verse['bounty'];
 
         if ((int) $demande['bounty'] > 0 && $uploader !== (int) $demande['user_id']) {
             $this->notifications->notify(
@@ -280,9 +289,11 @@ final class ContentRequestService
     public function cancel(int $requestId, int $userId, bool $asStaff = false): bool
     {
         return $this->connection->transaction(function () use ($requestId, $userId, $asStaff): bool {
-            $demande = $this->requests->detail($requestId);
+            // Sous verrou : un remplissage en cours est attendu, sinon la prime
+            // serait versée à l'uploader puis rendue à l'auteur.
+            $demande = $this->requests->lockForUpdate($requestId);
 
-            if ($demande === null || (!$asStaff && (int) $demande['user_id'] !== $userId)) {
+            if ($demande === null || (!$asStaff && $demande['user_id'] !== $userId)) {
                 return false;
             }
 
@@ -291,7 +302,7 @@ final class ContentRequestService
             }
 
             if ($demande['status'] === 'open') {
-                $this->bounties->refund((int) $demande['user_id'], $requestId, (int) $demande['bounty']);
+                $this->bounties->refund($demande['user_id'], $requestId, $demande['bounty']);
             }
 
             return true;
@@ -319,7 +330,7 @@ final class ContentRequestService
      * L'uploader touche la prime ; s'il est lui-même le demandeur, elle lui
      * revient simplement.
      *
-     * @param array<string, mixed> $demande
+     * @param array{id: int, user_id: int, bounty: int} $demande
      */
     private function verserPrime(array $demande, int $uploader): void
     {
