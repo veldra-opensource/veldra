@@ -684,8 +684,10 @@ Chaque torrent possède :
   seule par demande, par l'auteur. Les points quittent son solde tout de suite
   (registre `bonus_events`, raison `request_bounty`), sont versés à l'uploader
   du torrent qui remplit la demande (`request_reward`) ou rendus si la demande
-  est retirée (`request_refund`) ou remplie par son propre auteur. Les trois
+  est supprimée par le staff (`request_refund`) ou remplie par son propre auteur. Les trois
   mouvements sont idempotents.
+- **Suppression** : réservée au staff (`torrent.validate`). L'auteur ne peut pas
+  retirer sa demande.
 - **Votes « moi aussi »** : un membre appuie la demande ouverte d'un autre
   (un vote, retirable). Le compteur classe la liste (ouvertes d'abord, les plus
   votées en tête). **Commentaires** à plat (2 000 caractères, texte brut) ;

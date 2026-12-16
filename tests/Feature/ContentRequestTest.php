@@ -138,8 +138,8 @@ return static function (TestRunner $test): void {
             $service->fill(2147483000, $publie, $staff),
         );
 
-        $test->assert('un autre membre ne peut pas retirer la demande', !$service->cancel($invalide, $autre));
-        $test->assert('l\'auteur peut retirer sa demande', $service->cancel($invalide, $auteur));
+        $test->assert('un membre ne peut pas supprimer la demande', !$service->cancel($invalide, false));
+        $test->assert('le staff peut la supprimer', $service->cancel($invalide, true));
 
         // --- Prime en points -------------------------------------------------
         $solde = static fn (int $compte): float => (float) $connection->scalar(
@@ -206,8 +206,8 @@ return static function (TestRunner $test): void {
 
         $id3 = $service->create($auteur, ['bounty' => 200] + $champs);
         $test->same('prime posée à la création', 500.0, $solde($auteur));
-        $test->assert('retrait de la demande', $service->cancel($id3, $auteur));
-        $test->same('prime rendue au retrait', 700.0, $solde($auteur));
+        $test->assert('suppression par le staff', $service->cancel($id3, true));
+        $test->same('prime rendue à la suppression', 700.0, $solde($auteur));
 
         $id4 = $service->create($auteur, ['bounty' => 100] + $champs);
         $propre = $poser($auteur, 'active');
@@ -216,10 +216,10 @@ return static function (TestRunner $test): void {
         $test->same('auto-remplissage : prime rendue', 700.0, $solde($auteur));
 
         $id5 = $service->create($auteur, ['bounty' => 100] + $champs);
-        $test->assert('un autre membre ne supprime pas', !$service->cancel($id5, $autre));
-        $test->assert('le staff supprime une demande', $service->cancel($id5, $staff, true));
+        $test->assert('un membre ne supprime pas', !$service->cancel($id5, false));
+        $test->assert('le staff supprime une demande', $service->cancel($id5, true));
         $test->same('la prime revient au demandeur', 700.0, $solde($auteur));
-        $test->assert('le staff supprime aussi une demande remplie', $service->cancel($id4, $staff, true));
+        $test->assert('le staff supprime aussi une demande remplie', $service->cancel($id4, true));
 
         // --- Votes et commentaires -------------------------------------------
         $id6 = $service->create($auteur, $champs);
@@ -289,9 +289,9 @@ return static function (TestRunner $test): void {
         $id9 = $service->create($auteur, ['bounty' => 100] + $champs);
         $soldeAuteur = $solde($auteur);
         $service->fill($id9, $publie, $staff);
-        $test->assert('une demande remplie se retire', $service->cancel($id9, $auteur));
+        $test->assert('une demande remplie se supprime', $service->cancel($id9, true));
         $test->same('aucun remboursement après versement', $soldeAuteur, $solde($auteur));
-        $test->assert('demande inconnue : rien à retirer', !$service->cancel(999999999, $auteur));
+        $test->assert('demande inconnue : rien à retirer', !$service->cancel(999999999, true));
 
         $test->same(
             'bornes cohérentes',

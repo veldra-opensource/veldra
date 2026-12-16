@@ -282,18 +282,23 @@ final class ContentRequestService
     }
 
     /**
-     * Retire une demande : son auteur, ou le staff (`$asStaff`). La prime d'une
-     * demande encore ouverte est rendue à l'auteur ; une demande remplie l'a
-     * déjà versée.
+     * Supprime une demande : réservé au staff (`$asStaff`), pour qu'un auteur ne
+     * puisse pas reprendre sa prime pendant qu'un uploader y répond. La prime
+     * d'une demande encore ouverte est rendue à l'auteur ; une demande remplie
+     * l'a déjà versée.
      */
-    public function cancel(int $requestId, int $userId, bool $asStaff = false): bool
+    public function cancel(int $requestId, bool $asStaff): bool
     {
-        return $this->connection->transaction(function () use ($requestId, $userId, $asStaff): bool {
+        if (!$asStaff) {
+            return false;
+        }
+
+        return $this->connection->transaction(function () use ($requestId): bool {
             // Sous verrou : un remplissage en cours est attendu, sinon la prime
             // serait versée à l'uploader puis rendue à l'auteur.
             $demande = $this->requests->lockForUpdate($requestId);
 
-            if ($demande === null || (!$asStaff && $demande['user_id'] !== $userId)) {
+            if ($demande === null) {
                 return false;
             }
 
