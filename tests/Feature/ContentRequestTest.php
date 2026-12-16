@@ -120,6 +120,14 @@ return static function (TestRunner $test): void {
         $test->same('le torrent est lié', $publie, (int) ($rempli['torrent_id'] ?? 0));
         $test->same('le remplisseur est gardé', $staff, (int) ($rempli['filled_by'] ?? 0));
         $test->same(
+            'le pseudo de l’uploader est fourni',
+            $connection->scalar(
+                'SELECT u.`username` FROM `torrents` t JOIN `users` u ON u.`id` = t.`uploader_id` WHERE t.`id` = :id',
+                ['id' => $publie],
+            ),
+            $rempli['torrent_uploader'] ?? null,
+        );
+        $test->same(
             'le demandeur est prévenu',
             1,
             (int) $connection->scalar(

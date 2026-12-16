@@ -109,7 +109,10 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
         <p class="request__filled">
             Cette demande est remplie
             <?php if ($item['torrent_id'] !== null) : ?>
-                par <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>.
+                <?php if ($item['torrent_uploader'] !== null) : ?>
+                    par <strong><?= e($item['torrent_uploader']) ?></strong>
+                <?php endif; ?>
+                : <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>
             <?php else : ?>
                 .
             <?php endif; ?>
