@@ -30,6 +30,12 @@ use AtlasTorrent\Services\TrackerClient;
  */
 final class TorrentBrowser
 {
+    /**
+     * Candidats lus par vitrine d'accueil, en multiple de la taille affichée :
+     * de quoi remplacer les torrents sans seedeur qu'on écarte après coup.
+     */
+    private const HOME_OVERFETCH = 3;
+
     public function __construct(
         private readonly Config $config,
         private readonly TorrentRepository $torrents,
@@ -283,8 +289,12 @@ final class TorrentBrowser
         $favoriteIds = $userId > 0 ? $this->favorites->idsForUser($userId) : [];
         $hideAdult = $this->hideAdult($userId);
 
-        $latest = $this->torrents->latest($limit, $favoriteIds, $userId, $hideAdult);
-        $exclusives = $this->torrents->exclusives($limit, $favoriteIds, $userId, $hideAdult);
+        // Les torrents sans seedeur sont écartés des vitrines après coup, une
+        // fois les compteurs du tracker connus : on en demande davantage pour
+        // que les sections restent pleines malgré ceux qu'on laisse de côté.
+        $candidats = $limit * self::HOME_OVERFETCH;
+        $latest = $this->torrents->latest($candidats, $favoriteIds, $userId, $hideAdult);
+        $exclusives = $this->torrents->exclusives($candidats, $favoriteIds, $userId, $hideAdult);
 
         $ensemble = array_merge($latest, $exclusives);
         $this->hydrateStats($ensemble);
@@ -303,9 +313,12 @@ final class TorrentBrowser
             $items,
         );
 
+        // Un torrent à zéro seedeur n'est pas mis en avant : personne ne peut
+        // le télécharger. Il reste au catalogue (recherche, fiche, profil) et
+        // revient sur l'accueil dès que quelqu'un le remet en seed.
         return [
-            'latest' => $reprendre($latest),
-            'exclusives' => $reprendre($exclusives),
+            'latest' => SwarmStats::keepSeeded($reprendre($latest), $limit),
+            'exclusives' => SwarmStats::keepSeeded($reprendre($exclusives), $limit),
         ];
     }
 

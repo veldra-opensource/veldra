@@ -46,6 +46,30 @@ final class SwarmStats
     }
 
     /**
+     * Ne garde que les torrents qui ont encore au moins un seedeur, dans la
+     * limite demandée.
+     *
+     * Pour les vitrines : un torrent sans seedeur ne doit pas y être mis en
+     * avant, puisque personne ne peut le télécharger. Il n'est pas retiré
+     * pour autant : il reste au catalogue et revient dès que quelqu'un le
+     * remet en seed. Les compteurs doivent déjà être hydratés : la copie en
+     * base n'est relevée qu'à la publication, elle ne voit pas un seed qui
+     * s'arrête ensuite.
+     *
+     * @param array<int, array<string, mixed>> $items
+     * @return list<array<string, mixed>>
+     */
+    public static function keepSeeded(array $items, int $limit): array
+    {
+        $seeded = array_values(array_filter(
+            $items,
+            static fn (array $item): bool => (int) ($item['seeders'] ?? 0) > 0,
+        ));
+
+        return array_slice($seeded, 0, max(0, $limit));
+    }
+
+    /**
      * @param array<string, mixed> $torrent
      * @param array{seeders: int, leechers: int, completed: int}|null $stats
      */
