@@ -701,7 +701,9 @@ Chaque torrent possède :
   confirme ou ignore ; le remplissage manuel avertit en cas de fiche différente. Une demande fermée entre-temps
   n'empêche jamais la mise en ligne. `GET /api/v1/demandes` (portée `upload`)
   liste les demandes ouvertes (id, titre, année, qualité, prime, votes, TMDB),
-  jamais le demandeur.
+  jamais le demandeur. `GET /api/v1/tmdb/recherche?q=&tmdb_type=movie|tv` (portée
+  `upload`, 15 recherches par minute et par compte) renvoie les fiches TMDB
+  (id, titre, année) : Veldra Upload n'a plus besoin d'une clé TMDB personnelle.
 - Le staff (`torrent.validate`) remplit une demande en la liant à un torrent
   publié ; elle ne se remplit qu'une fois. Le demandeur, et l'uploader s'il y a
   une prime, sont notifiés.
