@@ -1301,27 +1301,23 @@
 /* --- Demandes de contenu ------------------------------------------------ */
 
 .request-list {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 12.5rem));
     gap: var(--space-4);
 }
 
-.request--filled {
-    opacity: 0.75;
-}
-
-.request {
-    display: flex;
-    gap: var(--space-4);
-    padding: var(--space-4);
+/* Spécificité doublée : `.card` pose déjà son padding. */
+.card.request {
+    padding: 0;
+    overflow: hidden;
 }
 
 .request__thumb {
-    flex: 0 0 4.5rem;
-    min-height: 6.5rem;
-    border-radius: var(--radius-md);
-    background: var(--color-surface-raised);
-    overflow: hidden;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2 / 3;
+    background: var(--color-background);
+    color: var(--color-text-muted);
 }
 
 .request__thumb img {
@@ -1331,14 +1327,50 @@
     object-fit: cover;
 }
 
+.request__empty {
+    width: 2.5rem;
+    height: 2.5rem;
+}
+
 .request__main {
+    display: flex;
+    flex-direction: column;
     flex: 1 1 auto;
     min-width: 0;
+    padding: var(--space-3);
+    overflow-wrap: anywhere;
 }
 
 .request__title {
     margin: 0 0 var(--space-2);
-    font-size: 1.125rem;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+}
+
+.request-list .request__title {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.request-list .request__tags {
+    gap: var(--space-1);
+}
+
+.request-list .badge {
+    padding: 0.125rem 0.5rem;
+    font-size: 0.6875rem;
+}
+
+.request-list .request__meta {
+    font-size: 0.8125rem;
+}
+
+.request-list .request__filled {
+    margin-top: auto;
+    padding-top: var(--space-2);
+    font-size: 0.875rem;
 }
 
 .request__title a {

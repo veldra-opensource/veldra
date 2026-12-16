@@ -45,6 +45,8 @@ $items = $pagination['items'];
                 <a class="request__thumb" href="/demandes/<?= e($item['id']) ?>" tabindex="-1" aria-hidden="true">
                     <?php if (($item['sheet']['poster'] ?? null) !== null) : ?>
                         <img src="<?= e($item['sheet']['poster']) ?>" alt="" loading="lazy">
+                    <?php else : ?>
+                        <?= $view->include('components.icon', ['name' => 'image', 'class' => 'request__empty']) ?>
                     <?php endif; ?>
                 </a>
 
@@ -79,8 +81,7 @@ $items = $pagination['items'];
 
                     <?php if ($filled && $item['torrent_id'] !== null) : ?>
                         <p class="request__filled">
-                            Remplie par
-                            <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>
+                            <a href="/torrents/<?= e($item['torrent_id']) ?>" title="<?= e($item['torrent_title']) ?>">Voir le torrent →</a>
                         </p>
                     <?php endif; ?>
                 </div>
