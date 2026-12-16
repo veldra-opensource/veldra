@@ -18,7 +18,12 @@ final class ContentRequestRepository extends Repository
                     r.`created_at`, r.`filled_at`, r.`filled_by`,
                     u.`username` AS `requester_name`,
                     c.`name` AS `category_name`, c.`slug` AS `category_slug`,
-                    t.`id` AS `torrent_id`, t.`title` AS `torrent_title`';
+                    t.`id` AS `torrent_id`, t.`title` AS `torrent_title`,
+                    CASE
+                        WHEN t.`uploader_retired_at` IS NOT NULL THEN NULL
+                        WHEN t.`team_id` IS NOT NULL AND t.`show_uploader` = 0 THEN NULL
+                        ELSE up.`username`
+                    END AS `torrent_uploader`';
 
     /** Comparaison des fiches TMDB : 1, 0, ou NULL si l'une manque. Alias r et t. */
     private const MATCH = 'CASE
@@ -30,7 +35,8 @@ final class ContentRequestRepository extends Repository
     private const JOINS = 'FROM `content_requests` r
              JOIN `users` u ON u.`id` = r.`user_id`
              LEFT JOIN `torrent_categories` c ON c.`id` = r.`category_id`
-             LEFT JOIN `torrents` t ON t.`id` = r.`torrent_id`';
+             LEFT JOIN `torrents` t ON t.`id` = r.`torrent_id`
+             LEFT JOIN `users` up ON up.`id` = t.`uploader_id`';
 
     /**
      * Crée une demande ouverte.
