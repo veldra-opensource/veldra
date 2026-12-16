@@ -81,8 +81,7 @@ $items = $pagination['items'];
 
                     <?php if ($filled && $item['torrent_id'] !== null) : ?>
                         <p class="request__filled">
-                            Remplie par
-                            <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>
+                            <a href="/torrents/<?= e($item['torrent_id']) ?>" title="<?= e($item['torrent_title']) ?>">Voir le torrent →</a>
                         </p>
                     <?php endif; ?>
                 </div>
