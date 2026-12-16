@@ -161,11 +161,11 @@ final class ContentRequestController extends Controller
     {
         $requestId = (int) $request->route('id');
 
-        if (!$this->requests->cancel($requestId, (int) $this->auth->id(), $this->canFill())) {
+        if (!$this->requests->cancel($requestId, $this->canFill())) {
             throw new NotFoundException();
         }
 
-        $this->flash('success', 'Demande retirée.');
+        $this->flash('success', 'Demande supprimée.');
 
         return $this->redirect('/demandes');
     }

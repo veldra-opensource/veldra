@@ -173,7 +173,7 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
                 <div class="field">
                     <label class="field__label" for="champ-bounty">Points</label>
                     <input class="field__input" type="number" id="champ-bounty" name="bounty" min="1" required>
-                    <p class="field__hint">Mis de côté tout de suite, versés à l'uploader, rendus si vous retirez la demande.</p>
+                    <p class="field__hint">Mis de côté tout de suite, versés à l'uploader, rendus seulement si le staff supprime la demande.</p>
                 </div>
                 <button class="button button--primary" type="submit">Poser la prime</button>
             </form>
@@ -182,11 +182,11 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
 
 <?php endif; ?>
 
-<?php if ($mine || $isStaff) : ?>
+<?php if ($isStaff) : ?>
         <section class="card request-status">
-            <form method="post" action="/demandes/<?= e($item['id']) ?>/annuler" data-confirm="Retirer cette demande ?">
+            <form method="post" action="/demandes/<?= e($item['id']) ?>/annuler" data-confirm="Supprimer cette demande ?">
                 <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-                <button class="button button--ghost" type="submit"><?= $mine ? 'Retirer ma demande' : 'Supprimer la demande (staff)' ?></button>
+                <button class="button button--ghost" type="submit">Supprimer la demande (staff)</button>
             </form>
         </section>
 <?php endif; ?>

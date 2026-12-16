@@ -151,17 +151,6 @@ final class ContentRequestRepository extends Repository
     }
 
     /**
-     * Retire une demande ; l'appartenance est vérifiée (seul l'auteur).
-     */
-    public function deleteForUser(int $id, int $userId): bool
-    {
-        return $this->connection->execute(
-            'DELETE FROM `content_requests` WHERE `id` = :id AND `user_id` = :user_id',
-            ['id' => $id, 'user_id' => $userId],
-        ) > 0;
-    }
-
-    /**
      * Demandes ouvertes proposées à l'envoi d'un torrent : les plus votées
      * d'abord.
      *
