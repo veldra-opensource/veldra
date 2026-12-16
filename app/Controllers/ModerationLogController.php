@@ -88,7 +88,7 @@ final class ModerationLogController extends Controller
         foreach ($rows as $row) {
             fputcsv($handle, [
                 (string) $row['created_at'],
-                (string) ($row['staff_name'] ?? 'compte supprimé'),
+                \AtlasTorrent\Support\ModerationActor::name($row['staff_name'], (string) $row['action']),
                 (string) $row['action'],
                 (string) ($row['target_type'] ?? ''),
                 (string) ($row['target_id'] ?? ''),
