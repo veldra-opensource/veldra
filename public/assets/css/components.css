@@ -1659,3 +1659,14 @@
     color: var(--color-danger);
     border-color: color-mix(in srgb, var(--color-danger) 30%, transparent);
 }
+
+/* Pseudo cliquable (forum, messagerie) : garde la couleur du texte, se souligne au survol. */
+.member-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+.member-link:hover,
+.member-link:focus-visible {
+    text-decoration: underline;
+}
