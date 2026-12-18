@@ -9,6 +9,7 @@ use AtlasTorrent\Repositories\TorrentAttributeRepository;
 use AtlasTorrent\Repositories\TorrentCategoryRepository;
 use AtlasTorrent\Services\Torrent\Suggestion\ReleaseNameParser;
 use AtlasTorrent\Services\Torrent\Suggestion\SuggestionImageFetcher;
+use AtlasTorrent\Services\Torrent\TmdbGenreMapper;
 use AtlasTorrent\Services\Torrent\TmdbLookupService;
 use AtlasTorrent\Services\Torrent\TorrentFileReader;
 use AtlasTorrent\Services\Torrent\TorrentScreenshotService;
@@ -36,6 +37,7 @@ final class TmdbEnrichment
         private readonly TorrentFileReader $reader,
         private readonly TorrentCategoryRepository $categories,
         private readonly TorrentAttributeRepository $attributes,
+        private readonly TmdbGenreMapper $genreMapper,
         private readonly ReleaseNameParser $parser,
         private readonly SuggestionImageFetcher $images,
         private readonly TorrentScreenshotService $screenshots,
@@ -300,13 +302,7 @@ final class TmdbEnrichment
             return [];
         }
 
-        $voulus = array_map(static fn (string $g): string => mb_strtolower($g), $genres);
-        $retenus = array_values(array_map(
-            static fn (array $v): int => (int) $v['id'],
-            array_filter($groupe['values'], static fn (array $v): bool => in_array(mb_strtolower($v['name']), $voulus, true)),
-        ));
-
-        return $groupe['multiple'] ? $retenus : array_slice($retenus, 0, 1);
+        return $this->genreMapper->valueIds($groupe, $genres);
     }
 
     /**

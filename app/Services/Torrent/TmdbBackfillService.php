@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Torrent;
 
 use AtlasTorrent\Core\Text\Markdown;
+use AtlasTorrent\Repositories\TorrentAttributeRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Services\Torrent\Suggestion\SuggestionImageFetcher;
 use Throwable;
@@ -35,13 +36,15 @@ final class TmdbBackfillService
         private readonly TorrentScreenshotService $screenshots,
         private readonly SuggestionImageFetcher $images,
         private readonly Markdown $markdown,
+        private readonly TorrentAttributeRepository $attributes,
+        private readonly TmdbGenreMapper $genreMapper,
     ) {
     }
 
     /**
      * Traite un lot. Renvoie le compte de ce qui a été fait.
      *
-     * @return array{examinees: int, completees: int, affiches: int, natures: int, affiches_rattrapees: int}
+     * @return array{examinees: int, completees: int, affiches: int, natures: int, affiches_rattrapees: int, genres: int}
      */
     public function run(int $batch = 10): array
     {
@@ -98,6 +101,7 @@ final class TmdbBackfillService
             // complète : la nature se rattrape par lots plus larges.
             'natures' => $this->types($batch * 4),
             'affiches_rattrapees' => $this->images($batch),
+            'genres' => $this->genres($batch),
         ];
     }
 
@@ -176,7 +180,7 @@ final class TmdbBackfillService
 
             if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
                 if (($fiche['status'] ?? '') === TmdbLookupService::NOT_FOUND) {
-                    $this->torrents->markTmdbChecked((int) $ligne['id'], true);
+                    $this->torrents->markTmdbChecked((int) $ligne['id'], 'images');
                 }
 
                 continue;
@@ -186,13 +190,71 @@ final class TmdbBackfillService
 
             if ($nouvelles === 0) {
                 // Affiche absente ou qui ne descend pas : on laisse passer les suivantes.
-                $this->torrents->markTmdbChecked((int) $ligne['id'], true);
+                $this->torrents->markTmdbChecked((int) $ligne['id'], 'images');
             }
 
             $ajoutees += $nouvelles;
         }
 
         return $ajoutees;
+    }
+
+    /**
+     * Pose les genres TMDB sur les publications qui ont une fiche et aucun genre.
+     *
+     * Les valeurs déjà portées par la publication sont conservées : seul le
+     * groupe « genre » est complété, et seulement s'il est vide.
+     */
+    private function genres(int $batch): int
+    {
+        $posees = 0;
+
+        foreach ($this->torrents->activeWithTmdbWithoutGenre($batch) as $ligne) {
+            $type = $ligne['tmdb_type'] ?? null;
+
+            try {
+                $fiche = $this->tmdb->lookup(
+                    0,
+                    (string) $ligne['title'],
+                    $type === 'movie' || $type === 'tv' ? $type : null,
+                    (int) $ligne['tmdb_id'],
+                );
+            } catch (Throwable) {
+                continue;
+            }
+
+            if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
+                if (($fiche['status'] ?? '') === TmdbLookupService::NOT_FOUND) {
+                    $this->torrents->markTmdbChecked((int) $ligne['id'], 'genres');
+                }
+
+                continue;
+            }
+
+            $groupe = null;
+
+            foreach ($this->attributes->groupsForCategory((int) $ligne['category_id']) as $candidat) {
+                if ($candidat['slug'] === 'genre') {
+                    $groupe = $candidat;
+                    break;
+                }
+            }
+
+            $retenus = $groupe === null ? [] : $this->genreMapper->valueIds($groupe, $fiche['genres'] ?? []);
+
+            if ($retenus !== []) {
+                $this->attributes->attach(
+                    (int) $ligne['id'],
+                    array_values(array_unique([...$this->attributes->idsForTorrent((int) $ligne['id']), ...$retenus])),
+                );
+                $posees++;
+            }
+
+            // Posés ou sans correspondance : dans les deux cas, inutile d'y revenir tout de suite.
+            $this->torrents->markTmdbChecked((int) $ligne['id'], 'genres');
+        }
+
+        return $posees;
     }
 
     /** @param array<string, mixed> $fiche */

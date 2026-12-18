@@ -186,11 +186,46 @@ trait TorrentAdmin
     /**
      * Note qu'une publication a été examinée sans résultat (fiche ou affiche).
      */
-    public function markTmdbChecked(int $id, bool $images = false): void
+    public function markTmdbChecked(int $id, string $what = 'fiche'): void
     {
+        $colonne = match ($what) {
+            'images' => 'tmdb_images_checked_at',
+            'genres' => 'tmdb_genres_checked_at',
+            default => 'tmdb_checked_at',
+        };
+
         $this->connection->execute(
-            'UPDATE `torrents` SET `' . ($images ? 'tmdb_images_checked_at' : 'tmdb_checked_at') . '` = NOW() WHERE `id` = :id',
+            'UPDATE `torrents` SET `' . $colonne . '` = NOW() WHERE `id` = :id',
             ['id' => $id],
+        );
+    }
+
+    /**
+     * Publications dont la fiche TMDB est connue mais qui n'ont aucun genre.
+     *
+     * Seules celles dont la catégorie a un groupe « genre » sont retenues, et
+     * seulement si aucune valeur de ce groupe n'est déjà posée : un genre
+     * choisi par quelqu'un n'est jamais retouché.
+     *
+     * @return list<array{id: int, title: string, category_id: int, tmdb_id: int, tmdb_type: ?string}>
+     */
+    public function activeWithTmdbWithoutGenre(int $limit, int $retryDays = 7): array
+    {
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`, t.`category_id`, t.`tmdb_id`, t.`tmdb_type`
+             FROM `torrents` t
+             INNER JOIN `torrent_attribute_groups` g ON g.`category_id` = t.`category_id` AND g.`slug` = 'genre'
+             WHERE t.`status` = 'active'
+               AND t.`tmdb_id` IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM `torrent_attributes` ta
+                   INNER JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
+                   WHERE ta.`torrent_id` = t.`id` AND v.`group_id` = g.`id`
+               )
+               AND (t.`tmdb_genres_checked_at` IS NULL
+                    OR t.`tmdb_genres_checked_at` < NOW() - INTERVAL " . max(1, $retryDays) . " DAY)
+             ORDER BY (t.`tmdb_genres_checked_at` IS NULL) DESC, t.`id` DESC
+             LIMIT " . max(1, $limit),
         );
     }
 
