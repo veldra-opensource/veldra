@@ -263,7 +263,7 @@ final class HitAndRunRepository extends Repository
     {
         return $this->connection->select(
             'SELECT hr.`id`, hr.`torrent_id`, hr.`seedtime_required_seconds`, hr.`deadline_at`,
-                    hr.`grace_extended_at`, t.`title` AS `torrent_title`
+                    hr.`grace_extended_at`, t.`title` AS `torrent_title`, t.`size_bytes` AS `torrent_size_bytes`
              FROM `hit_and_runs` hr
              JOIN `torrents` t ON t.`id` = hr.`torrent_id`
              WHERE hr.`user_id` = :user_id AND hr.`status` = :status
@@ -303,6 +303,24 @@ final class HitAndRunRepository extends Repository
         );
 
         return array_map(static fn (array $row): int => (int) $row['user_id'], $rows);
+    }
+
+    /**
+     * Annule un H&R en attente devenu sans objet. Ne change rien s'il n'était
+     * plus en attente.
+     */
+    public function markCancelled(int $id): bool
+    {
+        return $this->connection->execute(
+            'UPDATE `hit_and_runs`
+             SET `status` = :status, `cleared_at` = NOW()
+             WHERE `id` = :id AND `status` = :pending',
+            [
+                'status' => self::STATUS_CANCELLED,
+                'id' => $id,
+                'pending' => self::STATUS_PENDING,
+            ],
+        ) > 0;
     }
 
     /**

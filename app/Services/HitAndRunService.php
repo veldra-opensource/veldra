@@ -6,6 +6,7 @@ namespace AtlasTorrent\Services;
 
 use AtlasTorrent\Core\Config;
 use AtlasTorrent\Repositories\HitAndRunRepository;
+use AtlasTorrent\Repositories\SettingRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
 /**
@@ -32,6 +33,10 @@ final class HitAndRunService
     /** Niveau de restriction à partir duquel le téléchargement est bloqué. */
     private const LEVEL_NO_DOWNLOAD = 3;
 
+    /** Réglage d'administration : part minimale téléchargée, en %. */
+    public const SETTING_MIN_DOWNLOAD_PERCENT = 'torrent.hr_min_download_percent';
+    public const DEFAULT_MIN_DOWNLOAD_PERCENT = 5;
+
     public function __construct(
         private readonly Config $config,
         private readonly HitAndRunRepository $hitAndRuns,
@@ -40,7 +45,41 @@ final class HitAndRunService
         private readonly TorrentRepository $torrents,
         private readonly UserRepository $users,
         private readonly FreeleechService $freeleech,
+        // Optionnel et dernier : sans lui, le seuil de téléchargement prend
+        // sa valeur par défaut.
+        private readonly ?SettingRepository $settings = null,
     ) {
+    }
+
+    /**
+     * Part du torrent (en %) que le membre doit avoir réellement téléchargée,
+     * selon le tracker, pour que l'obligation soit due. 0 désactive le seuil.
+     */
+    public function minDownloadPercent(): int
+    {
+        $percent = $this->settings?->integer(self::SETTING_MIN_DOWNLOAD_PERCENT, self::DEFAULT_MIN_DOWNLOAD_PERCENT)
+            ?? self::DEFAULT_MIN_DOWNLOAD_PERCENT;
+
+        return max(0, min(100, $percent));
+    }
+
+    /**
+     * Le membre a-t-il trop peu téléchargé pour devoir du seed ?
+     *
+     * Récupérer le .torrent ouvre l'obligation, mais ne prouve pas un
+     * téléchargement : un outil de cross-seed ou un *arr le récupère pour
+     * comparer, un client peut ne jamais rien recevoir. Seul le volume vu
+     * par le tracker compte.
+     */
+    private function belowDownloadThreshold(int $downloaded, int $sizeBytes): bool
+    {
+        $percent = $this->minDownloadPercent();
+
+        if ($percent === 0 || $sizeBytes <= 0) {
+            return false;
+        }
+
+        return $downloaded * 100 < $sizeBytes * $percent;
     }
 
     public function seedtimeRequired(): int
@@ -142,15 +181,16 @@ final class HitAndRunService
      */
     public function evaluatePending(): string
     {
-        $counts = ['cleared' => 0, 'expired' => 0, 'notified' => 0, 'sanctioned' => 0, 'users' => 0, 'extended' => 0, 'waived' => 0];
+        $counts = ['cleared' => 0, 'expired' => 0, 'notified' => 0, 'sanctioned' => 0, 'users' => 0, 'extended' => 0, 'cancelled' => 0];
         $expiredTorrents = [];
 
         foreach ($this->hitAndRuns->userIdsWithPending() as $userId) {
-            $seed = $this->tracker->userTorrentStats($userId);
+            $seed = $this->tracker->userTorrentStatsOrNull($userId);
 
-            // Tracker muet ou aucun enregistrement : on ne tranche pas, on
-            // laissera la prochaine passe revoir ces obligations.
-            if ($seed === []) {
+            // Tracker muet : on ne tranche pas, la prochaine passe reverra ces
+            // obligations. Un compte jamais vu par le tracker (tableau vide),
+            // lui, est évalué : ses obligations échues seront annulées.
+            if ($seed === null) {
                 continue;
             }
 
@@ -159,6 +199,7 @@ final class HitAndRunService
             foreach ($this->hitAndRuns->pendingByUser($userId) as $hr) {
                 $id = (int) $hr['id'];
                 $seedSeconds = (int) ($seed[(int) $hr['torrent_id']]['seedtime_seconds'] ?? 0);
+                $downloaded = (int) ($seed[(int) $hr['torrent_id']]['downloaded'] ?? 0);
                 $required = max(1, (int) $hr['seedtime_required_seconds']);
 
                 if ($seedSeconds >= $required) {
@@ -175,13 +216,13 @@ final class HitAndRunService
                     continue;
                 }
 
-                // Rien n'a été téléchargé : le .torrent a seulement été récupéré
-                // (cross-seed, Prowlarr, test d'un fichier déjà présent
-                // ailleurs). Il n'y a pas eu d'abandon, donc pas de dette : la
-                // lever évite une sanction pour un torrent jamais téléchargé.
-                if ((int) ($seed[(int) $hr['torrent_id']]['downloaded'] ?? 0) <= 0) {
-                    if ($this->hitAndRuns->waive($id)) {
-                        $counts['waived']++;
+                // Jamais annoncé, cross-seed (données déjà présentes) ou
+                // client qui n'a rien reçu : rien n'a été pris à l'essaim,
+                // l'obligation est sans objet. Annulée, pas levée : ce n'est
+                // pas une clémence.
+                if ($this->belowDownloadThreshold($downloaded, (int) ($hr['torrent_size_bytes'] ?? 0))) {
+                    if ($this->hitAndRuns->markCancelled($id)) {
+                        $counts['cancelled']++;
                     }
 
                     continue;
@@ -300,10 +341,10 @@ final class HitAndRunService
             : ' — torrents : ' . implode(', ', array_unique($expiredTorrents));
 
         return sprintf(
-            '%d membre(s) évalué(s), %d clôturé(s), %d levé(s) sans téléchargement, %d sursis, %d expiré(s) dont %d sanction(s) et %d notification(s)%s',
+            '%d membre(s) évalué(s), %d clôturé(s), %d annulé(s) faute de téléchargement, %d sursis, %d expiré(s) dont %d sanction(s) et %d notification(s)%s',
             $counts['users'],
             $counts['cleared'],
-            $counts['waived'],
+            $counts['cancelled'],
             $counts['extended'],
             $counts['expired'],
             $counts['sanctioned'],
