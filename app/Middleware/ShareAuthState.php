@@ -77,7 +77,6 @@ final class ShareAuthState implements Middleware
             'hideAdult' => $this->preferences->enabled($userId, 'display.hide_adult'),
             'showChat' => $this->preferences->enabled($userId, 'display.show_chat'),
             'chatAlerts' => $this->preferences->enabled($userId, 'display.chat_alerts'),
-            'listCovers' => $this->preferences->enabled($userId, 'display.list_covers'),
             'chatSize' => $this->preferences->get($userId, 'display.chat_size'),
         ]);
 

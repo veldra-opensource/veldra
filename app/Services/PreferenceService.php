@@ -184,12 +184,6 @@ final class PreferenceService
             'type' => 'bool', 'default' => '0', 'group' => 'display',
             'label' => 'Être alerté des nouveaux messages du chat',
         ],
-        // Petite pochette dans les cartes du catalogue : activée par défaut,
-        // car sans elle l'image ne se voit qu'au survol, donc jamais au toucher.
-        'display.list_covers' => [
-            'type' => 'bool', 'default' => '1', 'group' => 'display',
-            'label' => 'Afficher les pochettes dans la liste',
-        ],
         'display.chat_size' => [
             'type' => 'choice', 'default' => 'max', 'group' => 'display',
             'options' => ['max', 'normal'],

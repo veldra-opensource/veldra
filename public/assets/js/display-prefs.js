@@ -54,10 +54,6 @@ export function initDisplayPreferences() {
                     }
                 }
 
-                if (champ.dataset.pref === 'display.list_covers') {
-                    document.documentElement.toggleAttribute('data-no-list-covers', !champ.checked);
-                }
-
                 if (champ.dataset.pref === 'display.show_chat') {
                     document.documentElement.toggleAttribute('data-hide-chat', !champ.checked);
                 }
