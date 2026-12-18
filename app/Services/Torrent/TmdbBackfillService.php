@@ -48,6 +48,14 @@ final class TmdbBackfillService
      */
     public function run(int $batch = 10): array
     {
+        // Les passes peu coûteuses d'abord : retrouver une fiche par son
+        // identifiant tient en un ou deux appels TMDB, alors qu'une recherche
+        // par titre en consomme une dizaine. Faite en dernier, elle épuise le
+        // plafond d'appels par minute et privait les autres de tout résultat.
+        $affichesRattrapees = $this->images($batch);
+        $genres = $this->genres($batch);
+        $natures = $this->types($batch * 4);
+
         $lignes = $this->torrents->activeWithoutTmdb($batch);
         $completees = 0;
         $affiches = 0;
@@ -57,6 +65,12 @@ final class TmdbBackfillService
                 $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
             } catch (Throwable) {
                 continue;
+            }
+
+            // TMDB injoignable ou plafond atteint : les suivantes échoueraient
+            // de même, inutile de gaspiller le reste du lot.
+            if (in_array($fiche['status'] ?? '', [TmdbLookupService::UNAVAILABLE, TmdbLookupService::QUOTA], true)) {
+                break;
             }
 
             if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
@@ -99,9 +113,9 @@ final class TmdbBackfillService
             'affiches' => $affiches,
             // Un appel par publication, contre plusieurs pour une fiche
             // complète : la nature se rattrape par lots plus larges.
-            'natures' => $this->types($batch * 4),
-            'affiches_rattrapees' => $this->images($batch),
-            'genres' => $this->genres($batch),
+            'natures' => $natures,
+            'affiches_rattrapees' => $affichesRattrapees,
+            'genres' => $genres,
         ];
     }
 
