@@ -297,6 +297,20 @@ final class TmdbLookupService
     }
 
     /**
+     * Adresses des images à rapporter pour une fiche : l'affiche, puis le fond.
+     *
+     * @param array<string, mixed> $fiche Résultat `applied` de lookup().
+     * @return array<int, string>
+     */
+    public static function imageUrls(array $fiche): array
+    {
+        return array_values(array_filter(
+            [$fiche['poster'] ?? null, $fiche['backdrop'] ?? null],
+            static fn (mixed $url): bool => is_string($url) && $url !== '',
+        ));
+    }
+
+    /**
      * Description Markdown prête à publier, construite sur la fiche.
      *
      * @param array<string, mixed> $fiche Résultat `applied` de lookup().

@@ -162,7 +162,7 @@ final class TmdbEnrichment
 
         return [
             'overrides' => $overrides,
-            'images' => array_values(array_filter([$fiche['poster'], $fiche['backdrop']])),
+            'images' => TmdbLookupService::imageUrls($fiche),
             'report' => [
                 'status' => TmdbLookupService::APPLIED,
                 'id' => $fiche['id'],

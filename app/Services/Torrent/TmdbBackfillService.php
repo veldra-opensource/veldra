@@ -90,7 +90,7 @@ final class TmdbBackfillService
                 $this->kind($fiche),
             );
             $completees++;
-            $affiches += $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
+            $affiches += $this->attachImages((int) $ligne['id'], TmdbLookupService::imageUrls($fiche));
         }
 
         return [
@@ -186,7 +186,7 @@ final class TmdbBackfillService
                 continue;
             }
 
-            $nouvelles = $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
+            $nouvelles = $this->attachImages((int) $ligne['id'], TmdbLookupService::imageUrls($fiche));
 
             if ($nouvelles === 0) {
                 // Affiche absente ou qui ne descend pas : on laisse passer les suivantes.
