@@ -178,6 +178,12 @@ final class PreferenceService
             'type' => 'bool', 'default' => '1', 'group' => 'display',
             'label' => 'Afficher le chat',
         ],
+        // Alerte sur les nouveaux messages du chat : désactivée par défaut, car
+        // tout le monde ne veut pas être dérangé par un salon animé.
+        'display.chat_alerts' => [
+            'type' => 'bool', 'default' => '0', 'group' => 'display',
+            'label' => 'Être alerté des nouveaux messages du chat',
+        ],
         'display.chat_size' => [
             'type' => 'choice', 'default' => 'max', 'group' => 'display',
             'options' => ['max', 'normal'],

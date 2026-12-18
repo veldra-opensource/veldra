@@ -107,6 +107,16 @@ Conséquences :
 - la recherche de membres renvoie les pseudos sans page de destination
 - la messagerie reste accessible par la composition d'un message, pas par un profil
 
+### Alertes du chat
+
+Option personnelle, **désactivée par défaut** (menu du compte → Confort →
+« Alerter des nouveaux messages du chat »). Activée, le navigateur interroge
+`/chat/nouveaux` toutes les 20 secondes tant que le chat n'est pas sous les
+yeux du membre et signale les nouveaux messages des autres : pastille sur le
+bouton du chat, compteur dans le titre de l'onglet et, si le membre l'accepte,
+notification du navigateur. La position de lecture reste dans le navigateur :
+le serveur n'enregistre rien (Zero Log).
+
 ### Mes envois
 
 La page privée `/mes-envois` liste, paginée (25 par page), tout ce que le membre a

@@ -21,6 +21,41 @@ final class ChatRepository extends Repository
         LEFT JOIN `roles` r ON r.`id` = u.`primary_role_id`';
 
     /**
+     * Identifiant du dernier message, tous salons confondus (0 si aucun).
+     */
+    public function latestId(): int
+    {
+        return (int) $this->connection->scalar('SELECT COALESCE(MAX(`id`), 0) FROM `chat_messages`');
+    }
+
+    /**
+     * Messages d'autres membres postérieurs à un identifiant, tous salons
+     * confondus : leur nombre et le plus récent.
+     *
+     * @return array{count: int, last: array<string, mixed>|null}
+     */
+    public function othersAfter(int $userId, int $afterId): array
+    {
+        $parametres = ['user' => $userId, 'after' => $afterId];
+
+        return [
+            'count' => (int) $this->connection->scalar(
+                'SELECT COUNT(*) FROM `chat_messages` WHERE `id` > :after AND `user_id` <> :user',
+                $parametres,
+            ),
+            'last' => $this->connection->selectOne(
+                'SELECT m.`content`, u.`username`
+                 FROM `chat_messages` m
+                 JOIN `users` u ON u.`id` = m.`user_id`
+                 WHERE m.`id` > :after AND m.`user_id` <> :user
+                 ORDER BY m.`id` DESC
+                 LIMIT 1',
+                $parametres,
+            ),
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public function channels(): array
