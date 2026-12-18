@@ -393,7 +393,9 @@ promotions, purge des pièces jointes orphelines, purge des sessions,
 resynchronisation des compteurs du forum.
 Le rattrapage TMDB (`tmdb-backfill`, toutes les 10 minutes, 10 publications par
 passe) note chaque publication examinée sans résultat (`tmdb_checked_at`) : elle
-est reprise après 30 jours (7 pour une affiche), pour ne pas bloquer les suivantes.
+est reprise après 30 jours (7 pour une affiche ou des genres), pour ne pas bloquer les suivantes.
+Le rattrapage pose aussi les genres TMDB, comme le formulaire d'envoi, sur les
+publications qui ont une fiche et aucun genre ; un genre déjà choisi n'est jamais touché.
 
 ### Tracker
 
