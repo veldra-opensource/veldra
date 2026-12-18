@@ -109,7 +109,11 @@ $couleurRole = isset($role['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', (strin
             <?php endif; ?>
 
             <section class="card">
-                <header class="card__header"><h2 class="card__title">Publications récentes</h2></header>
+                <header class="card__header"><h2 class="card__title">Publications récentes</h2>
+                    <?php if ($isSelf) : ?>
+                        <a class="button button--ghost button--small" href="/mes-envois">Voir tous mes envois</a>
+                    <?php endif; ?>
+                </header>
 
                 <?php if ($torrents === []) : ?>
                     <p class="empty__text">Aucune publication pour le moment.</p>

@@ -385,6 +385,36 @@ final class TorrentPublishRepository extends Repository
         );
     }
 
+    public function countOwn(int $userId): int
+    {
+        return (int) $this->connection->scalar(
+            'SELECT COUNT(*) FROM `torrents` WHERE `uploader_id` = :user_id',
+            ['user_id' => $userId],
+        );
+    }
+
+    /**
+     * Tous les envois d'un membre, quel que soit leur état, du plus récent
+     * au plus ancien. Réservé à son auteur : la liste montre aussi ce qui est
+     * en attente ou refusé, que les autres ne voient pas.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function paginateOwn(int $userId, int $limit, int $offset): array
+    {
+        return $this->connection->select(
+            'SELECT t.`id`, t.`title`, t.`status`, t.`size_bytes`, t.`created_at`,
+                    (t.`seeders` + t.`public_seeders`) AS `seeders`,
+                    c.`name` AS `category_name`
+             FROM `torrents` t
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`uploader_id` = :user_id
+             ORDER BY t.`created_at` DESC, t.`id` DESC
+             LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset),
+            ['user_id' => $userId],
+        );
+    }
+
     public function ownUnpublished(int $userId): array
     {
         return $this->connection->select(

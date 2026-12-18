@@ -107,6 +107,13 @@ Conséquences :
 - la recherche de membres renvoie les pseudos sans page de destination
 - la messagerie reste accessible par la composition d'un message, pas par un profil
 
+### Mes envois
+
+La page privée `/mes-envois` liste, paginée (25 par page), tout ce que le membre a
+uploadé, quel que soit l'état (en ligne, en attente, refusé ou retiré). Elle ne
+montre jamais les envois d'un autre membre. Lien depuis le profil et depuis la
+page de publication.
+
 ### Personnalisation profil
 
 Dans Paramètres → Profil, un membre peut changer son pseudo après confirmation
