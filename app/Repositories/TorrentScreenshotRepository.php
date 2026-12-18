@@ -57,38 +57,6 @@ final class TorrentScreenshotRepository extends Repository
     }
 
     /**
-     * Torrents à fiche TMDB qui n'ont aucune image en hauteur (l'affiche).
-     *
-     * Une capture en largeur ne compte pas : c'est l'affiche que la pochette
-     * de la liste affiche. Un torrent déjà essayé revient après `$retryDays`.
-     *
-     * @return list<array{id: int, title: string, tmdb_id: int, tmdb_type: ?string}>
-     */
-    public function withoutPoster(int $limit, int $retryDays = 7): array
-    {
-        return $this->connection->select(
-            "SELECT t.`id`, t.`title`, t.`tmdb_id`, t.`tmdb_type`
-             FROM `torrents` t
-             WHERE t.`status` = 'active'
-               AND t.`tmdb_id` IS NOT NULL
-               AND NOT EXISTS (SELECT 1 FROM `torrent_screenshots` s
-                               WHERE s.`torrent_id` = t.`id` AND s.`height` > s.`width`)
-               AND (t.`tmdb_poster_checked_at` IS NULL
-                    OR t.`tmdb_poster_checked_at` < NOW() - INTERVAL " . max(1, $retryDays) . " DAY)
-             ORDER BY (t.`tmdb_poster_checked_at` IS NULL) DESC, t.`id` DESC
-             LIMIT " . max(1, $limit),
-        );
-    }
-
-    public function markPosterChecked(int $torrentId): void
-    {
-        $this->connection->execute(
-            'UPDATE `torrents` SET `tmdb_poster_checked_at` = NOW() WHERE `id` = :id',
-            ['id' => $torrentId],
-        );
-    }
-
-    /**
      * Position à donner à une capture ajoutée après les existantes.
      */
     public function nextPosition(int $torrentId): int

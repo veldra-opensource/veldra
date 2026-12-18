@@ -513,10 +513,6 @@ c'était la seule façon de la voir.
   `data-no-list-covers` sur la racine masque la pochette et rend à la carte sa
   disposition d'origine, sans recharger la page.
 - Seule une image en hauteur (l'affiche) sert de pochette ; une capture en largeur laisse le cadre vide. Le survol garde la première capture.
-- La tâche `tmdb-posters` (toutes les 5 min, 10 torrents par passage) pose l'affiche TMDB
-  des torrents à fiche TMDB qui n'ont que des captures : elle est ajoutée après les
-  captures, hors plafond, et la première image du survol ne change pas. Un film sans
-  affiche chez TMDB est réessayé au bout de 7 jours (`tmdb_poster_checked_at`).
 - Les présentations « Liste » et « Galerie » ne changent pas.
 
 ### Page torrent
