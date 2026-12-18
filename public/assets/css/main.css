@@ -12,6 +12,7 @@
 @import url("components.css");
 @import url("dashboard.css");
 @import url("torrent.css");
+@import url("torrent-poster.css");
 /* Après torrent.css : l'accueil réutilise ses cartes et peut les affiner. */
 @import url("home.css");
 @import url("catalog-news.css");

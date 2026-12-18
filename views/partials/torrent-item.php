@@ -50,7 +50,7 @@ $teamColor = isset($torrent['team_color'])
         ? (string) $torrent['team_color']
         : null;
 ?>
-<article class="card card--interactive torrent<?= $teamName !== null ? ' torrent--team' : '' ?>" data-torrent-card
+<article class="card card--interactive torrent<?= $teamName !== null ? ' torrent--team' : '' ?><?= $mode === 'cartes' ? ' torrent--poster' : '' ?>" data-torrent-card
          <?php if ($disponibleLe !== null) : ?>data-available-at="<?= e($disponibleLe) ?>"<?php endif; ?>
          <?php if ($previewUrl !== null) : ?>
              data-preview-url="<?= $previewUrl ?>" data-preview-title="<?= e($torrent['title']) ?>"
@@ -98,6 +98,24 @@ $teamColor = isset($torrent['team_color'])
             </a>
         <?php endif; ?>
     </div>
+
+    <?php if ($mode === 'cartes') : ?>
+        <?php // Petite pochette toujours visible : le survol n'existe pas au
+              // toucher, et un torrent sans image garde son cadre pour que les
+              // cartes restent alignées. Le réglage du membre la masque en CSS. ?>
+        <?php if ($previewUrl !== null) : ?>
+            <button class="torrent__poster" type="button" data-cover-open
+                    data-cover-url="<?= $previewUrl ?>" data-cover-title="<?= e($torrent['title']) ?>"
+                    aria-label="Agrandir la pochette de <?= e($torrent['title']) ?>">
+                <img class="torrent__poster-image" src="<?= $previewUrl ?>" alt="" loading="lazy" decoding="async">
+            </button>
+        <?php else : ?>
+            <span class="torrent__poster torrent__poster--empty" aria-hidden="true">
+                <?= $view->include('components.icon', ['name' => 'image']) ?>
+                <span class="torrent__poster-label"><?= e((string) ($torrent['category_parent_name'] ?? $torrent['category_name'])) ?></span>
+            </span>
+        <?php endif; ?>
+    <?php endif; ?>
 
     <?php if ($mode === 'galerie') : ?>
         <?php // En galerie, l'image porte la carte : elle est donc rendue, et
