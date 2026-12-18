@@ -396,6 +396,8 @@ passe) note chaque publication examinée sans résultat (`tmdb_checked_at`) : el
 est reprise après 30 jours (7 pour une affiche ou des genres), pour ne pas bloquer les suivantes.
 Le rattrapage pose aussi les genres TMDB, comme le formulaire d'envoi, sur les
 publications qui ont une fiche et aucun genre ; un genre déjà choisi n'est jamais touché.
+L'affiche et le fond TMDB sont posés dans les captures des publications qui n'ont aucune image ;
+la migration 0152 remet à zéro les marques d'examen posées avant ce correctif.
 
 ### Tracker
 

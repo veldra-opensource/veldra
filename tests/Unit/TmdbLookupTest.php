@@ -252,6 +252,13 @@ return static function (TestRunner $test): void {
     $test->same('épisode manquant : aucune intégrale', null, \AtlasTorrent\Services\Api\TmdbEnrichment::verifiedPack(array_slice($episodes, 1), [1 => 31, 2 => 50, 3 => 72], true));
     $season = array_map(static fn ($n) => ['path' => sprintf('Show.S01E%02d.mkv', $n)], range(1, 13));
     $test->same('saison de 13 épisodes', 'saison-complete', \AtlasTorrent\Services\Api\TmdbEnrichment::verifiedPack($season, [1 => 13], false));
+    $test->same(
+        'images à rapporter : affiche puis fond, sans trou',
+        ['https://image.tmdb.org/t/p/w500/a.jpg', 'https://image.tmdb.org/t/p/w780/b.jpg'],
+        TmdbLookupService::imageUrls(['poster' => 'https://image.tmdb.org/t/p/w500/a.jpg', 'backdrop' => 'https://image.tmdb.org/t/p/w780/b.jpg']),
+    );
+    $test->same('images à rapporter : fond seul', ['https://image.tmdb.org/t/p/w780/b.jpg'], TmdbLookupService::imageUrls(['poster' => null, 'backdrop' => 'https://image.tmdb.org/t/p/w780/b.jpg']));
+    $test->same('images à rapporter : aucune', [], TmdbLookupService::imageUrls(['poster' => null, 'backdrop' => null]));
     $config->set('suggestions.tmdb.api_key', '');
     $test->same('sans clé : indisponible', TmdbLookupService::UNAVAILABLE, $service->lookup(5, 'Matrix', 'movie')['status']);
 };
