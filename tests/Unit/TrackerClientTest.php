@@ -243,4 +243,15 @@ return static function (TestRunner $test): void {
     $test->assert('stats utilisateur : URL d\'un lot sous 2 ko', strlen($appels[0]['url']) < 2048);
     $test->same('stats utilisateur : lots fusionnés', 60, $lots[1]['seedtime_seconds']);
 
+    // 4quater-ter. Même chose pour les torrents : les tâches d'essaim
+    // demandent tout le catalogue actif, et l'URL d'un seul appel finissait
+    // refusée par nginx (414), lue comme un tracker injoignable.
+    $http->next = ['ok' => true, 'status' => 200, 'body' => '{"torrents":{"1":{"seeders":4,"leechers":1,"completed":7}}}'];
+    $avant = count($http->calls);
+    $lots = $client->torrentStats(range(1, 1500));
+    $appels = array_slice($http->calls, $avant);
+    $test->same('stats torrents : 1 500 torrents → 8 appels', 8, count($appels));
+    $test->assert('stats torrents : URL d\'un lot sous 2 ko', strlen($appels[7]['url']) < 2048);
+    $test->same('stats torrents : lots fusionnés', 4, $lots[1]['seeders'] ?? null);
+
 };

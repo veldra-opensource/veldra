@@ -26,7 +26,7 @@ use AtlasTorrent\Services\Tracker\TrackerResponseParser;
  */
 final class TrackerClient
 {
-    /** Comptes demandés par appel : au-delà, l'URL et le calcul deviennent trop longs. */
+    /** Comptes ou torrents demandés par appel : au-delà, l'URL et le calcul deviennent trop longs. */
     private const STATS_BATCH = 200;
 
     /** L'essaim a été lu. */
@@ -255,10 +255,27 @@ final class TrackerClient
             return [];
         }
 
-        $query = http_build_query(['ids' => implode(',', $ids)]);
-        $result = $this->transport->request('GET', '/api/internal/torrents/stats?' . $query, null);
+        // Par lots, comme pour les comptes : les tâches d'essaim (historique,
+        // secours) demandent tout le catalogue actif d'un coup. Passé environ
+        // 1 300 torrents, l'URL dépasse ce que nginx accepte (414) et la tâche
+        // croit le tracker injoignable. Un lot en échec n'emporte pas les
+        // autres : ses torrents manquent simplement à la réponse.
+        $stats = [];
 
-        return $result['ok'] ? $this->parser->torrentStats($result['body']) : [];
+        foreach (array_chunk($ids, self::STATS_BATCH) as $lot) {
+            $query = http_build_query(['ids' => implode(',', $lot)]);
+            $result = $this->transport->request('GET', '/api/internal/torrents/stats?' . $query, null);
+
+            if (!$result['ok']) {
+                continue;
+            }
+
+            foreach ($this->parser->torrentStats($result['body']) as $id => $row) {
+                $stats[$id] = $row;
+            }
+        }
+
+        return $stats;
     }
 
     /**
