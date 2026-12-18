@@ -77,6 +77,7 @@ use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
+use AtlasTorrent\Controllers\Torrent\MyUploadsController;
 use AtlasTorrent\Controllers\Torrent\UploadController;
 use AtlasTorrent\Controllers\Torrent\UploadVersionsController;
 use AtlasTorrent\Controllers\TotpSettingsController;
@@ -364,6 +365,7 @@ $router->group(
     ['prefix' => '', 'middleware' => [RequireTorrentUpload::class]],
     static function (Router $router): void {
         $router->get('/upload', [UploadController::class, 'show'])->setName('upload');
+        $router->get('/mes-envois', [MyUploadsController::class, 'index'])->setName('upload.mine');
         $router->post('/upload/stocker', [UploadController::class, 'store'])->setName('upload.store');
         $router->post('/upload/inspecter', [UploadController::class, 'inspect'])->setName('upload.inspect');
         $router->post('/upload/suggestions', [UploadController::class, 'suggestions'])->setName('upload.suggestions');

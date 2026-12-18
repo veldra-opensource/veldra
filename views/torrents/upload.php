@@ -441,6 +441,7 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
             <section class="card" id="mes-envois">
                 <header class="card__header">
                     <h2 class="card__title">Vos derniers envois</h2>
+                    <a class="button button--ghost button--small" href="/mes-envois">Voir tous mes envois</a>
                     <?php if (count($enAttente) > 1) : ?>
                         <a class="button button--ghost button--small" href="/upload/en-attente/archive">
                             Tout télécharger (<?= count($enAttente) ?> .torrent)
