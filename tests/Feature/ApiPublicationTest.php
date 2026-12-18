@@ -514,6 +514,28 @@ return static function (TestRunner $test): void {
             $test->same('affiches : ajoutées jusqu’à la limite, sans erreur', $places, $ajoutees);
             $test->same('affiches : le plafond par torrent tient', $captures->maxPerTorrent(), count($apres));
             $captures->remove($torrentId, array_values(array_diff($apres, $avant)));
+
+            // L'affiche du film passe en dernier et hors plafond, et sort le
+            // torrent de la liste de ceux qui n'ont pas d'affiche.
+            $depotsRepo = $container->make(\AtlasTorrent\Repositories\TorrentScreenshotRepository::class);
+            $connection->execute('UPDATE `torrents` SET `tmdb_id` = 603, `status` = \'active\' WHERE `id` = :id', ['id' => $torrentId]);
+            $lesIds = static fn (): array => array_map('intval', array_column($depotsRepo->withoutPoster(500), 'id'));
+
+            $en = imagecreatetruecolor(60, 40);
+            ob_start();
+            imagepng($en);
+            $large = (string) ob_get_clean();
+            $captures->appendImages($torrentId, array_fill(0, $captures->maxPerTorrent(), $large));
+            $test->assert('affiche : une capture en largeur ne compte pas', in_array($torrentId, $lesIds(), true));
+
+            $captures->appendPoster($torrentId, $png);
+            $test->same('affiche : posée au-delà du plafond', $captures->maxPerTorrent() + 1, count($captures->listFor($torrentId)));
+            $test->assert('affiche : le torrent n’est plus à compléter', !in_array($torrentId, $lesIds(), true));
+
+            $depotsRepo->markPosterChecked($torrentId);
+            $captures->remove($torrentId, array_column($captures->listFor($torrentId), 'filename'));
+            $test->assert('affiche : essai récent, pas de reprise immédiate', !in_array($torrentId, $lesIds(), true));
+            $connection->execute('UPDATE `torrents` SET `tmdb_id` = NULL, `tmdb_poster_checked_at` = NULL WHERE `id` = :id', ['id' => $torrentId]);
         }
     } finally {
         $config->set('app.api_torrent_submission', false);
