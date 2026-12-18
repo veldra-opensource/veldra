@@ -72,7 +72,7 @@ $items = $topics['items'];
                     </a>
 
                     <p class="topic-row__meta">
-                        par <?= e($topic['author_name']) ?> · <?= e(relative_time($topic['created_at'])) ?>
+                        par <?= member_link((string) $topic['author_name']) ?> · <?= e(relative_time($topic['created_at'])) ?>
                     </p>
                 </div>
 
@@ -87,7 +87,7 @@ $items = $topics['items'];
 
                 <div class="topic-row__last">
                     <span class="topic-row__last-author">
-                        <?= $topic['last_poster_name'] !== null ? e($topic['last_poster_name']) : '—' ?>
+                        <?= $topic['last_poster_name'] !== null ? member_link((string) $topic['last_poster_name']) : '—' ?>
                     </span>
                     <span class="topic-row__last-date">
                         <?= $topic['last_post_at'] !== null ? e(relative_time($topic['last_post_at'])) : '' ?>

@@ -75,7 +75,7 @@ $isNeverActive = $etat === 'never_active';
             <tbody>
             <?php foreach ($data['items'] as $member) : ?>
                 <tr>
-                    <td><?= e($member['username']) ?></td>
+                    <td><?= member_link((string) $member['username']) ?></td>
                     <td><?= e($member['role_name'] ?? '—') ?></td>
                     <td>
                         <?php if ((int) $member['restriction_level'] > 0) : ?>

@@ -113,7 +113,7 @@ $rankClass = static fn (int $position): string => match (true) {
                                         'username' => (string) $row['username'],
                                         'path' => $row['avatar_path'] !== null ? (string) $row['avatar_path'] : null,
                                     ]) ?>
-                                    <span class="ranking-table__name"><?= e($row['username']) ?></span>
+                                    <span class="ranking-table__name"><?= member_link((string) $row['username']) ?></span>
                                 </td>
                                 <td class="ranking-table__cell ranking-table__cell--value">
                                     <?= $valueFor($ranking['id'], $row) ?>

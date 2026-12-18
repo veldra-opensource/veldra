@@ -102,7 +102,9 @@ sujet ou d'un message) et messagerie. Le profil montre le rôle, l'ancienneté,
 les badges, la réputation, les teams et les publications récentes ; le
 partage, le ratio et le temps de seed ne s'affichent que si le membre a activé
 « Afficher mes statistiques » (voir SECURITY.md). Un compte supprimé n'a plus de
-page.
+page. Le staff qui a l'accès administration voit en plus, sur le profil d'un autre
+membre, un bouton « Gérer ce membre » vers son dossier d'administration ; les
+membres ordinaires n'ont que le profil et les dernières publications.
 
 ### Mentions dans le chat
 

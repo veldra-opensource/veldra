@@ -50,7 +50,7 @@ $reactionDefs = [
             <?= e($topic['title']) ?>
         </h1>
         <p class="page__subtitle">
-            par <a class="member-link" href="/profil/pseudo/<?= e(rawurlencode((string) $topic['author_name'])) ?>"><?= e($topic['author_name']) ?></a> · <?= e(relative_time($topic['created_at'])) ?>
+            par <?= member_link((string) $topic['author_name']) ?> · <?= e(relative_time($topic['created_at'])) ?>
             · <?= e($topic['post_count']) ?> message<?= $topic['post_count'] > 1 ? 's' : '' ?>
             · <?= e(number_format($topic['views'], 0, ',', ' ')) ?> vue<?= $topic['views'] > 1 ? 's' : '' ?>
         </p>
@@ -130,7 +130,7 @@ $reactionDefs = [
                     'size' => 'lg',
                 ]) ?>
 
-                <p class="post__name"><a class="member-link" href="/profil/pseudo/<?= e(rawurlencode((string) $post['author_name'])) ?>"><?= e($post['author_name']) ?></a></p>
+                <p class="post__name"><?= member_link((string) $post['author_name']) ?></p>
 
                 <?php if ($post['author_role_label'] !== null) : ?>
                     <?= $view->include('components.badge', [

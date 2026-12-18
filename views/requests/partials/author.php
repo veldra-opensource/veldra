@@ -14,7 +14,7 @@ $anonyme = (int) $item['anonymous'] === 1;
 $soi = (int) $item['user_id'] === $currentUserId;
 ?>
 <?php if (!$anonyme) : ?>
-    par <strong><?= e($item['requester_name']) ?></strong>
+    par <strong><?= member_link((string) $item['requester_name']) ?></strong>
 <?php elseif ($soi) : ?>
     par <strong>vous</strong> (anonyme)
 <?php elseif ($isStaff) : ?>

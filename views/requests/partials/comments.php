@@ -31,7 +31,7 @@ declare(strict_types=1);
     <?php foreach ($comments as $comment) : ?>
         <article class="request-comment">
             <header class="request-comment__header">
-                <strong><?= e($comment['username']) ?></strong>
+                <strong><?= member_link((string) $comment['username']) ?></strong>
                 <span class="request__meta"><?= e(relative_time($comment['created_at'])) ?></span>
                 <?php if ($isStaff || (int) $comment['user_id'] === $currentUserId) : ?>
                     <form method="post" data-confirm="Supprimer ce commentaire ?"

@@ -197,6 +197,15 @@ $couleurRole = isset($role['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', (strin
                 </section>
             <?php endif; ?>
 
+            <?php if (!$isSelf && $can('admin.access')) : ?>
+                <section class="card">
+                    <header class="card__header"><h2 class="card__title">Administration</h2></header>
+                    <a class="button button--ghost button--small" href="/administration/utilisateurs/<?= e($user->id) ?>">
+                        Gérer ce membre
+                    </a>
+                </section>
+            <?php endif; ?>
+
             <?php if (!$isSelf) : ?>
                 <section class="card">
                     <header class="card__header"><h2 class="card__title">Contact</h2></header>

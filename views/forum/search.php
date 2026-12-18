@@ -62,7 +62,7 @@ $items = $results['items'];
 
                     <p class="topic-row__meta">
                         dans <?= e($topic['forum_name']) ?>
-                        · par <?= e($topic['author_name']) ?>
+                        · par <?= member_link((string) $topic['author_name']) ?>
                         · <?= e(relative_time($topic['created_at'])) ?>
                     </p>
                 </div>
