@@ -102,6 +102,13 @@ final class SuggestionImageFetcher
 
         $result = $this->http->get($url);
 
+        // Un raté du réseau ou du CDN (aucune réponse, 5xx, 429) se retente une
+        // fois : la publication ne garde sinon que l'image qui est passée, et
+        // plus rien ne la complète ensuite. Un 404 est définitif.
+        if (!$result['ok'] && self::isTransient((int) $result['status'])) {
+            $result = $this->http->get($url);
+        }
+
         if (!$result['ok']) {
             $this->logger->warning('Téléchargement d’affiche échoué', [
                 'source' => 'image.tmdb.org',
@@ -123,6 +130,11 @@ final class SuggestionImageFetcher
             'mime' => $mime,
             'filename' => basename((string) parse_url($url, PHP_URL_PATH)),
         ];
+    }
+
+    private static function isTransient(int $status): bool
+    {
+        return $status === 0 || $status === 429 || $status >= 500;
     }
 
     private function isTmdbImage(string $url): bool
