@@ -63,6 +63,14 @@ export function initTorrents() {
             return;
         }
 
+        // La pochette est déjà visible dans la carte : l'aperçu flottant, qui
+        // couvre la carte et gêne pour cliquer, n'a plus de raison d'être.
+        // Réglage testé ici, car il se bascule sans recharger la page.
+        if (container.classList.contains('torrents--cartes')
+            && !document.documentElement.hasAttribute('data-no-list-covers')) {
+            return;
+        }
+
         // Bouton de téléchargement, NFO, titre, étiquettes, métadonnées ou compteurs : l'aperçu s'efface.
         if (event.target.closest(ACTIONS) !== null) {
             hide();
