@@ -31,7 +31,7 @@ $theme = ($prefs['theme'] ?? 'dark') === 'auto' ? 'dark' : (string) ($prefs['the
       <?php if ($prefs['reduceMotion'] ?? false) : ?>data-reduce-motion<?php endif; ?>
       data-chat-default-size="<?= e($prefs['chatSize'] ?? 'max') ?>"
       <?php if (($prefs['chatAlerts'] ?? false) && ($prefs['showChat'] ?? true)) : ?>data-chat-alerts<?php endif; ?>
-      <?php if (!($prefs['listCovers'] ?? false)) : ?>data-no-list-covers<?php endif; ?>
+      <?php if (!($prefs['listCovers'] ?? true)) : ?>data-no-list-covers<?php endif; ?>
       <?php if (!($prefs['showChat'] ?? true)) : ?>data-hide-chat<?php endif; ?>>
 <?= $view->include('partials.head', ['title' => $title ?? null]) ?>
 <body class="app">
