@@ -391,6 +391,9 @@ torrents (`torrent-swarm`, toutes les 10 minutes), expiration des avertissements
 des torrents publics, historique et sauvetage des essaims, alertes de ratio,
 promotions, purge des pièces jointes orphelines, purge des sessions,
 resynchronisation des compteurs du forum.
+Le rattrapage TMDB (`tmdb-backfill`, toutes les 10 minutes, 10 publications par
+passe) note chaque publication examinée sans résultat (`tmdb_checked_at`) : elle
+est reprise après 30 jours (7 pour une affiche), pour ne pas bloquer les suivantes.
 
 ### Tracker
 
