@@ -57,6 +57,12 @@ final class TmdbBackfillService
             }
 
             if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
+                // Introuvable ou hors sujet (logiciel, jeu…) : on la met de
+                // côté. Une panne ou un quota se retentent aussitôt.
+                if (in_array($fiche['status'] ?? '', [TmdbLookupService::NOT_FOUND, TmdbLookupService::NOT_APPLICABLE], true)) {
+                    $this->torrents->markTmdbChecked((int) $ligne['id']);
+                }
+
                 continue;
             }
 
@@ -169,10 +175,21 @@ final class TmdbBackfillService
             }
 
             if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
+                if (($fiche['status'] ?? '') === TmdbLookupService::NOT_FOUND) {
+                    $this->torrents->markTmdbChecked((int) $ligne['id'], true);
+                }
+
                 continue;
             }
 
-            $ajoutees += $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
+            $nouvelles = $this->attachImages((int) $ligne['id'], $fiche['images'] ?? []);
+
+            if ($nouvelles === 0) {
+                // Affiche absente ou qui ne descend pas : on laisse passer les suivantes.
+                $this->torrents->markTmdbChecked((int) $ligne['id'], true);
+            }
+
+            $ajoutees += $nouvelles;
         }
 
         return $ajoutees;

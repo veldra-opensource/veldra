@@ -163,17 +163,34 @@ trait TorrentAdmin
      * pas être reconnu, et ces publications sont sorties sans résumé ni
      * affiche. Elles se traitent par petits lots, pour ne pas saturer TMDB.
      *
+     * Les publications jamais examinées passent d'abord ; celles déjà
+     * examinées sans résultat attendent `$retryDays` jours, sinon les mêmes
+     * lignes bloqueraient le lot à chaque passe.
+     *
      * @return list<array{id: int, title: string, description: string, category_slug: string}>
      */
-    public function activeWithoutTmdb(int $limit): array
+    public function activeWithoutTmdb(int $limit, int $retryDays = 30): array
     {
         return $this->connection->select(
             "SELECT t.`id`, t.`title`, t.`description`, c.`slug` AS `category_slug`
              FROM `torrents` t
              INNER JOIN `torrent_categories` c ON c.`id` = t.`category_id`
              WHERE t.`status` = 'active' AND t.`tmdb_id` IS NULL
-             ORDER BY t.`id` DESC
+               AND (t.`tmdb_checked_at` IS NULL
+                    OR t.`tmdb_checked_at` < NOW() - INTERVAL " . max(1, $retryDays) . " DAY)
+             ORDER BY (t.`tmdb_checked_at` IS NULL) DESC, t.`id` DESC
              LIMIT " . max(1, $limit),
+        );
+    }
+
+    /**
+     * Note qu'une publication a été examinée sans résultat (fiche ou affiche).
+     */
+    public function markTmdbChecked(int $id, bool $images = false): void
+    {
+        $this->connection->execute(
+            'UPDATE `torrents` SET `' . ($images ? 'tmdb_images_checked_at' : 'tmdb_checked_at') . '` = NOW() WHERE `id` = :id',
+            ['id' => $id],
         );
     }
 
@@ -188,7 +205,7 @@ trait TorrentAdmin
      *
      * @return list<array{id: int, title: string, tmdb_id: int, tmdb_type: ?string}>
      */
-    public function activeWithTmdbWithoutImage(int $limit): array
+    public function activeWithTmdbWithoutImage(int $limit, int $retryDays = 7): array
     {
         return $this->connection->select(
             "SELECT t.`id`, t.`title`, t.`tmdb_id`, t.`tmdb_type`
@@ -197,7 +214,9 @@ trait TorrentAdmin
              WHERE t.`status` = 'active'
                AND t.`tmdb_id` IS NOT NULL
                AND s.`id` IS NULL
-             ORDER BY t.`id` DESC
+               AND (t.`tmdb_images_checked_at` IS NULL
+                    OR t.`tmdb_images_checked_at` < NOW() - INTERVAL " . max(1, $retryDays) . " DAY)
+             ORDER BY (t.`tmdb_images_checked_at` IS NULL) DESC, t.`id` DESC
              LIMIT " . max(1, $limit),
         );
     }
