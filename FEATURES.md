@@ -505,7 +505,7 @@ c'était la seule façon de la voir.
 
 - Au clic ou au toucher, la pochette s'ouvre en grand dans une fenêtre unique
   (`<dialog>`, fermeture par Échap, par le fond ou par « Fermer »). Le grand aperçu
-  au survol ne reste que pour les membres qui ont désactivé la pochette (voir plus bas).
+  au survol de la souris reste tel quel.
 - Un torrent sans image garde un cadre en pointillés avec sa catégorie : les cartes
   restent alignées.
 - Réglage « Afficher les pochettes dans la liste » dans le menu du compte
@@ -517,7 +517,6 @@ c'était la seule façon de la voir.
   des torrents à fiche TMDB qui n'ont que des captures : elle est ajoutée après les
   captures, hors plafond, et la première image du survol ne change pas. Un film sans
   affiche chez TMDB est réessayé au bout de 7 jours (`tmdb_poster_checked_at`).
-- Avec la pochette affichée, l'aperçu flottant au survol est coupé en présentation Cartes : il recouvrait la carte et gênait pour cliquer. Réglage désactivé, il revient.
 - Les présentations « Liste » et « Galerie » ne changent pas.
 
 ### Page torrent
