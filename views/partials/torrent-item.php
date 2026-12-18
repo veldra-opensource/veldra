@@ -25,6 +25,12 @@ $previewUrl = $torrent['preview_filename'] !== null
     ? '/captures/' . e((string) $torrent['preview_filename'])
     : null;
 
+// La pochette n'est que l'image en hauteur (l'affiche) : une capture du film
+// en largeur ne ferait pas une pochette, le cadre vide reste alors affiché.
+$posterUrl = ($torrent['poster_filename'] ?? null) !== null
+    ? '/captures/' . e((string) $torrent['poster_filename'])
+    : null;
+
 // Date de mise à disposition : la validation pour un torrent passé par la
 // file, le dépôt sinon.
 $disponibleLe = strtotime((string) ($torrent['available_at'] ?? $torrent['created_at'] ?? ''));
@@ -103,11 +109,11 @@ $teamColor = isset($torrent['team_color'])
         <?php // Petite pochette toujours visible : le survol n'existe pas au
               // toucher, et un torrent sans image garde son cadre pour que les
               // cartes restent alignées. Le réglage du membre la masque en CSS. ?>
-        <?php if ($previewUrl !== null) : ?>
+        <?php if ($posterUrl !== null) : ?>
             <button class="torrent__poster" type="button" data-cover-open
-                    data-cover-url="<?= $previewUrl ?>" data-cover-title="<?= e($torrent['title']) ?>"
+                    data-cover-url="<?= $posterUrl ?>" data-cover-title="<?= e($torrent['title']) ?>"
                     aria-label="Agrandir la pochette de <?= e($torrent['title']) ?>">
-                <img class="torrent__poster-image" src="<?= $previewUrl ?>" alt="" loading="lazy" decoding="async">
+                <img class="torrent__poster-image" src="<?= $posterUrl ?>" alt="" loading="lazy" decoding="async">
             </button>
         <?php else : ?>
             <span class="torrent__poster torrent__poster--empty" aria-hidden="true">

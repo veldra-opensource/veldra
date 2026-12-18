@@ -18,6 +18,7 @@ return static function (TestRunner $test): void {
         'id' => 7,
         'title' => 'Child\'s.Play.3.1991.MULTi.VFF.1080p',
         'preview_filename' => $image,
+        'poster_filename' => $image,
         'created_at' => '2026-12-18 14:40:00',
         'team_name' => null,
         'team_slug' => null,
@@ -52,6 +53,14 @@ return static function (TestRunner $test): void {
     $test->assert('cartes sans image : catégorie rappelée', str_contains($sans, 'torrent__poster-label">Films<'));
     $test->assert('cartes sans image : rien à agrandir', !str_contains($sans, 'data-cover-open'));
 
+    // Une capture en largeur n'est pas une pochette : seul poster_filename compte.
+    $capture = $view->include('partials.torrent-item', [
+        'torrent' => ['preview_filename' => 'scene.webp', 'poster_filename' => null] + $torrent('scene.webp'),
+        'mode' => 'cartes',
+    ]);
+    $test->assert('cartes : une capture en largeur ne sert pas de pochette', str_contains($capture, 'torrent__poster--empty') && !str_contains($capture, 'data-cover-open'));
+    $test->assert('cartes : le survol garde la capture', str_contains($capture, 'data-preview-url="/captures/scene.webp"'));
+
     $test->assert('liste : inchangée', !str_contains($rendre('abc.webp', 'liste'), 'torrent__poster'));
     $test->assert('galerie : inchangée', !str_contains($rendre('abc.webp', 'galerie'), 'torrent__poster'));
 
@@ -63,11 +72,12 @@ return static function (TestRunner $test): void {
         'trace' => null,
         'displayPreferences' => $prefs,
     ]);
-    $test->assert('réglage activé par défaut : pas d’attribut', !str_contains($page(['chatSize' => 'max']), 'data-no-list-covers'));
+    $test->assert('réglage absent : pochette masquée (affichage d’origine)', str_contains($page(['chatSize' => 'max']), 'data-no-list-covers'));
     $test->assert('réglage désactivé : attribut posé', str_contains($page(['chatSize' => 'max', 'listCovers' => false]), 'data-no-list-covers'));
+    $test->assert('réglage activé : pas d’attribut', !str_contains($page(['chatSize' => 'max', 'listCovers' => true]), 'data-no-list-covers'));
     $test->assert('la fenêtre d’agrandissement est dans la page', str_contains($page(['chatSize' => 'max']), 'data-cover-viewer'));
 
     $catalogue = (new ReflectionClassConstant(PreferenceService::class, 'CATALOG'))->getValue();
-    $test->same('par défaut, les pochettes sont affichées', '1', $catalogue['display.list_covers']['default']);
+    $test->same('par défaut, les pochettes sont masquées', '0', $catalogue['display.list_covers']['default']);
     $test->same('le réglage est un interrupteur', 'bool', $catalogue['display.list_covers']['type']);
 };
