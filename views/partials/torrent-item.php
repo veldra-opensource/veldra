@@ -37,6 +37,7 @@ $teamName = $torrent['team_name'] !== null ? (string) $torrent['team_name'] : nu
 $uploaderNom = ($torrent['uploader_retired_at'] ?? null) !== null
     ? 'Uploader retiré'
     : (string) $torrent['uploader_name'];
+$uploaderLien = ($torrent['uploader_retired_at'] ?? null) !== null ? e($uploaderNom) : member_link($uploaderNom);
 
 // show_uploader = false + team = anonyme : le pseudo ne s'affiche pas.
 $showUploader = (int) ($torrent['show_uploader'] ?? 1) === 1;
@@ -71,7 +72,7 @@ $teamColor = isset($torrent['team_color'])
     <?php else : ?>
         <span class="team-tag team-tag--solo">
             <?= $view->include('components.icon', ['name' => 'user', 'class' => 'team-tag__icon']) ?>
-            <span class="team-tag__name"><?= e($uploaderNom) ?></span>
+            <span class="team-tag__name"><?= $uploaderLien ?></span>
             <span class="team-tag__suffix">publication individuelle</span>
         </span>
     <?php endif; ?>
@@ -146,7 +147,7 @@ $teamColor = isset($torrent['team_color'])
                     <?php // L'uploader reste lisible : la team publie, mais
                           // quelqu'un en porte la responsabilité. ?>
                     <span>·</span>
-                    <span>par <?= e($uploaderNom) ?></span>
+                    <span>par <?= $uploaderLien ?></span>
                 <?php endif; ?>
             </p>
         </div>

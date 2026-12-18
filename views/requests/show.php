@@ -110,7 +110,7 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
             Cette demande est remplie
             <?php if ($item['torrent_id'] !== null) : ?>
                 <?php if ($item['torrent_uploader'] !== null) : ?>
-                    par <strong><?= e($item['torrent_uploader']) ?></strong>
+                    par <strong><?= member_link((string) $item['torrent_uploader']) ?></strong>
                 <?php endif; ?>
                 : <a href="/torrents/<?= e($item['torrent_id']) ?>"><?= e($item['torrent_title']) ?></a>
             <?php else : ?>
@@ -126,7 +126,7 @@ $heading = $fiche !== null && ($fiche['title'] ?? '') !== '' ? (string) $fiche['
                 <div class="request-proposal">
                     <p class="request-proposal__title">
                         <a href="/torrents/<?= e($proposal['id']) ?>"><?= e($proposal['title']) ?></a>
-                        <span class="request__meta">par <?= e($proposal['uploader_name']) ?></span>
+                        <span class="request__meta">par <?= member_link((string) $proposal['uploader_name']) ?></span>
                     </p>
                     <p class="request__tags">
                         <?php if ($proposal['match_ok'] === null) : ?>

@@ -14,6 +14,7 @@ use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\PreferenceService;
 use AtlasTorrent\Services\ReputationService;
+use AtlasTorrent\Services\Staff\AdminUserService;
 
 /**
  * Profil public d'un membre.
@@ -84,6 +85,8 @@ final class ProfileService
             'user' => $user,
             'role' => $role,
             'isSelf' => $viewerId === $user->id,
+            // Libellés des niveaux, pour le formulaire de restriction réservé à la modération.
+            'restrictionLevels' => AdminUserService::RESTRICTION_LEVELS,
             'showActivity' => $partageVisible,
             'badges' => $this->badges->forUser($user->id),
             'teams' => $this->teams->forMember($user->id),

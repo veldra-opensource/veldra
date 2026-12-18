@@ -138,7 +138,7 @@ $joinRequests ??= [];
                         ]) ?>
                         <div class="member__body">
                             <p class="member__name">
-                                <?= e($member['username']) ?>
+                                <?= member_link((string) $member['username']) ?>
                                 <?php if ($member['role'] === 'leader') : ?>
                                     <span class="badge badge--role">Responsable</span>
                                 <?php endif; ?>
@@ -190,7 +190,7 @@ $joinRequests ??= [];
                                     Sans date annoncée
                                 <?php endif; ?>
                                 <?php if (($sortie['author_name'] ?? null) !== null) : ?>
-                                    · annoncée par <?= e($sortie['author_name']) ?>
+                                    · annoncée par <?= member_link((string) $sortie['author_name']) ?>
                                 <?php endif; ?>
                             </p>
                         </div>

@@ -43,7 +43,7 @@ $full = count($members) >= AtlasTorrent\Services\Messages\ConversationMembership
                     ]) ?>
 
                     <span class="members__name">
-                        <?= e($member['username']) ?><?= $isSelf ? ' (vous)' : '' ?>
+                        <?= member_link((string) $member['username']) ?><?= $isSelf ? ' (vous)' : '' ?>
                         <?php if ((string) $member['role'] === 'owner') : ?>
                             <?= $view->include('components.badge', ['label' => 'Gestionnaire', 'tone' => 'warning']) ?>
                         <?php endif; ?>

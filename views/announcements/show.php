@@ -19,7 +19,7 @@ $view->start('content');
     <header class="announcement__head">
         <h1 class="announcement__title"><?= e($announcement['title']) ?></h1>
         <p class="announcement__meta">
-            par <?= e($announcement['author_name']) ?>
+            par <?= member_link((string) $announcement['author_name']) ?>
             · <?= e(relative_time((string) $announcement['created_at'])) ?>
         </p>
     </header>

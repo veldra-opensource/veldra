@@ -94,18 +94,19 @@ d'enregistrer des données interdites.
 
 ## Profil utilisateur
 
-### Décision — pas de profil public
+### Page de profil
 
-**Il n'existe pas de page de profil public des membres.** Les autres membres
-ne peuvent pas consulter le profil d'un tiers. Les informations personnelles
-(ratio, temps de seed, badges, upload) restent visibles uniquement par leur
-propriétaire, sur son propre tableau de bord et ses réglages.
-
-Conséquences :
-
-- aucun lien vers un profil depuis les classements, la recherche ou le forum
-- la recherche de membres renvoie les pseudos sans page de destination
-- la messagerie reste accessible par la composition d'un message, pas par un profil
+Chaque membre a une page de profil (`/profil/pseudo/<pseudo>`). Son pseudo y
+mène partout où il apparaît : chat, mentions, recherche, forum (auteur d'un
+sujet ou d'un message) et messagerie. Le profil montre le rôle, l'ancienneté,
+les badges, la réputation, les teams et les publications récentes ; le
+partage, le ratio et le temps de seed ne s'affichent que si le membre a activé
+« Afficher mes statistiques » (voir SECURITY.md). Un compte supprimé n'a plus de
+page. Les membres ordinaires n'ont que le profil et les dernières publications. Sur le
+profil d'un autre membre, le staff voit en plus une carte « Modération » qui ne
+propose que ce que ses droits permettent : « Dossier du membre » (accès
+administration), « Avertir ce membre » (`moderation.warn`, formulaire
+d'avertissement prérempli) et le niveau de restriction (`user.restrict`).
 
 ### Mentions dans le chat
 

@@ -161,7 +161,7 @@ $title = $subject !== ''
 
                 <div class="pm__content">
                     <header class="pm__head">
-                        <span class="pm__name"><?= e($message['sender_name']) ?></span>
+                        <span class="pm__name"><?= member_link((string) $message['sender_name']) ?></span>
                         <span class="pm__date"><?= e(relative_time($message['created_at'])) ?></span>
 
                         <?php if ($message['is_edited']) : ?>

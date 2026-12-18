@@ -78,7 +78,7 @@ $isFavorite = (bool) $torrent['is_favorite'];
                         <span class="team-tag__name">Uploader retiré</span>
                         <span class="team-tag__suffix">conservée par la communauté</span>
                     <?php else : ?>
-                        <span class="team-tag__name"><?= e($torrent['uploader_name']) ?></span>
+                        <span class="team-tag__name"><?= member_link((string) $torrent['uploader_name']) ?></span>
                         <span class="team-tag__suffix">publication individuelle</span>
                     <?php endif; ?>
                 </span>
@@ -281,7 +281,7 @@ $isFavorite = (bool) $torrent['is_favorite'];
                         ?>
                         <article class="comment<?= $isReply ? ' comment--reply' : '' ?>" id="comment-<?= e($comment['id']) ?>">
                             <div class="comment__head">
-                                <strong class="comment__author"><?= e($comment['username']) ?></strong>
+                                <strong class="comment__author"><?= member_link((string) $comment['username']) ?></strong>
                                 <time class="comment__time" datetime="<?= e($comment['created_at']) ?>">
                                     <?= e(relative_time((string) $comment['created_at'])) ?>
                                 </time>
@@ -368,7 +368,7 @@ $isFavorite = (bool) $torrent['is_favorite'];
                             <?php if ($uploaderRetire) : ?>
                                 <span class="torrent-info__muted">Uploader retiré</span>
                             <?php else : ?>
-                                <?= e($torrent['uploader_name']) ?>
+                                <?= member_link((string) $torrent['uploader_name']) ?>
                             <?php endif; ?>
                         </dd>
                     <?php endif; ?>

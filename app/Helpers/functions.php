@@ -31,6 +31,20 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('member_link')) {
+    /**
+     * Pseudo cliquable, qui mène à la page de profil du membre.
+     *
+     * Renvoie du HTML déjà échappé : à afficher tel quel, sans `e()`. À ne pas
+     * utiliser dans un lien existant (un lien ne s'imbrique pas dans un lien)
+     * ni pour un auteur masqué ou retiré, dont le nom ne doit pas être donné.
+     */
+    function member_link(string $username): string
+    {
+        return '<a class="member-link" href="/profil/pseudo/' . rawurlencode($username) . '">' . e($username) . '</a>';
+    }
+}
+
 if (!function_exists('e_attr')) {
     /**
      * Échappe une valeur destinée à un attribut HTML non entouré de guillemets
