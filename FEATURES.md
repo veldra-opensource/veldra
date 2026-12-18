@@ -107,6 +107,13 @@ Conséquences :
 - la recherche de membres renvoie les pseudos sans page de destination
 - la messagerie reste accessible par la composition d'un message, pas par un profil
 
+### Mentions dans le chat
+
+Taper « @ » suivi d'au moins deux lettres propose les pseudos correspondants
+(recherche de membres du site), au-dessus du champ de saisie. Flèches pour
+choisir, Tab ou Entrée sur une proposition pour l'insérer, Échap pour fermer ;
+Entrée envoie toujours le message quand aucune proposition n'est visée.
+
 ### Alertes du chat
 
 Option personnelle, **désactivée par défaut** (menu du compte → Confort →

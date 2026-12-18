@@ -211,6 +211,7 @@
 }
 
 .global-chat__form {
+    position: relative;
     display: flex;
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
@@ -423,4 +424,12 @@
     color: var(--color-text-inverse);
     font-size: 0.6875rem;
     font-weight: 700;
+}
+
+/* Propositions de pseudos après « @ » : au-dessus du champ, en bas du chat. */
+.chat-mentions {
+    top: auto;
+    bottom: calc(100% + var(--space-1));
+    left: var(--space-3);
+    width: min(18rem, calc(100% - var(--space-6)));
 }
