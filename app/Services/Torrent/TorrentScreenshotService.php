@@ -169,31 +169,6 @@ final class TorrentScreenshotService
     }
 
     /**
-     * Ajoute l'affiche d'un film après les captures, sans tenir compte du
-     * plafond : il borne ce que les membres envoient, pas l'affiche du film.
-     * Elle passe en dernier, la première image restant celle du survol.
-     *
-     * @throws UploadException
-     */
-    public function appendPoster(int $torrentId, string $octets): void
-    {
-        $temporaire = tempnam(sys_get_temp_dir(), 'veldra-img-');
-
-        if ($temporaire === false) {
-            throw new UploadException('Impossible de préparer l’image.');
-        }
-
-        try {
-            file_put_contents($temporaire, $octets);
-            $image = $this->optimizer->optimize($temporaire);
-        } finally {
-            @unlink($temporaire);
-        }
-
-        $this->screenshots->attach($torrentId, $image, $this->screenshots->nextPosition($torrentId));
-    }
-
-    /**
      * Captures d'un torrent, dans l'ordre d'affichage.
      *
      * @return array<int, array<string, mixed>>

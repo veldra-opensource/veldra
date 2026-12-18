@@ -496,30 +496,6 @@ Quand un membre l'active :
 Un visiteur non connecté n'a pas de préférence : il voit le contenu adulte,
 comme un compte sans masquage.
 
-### Pochette dans la liste
-
-En présentation « Cartes », chaque torrent affiche une petite pochette (64 × 96 px)
-à gauche de la carte : l'affiche du torrent, posée par TMDB quand
-elle a été ajoutée à l'envoi ou par le rattrapage. Sans survol possible au toucher,
-c'était la seule façon de la voir.
-
-- Au clic ou au toucher, la pochette s'ouvre en grand dans une fenêtre unique
-  (`<dialog>`, fermeture par Échap, par le fond ou par « Fermer »). Le grand aperçu
-  au survol ne reste que pour les membres qui ont désactivé la pochette (voir plus bas).
-- Un torrent sans image garde un cadre en pointillés avec sa catégorie : les cartes
-  restent alignées.
-- Réglage « Afficher les pochettes dans la liste » dans le menu du compte
-  (`display.list_covers`, désactivé par défaut : affichage d'origine). Désactivé, l'attribut
-  `data-no-list-covers` sur la racine masque la pochette et rend à la carte sa
-  disposition d'origine, sans recharger la page.
-- Seule une image en hauteur (l'affiche) sert de pochette ; une capture en largeur laisse le cadre vide. Le survol garde la première capture.
-- La tâche `tmdb-posters` (toutes les 5 min, 10 torrents par passage) pose l'affiche TMDB
-  des torrents à fiche TMDB qui n'ont que des captures : elle est ajoutée après les
-  captures, hors plafond, et la première image du survol ne change pas. Un film sans
-  affiche chez TMDB est réessayé au bout de 7 jours (`tmdb_poster_checked_at`).
-- Avec la pochette affichée, l'aperçu flottant au survol est coupé en présentation Cartes : il recouvrait la carte et gênait pour cliquer. Réglage désactivé, il revient.
-- Les présentations « Liste » et « Galerie » ne changent pas.
-
 ### Page torrent
 
 Créer une page moderne.

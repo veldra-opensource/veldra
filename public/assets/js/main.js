@@ -19,7 +19,6 @@ import { initUpload } from './upload.js';
 import { initUploadVersions } from './upload-versions.js';
 import { initTmdbPanel } from './torrent-edit.js';
 import { initChatAlerts } from './chat-alerts.js';
-import { initCoverViewer } from './cover-viewer.js';
 import { initChatMentions } from './chat-mentions.js';
 import { initGlobalChat } from './global-chat.js';
 import { initTrackerStatus } from './tracker-status.js';
@@ -50,7 +49,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initForum();
     initMessageReplies();
     initTorrents();
-    initCoverViewer();
     initCatalogNews();
     initNfoModal();
     initCommentVotes();
