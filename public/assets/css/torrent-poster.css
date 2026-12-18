@@ -1,0 +1,166 @@
+/**
+ * Petite pochette des cartes du catalogue et sa version agrandie.
+ *
+ * Chargé après torrent.css : la carte garde sa disposition d'origine, la
+ * pochette s'y ajoute en colonne de gauche quand elle est présente. Le réglage
+ * « Afficher les pochettes dans la liste » pose data-no-list-covers sur la
+ * racine : tout revient alors exactement à l'ancienne carte.
+ */
+
+.torrent--poster {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--space-3);
+    row-gap: var(--space-2);
+}
+
+/*
+ * Le titre garde toute la largeur de la carte : la pochette ne prend la place
+ * que des lignes d'infos, qui sont déjà aussi hautes qu'elle. Le bloc de tête
+ * disparaît de la grille pour que le titre et les infos s'y placent seuls.
+ */
+html:not([data-no-list-covers]) .torrent--poster > .torrent__head,
+html:not([data-no-list-covers]) .torrent--poster > .torrent__head > div {
+    display: contents;
+}
+
+html:not([data-no-list-covers]) .torrent--poster > .torrent__banner {
+    grid-column: 1 / -1;
+    grid-row: 1;
+}
+
+html:not([data-no-list-covers]) .torrent--poster .torrent__name {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+html:not([data-no-list-covers]) .torrent--poster .torrent__meta {
+    grid-column: 2;
+    grid-row: 3;
+}
+
+html:not([data-no-list-covers]) .torrent--poster .torrent__tags {
+    grid-column: 2;
+    grid-row: 4;
+}
+
+html:not([data-no-list-covers]) .torrent--poster .torrent__peers {
+    grid-column: 2;
+    grid-row: 5;
+}
+
+html:not([data-no-list-covers]) .torrent--poster > .torrent__poster {
+    grid-column: 1;
+    grid-row: 3 / span 3;
+    align-self: start;
+}
+
+.torrent__poster {
+    display: block;
+    flex-shrink: 0;
+    width: 4rem;
+    height: 6rem;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+}
+
+button.torrent__poster {
+    cursor: zoom-in;
+}
+
+button.torrent__poster:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+.torrent__poster-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Sans image : un cadre en pointillés garde l'alignement des cartes. */
+.torrent__poster--empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    padding: var(--space-1);
+    border-style: dashed;
+    background-color: transparent;
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.torrent__poster--empty svg {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke: currentcolor;
+    fill: none;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.torrent__poster-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.6875rem;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+}
+
+/* Réglage du membre : la pochette disparaît, la carte reprend sa colonne unique. */
+html[data-no-list-covers] .torrent__poster {
+    display: none;
+}
+
+html[data-no-list-covers] .torrent--poster {
+    display: flex;
+    gap: var(--space-3);
+}
+
+/* --- Pochette agrandie ------------------------------------------------------ */
+
+.cover-viewer {
+    width: min(26rem, 92vw);
+    max-height: 92vh;
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--color-surface-raised);
+    color: var(--color-text);
+    text-align: center;
+}
+
+.cover-viewer[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-3);
+}
+
+.cover-viewer::backdrop {
+    background-color: var(--color-overlay-strong);
+}
+
+.cover-viewer__image {
+    display: block;
+    max-width: 100%;
+    max-height: 70vh;
+    border-radius: var(--radius-md);
+    object-fit: contain;
+}
+
+.cover-viewer__title {
+    margin: 0;
+    max-width: 100%;
+    font-size: 0.875rem;
+    overflow-wrap: anywhere;
+    color: var(--color-text-muted);
+}

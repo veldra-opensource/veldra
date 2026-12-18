@@ -164,6 +164,9 @@ final class TorrentRepository extends Repository
                 (' . $favoriteClause . ') AS `is_favorite`,
                 (SELECT s.`filename` FROM `torrent_screenshots` s
                  WHERE s.`torrent_id` = t.`id` ORDER BY s.`position` LIMIT 1) AS `preview_filename`,
+                (SELECT s.`filename` FROM `torrent_screenshots` s
+                 WHERE s.`torrent_id` = t.`id` AND s.`height` > s.`width`
+                 ORDER BY s.`position` LIMIT 1) AS `poster_filename`,
                 (SELECT COUNT(*) FROM `torrent_comments` cm
                  WHERE cm.`torrent_id` = t.`id`) AS `comment_count`
          FROM `torrents` t
