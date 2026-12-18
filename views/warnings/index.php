@@ -12,6 +12,7 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var array<string, mixed> $data
  * @var array<int, string> $levels
+ * @var string $prefill Pseudo à préremplir (lien depuis un profil).
  * @var string $csrfToken
  * @var callable(string): bool $can
  */
@@ -38,6 +39,7 @@ $view->start('content');
                 <?= $view->include('components.field', [
                     'name' => 'username',
                     'label' => 'Pseudo du membre',
+                    'value' => ($prefill ?? '') !== '' ? (string) $prefill : null,
                     'required' => true,
                     'hint' => 'Tapez les premières lettres : les pseudos correspondants sont proposés.',
                     'attributes' => [

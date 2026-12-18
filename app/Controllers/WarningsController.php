@@ -42,6 +42,8 @@ final class WarningsController extends Controller
             'active' => 'warnings',
             'data' => $data,
             'levels' => WarningService::levels(),
+            // Depuis le profil d'un membre : le formulaire s'ouvre avec son pseudo.
+            'prefill' => trim($request->string('pseudo')),
         ]);
     }
 

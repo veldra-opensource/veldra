@@ -15,6 +15,7 @@ declare(strict_types=1);
  * @var array{total: int, breakdown: array<int, array<string, mixed>>} $reputation
  * @var array<int, array<string, mixed>> $torrents
  * @var array<int, array<string, mixed>> $posts
+ * @var array<int, string> $restrictionLevels
  */
 
 $view->extend('layouts.app');
@@ -197,12 +198,52 @@ $couleurRole = isset($role['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', (strin
                 </section>
             <?php endif; ?>
 
-            <?php if (!$isSelf && $can('admin.access')) : ?>
+            <?php // Chacun ne voit que ce que ses droits lui permettent : l'accès
+                  // administration, l'avertissement, la restriction de compte. ?>
+            <?php if (!$isSelf && ($can('admin.access') || $can('moderation.warn') || $can('user.restrict'))) : ?>
                 <section class="card">
-                    <header class="card__header"><h2 class="card__title">Administration</h2></header>
-                    <a class="button button--ghost button--small" href="/administration/utilisateurs/<?= e($user->id) ?>">
-                        Gérer ce membre
-                    </a>
+                    <header class="card__header"><h2 class="card__title">Modération</h2></header>
+
+                    <div class="profile__moderation">
+                        <?php if ($can('admin.access')) : ?>
+                            <a class="button button--ghost button--small" href="/administration/utilisateurs/<?= e($user->id) ?>">
+                                Dossier du membre
+                            </a>
+                        <?php endif; ?>
+
+                        <?php if ($can('moderation.warn')) : ?>
+                            <a class="button button--ghost button--small" href="/moderation/avertissements?pseudo=<?= e(rawurlencode($user->username)) ?>">
+                                Avertir ce membre
+                            </a>
+                        <?php endif; ?>
+                    </div>
+
+                    <?php if ($can('user.restrict')) : ?>
+                        <form class="form" method="post" action="/administration/utilisateurs/<?= e($user->id) ?>/restriction">
+                            <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+
+                            <div class="field">
+                                <label class="field__label" for="profil-niveau">Niveau de restriction</label>
+                                <select class="field__input" id="profil-niveau" name="level" required>
+                                    <?php foreach ($restrictionLevels as $valeur => $libelle) : ?>
+                                        <option value="<?= e($valeur) ?>"<?= $user->restrictionLevel === $valeur ? ' selected' : '' ?>>
+                                            <?= e($libelle) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+
+                            <?= $view->include('components.field', [
+                                'name' => 'reason',
+                                'label' => 'Motif (facultatif)',
+                                'attributes' => ['maxlength' => 255],
+                            ]) ?>
+
+                            <div class="form__actions">
+                                <button class="button button--primary button--small" type="submit">Appliquer</button>
+                            </div>
+                        </form>
+                    <?php endif; ?>
                 </section>
             <?php endif; ?>
 
