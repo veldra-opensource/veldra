@@ -30,6 +30,17 @@ return static function (TestRunner $test): void {
         ),
     );
 
+    // Le numéro de suite qui précède l'année fait partie du titre.
+    $parseur = new ReleaseNameParser();
+    $test->same(
+        'suite : le 3 de Child\'s Play 3 est conservé',
+        ["Child's Play 3", 1991],
+        $parseur->normalize('Child\'s.Play.3.1991.MULTi.VFF.1080p.BluRay.REMUX.DTS.H264', 120),
+    );
+    $test->same('suite : Rocky 4', ['Rocky 4', 1985], $parseur->normalize('Rocky.4.1985.MULTi.1080p.BluRay.x264-GRP', 120));
+    $test->same('un nombre isolé ailleurs reste retiré', ['Green Room', 2016], $parseur->normalize('Green.07.Room.2016.MULTi.1080p-GRP', 120));
+    $test->same('le titre sans suite ne change pas', ['The Matrix', 1999], $parseur->normalize('The.Matrix.1999.MULTi.1080p.BluRay.x264-GRP', 120));
+
     $basePath = dirname(__DIR__, 2);
     $config = new Config($basePath . '/config');
     $config->load();
@@ -180,6 +191,39 @@ return static function (TestRunner $test): void {
         'titre accentue trouve depuis un nom sans accent',
         1351046,
         $service->lookup(31, 'L.offre.indecente.2025.VFF.1080p.WEB-DL.H265-GRP', 'movie')['id'] ?? null,
+    );
+
+    // Child's Play 3 : le titre français de TMDB est « Chucky 3 », le titre
+    // original « Child's Play 3 » porte la correspondance.
+    $http->routes = [
+        'search/movie' => $ok('{"results":[{"id":10223,"title":"Chucky 3","original_title":"Child\'s Play 3","release_date":"1991-08-30","vote_count":900},{"id":9987,"title":"Chucky","original_title":"Child\'s Play","release_date":"1988-11-09","vote_count":3000}]}'),
+        'movie/10223' => $ok('{"id":10223,"title":"Chucky 3","original_title":"Child\'s Play 3","release_date":"1991-08-30"}'),
+    ];
+    $chucky = $service->lookup(34, 'Child\'s.Play.3.1991.MULTi.VFF.1080p.BluRay.REMUX.DTS.H264', 'movie');
+    $test->same('Child\'s Play 3 : fiche retrouvée avec le titre complet', 10223, $chucky['id'] ?? null);
+
+    // Apostrophe perdue dans le nom de release, apostrophe typographique chez TMDB.
+    $http->routes = [
+        'search/movie' => $ok('{"results":[{"id":77,"title":"Child\u2019s Play 2","release_date":"1990-11-09"}]}'),
+        'movie/77' => $ok('{"id":77,"title":"Child\u2019s Play 2","release_date":"1990-11-09"}'),
+    ];
+    $test->same(
+        'apostrophe perdue : même œuvre',
+        77,
+        $service->lookup(35, 'Childs.Play.2.1990.MULTi.1080p.BluRay.x264-GRP', 'movie')['id'] ?? null,
+    );
+
+    // Rien en français : l'anglais est tenté en dernier.
+    $http->urls = [];
+    $http->routes = [
+        'language=en-US' => $ok('{"results":[{"id":55,"title":"Hocus Pocus","release_date":"1993-07-16"}]}'),
+        'movie/55' => $ok('{"id":55,"title":"Hocus Pocus","release_date":"1993-07-16"}'),
+        'search/movie' => $ok('{"results":[]}'),
+    ];
+    $test->same(
+        'repli en anglais quand le français ne trouve rien',
+        55,
+        $service->lookup(36, 'Hocus.Pocus.1993.MULTi.1080p.BluRay.x264-GRP', 'movie')['id'] ?? null,
     );
 
     $http->routes = [

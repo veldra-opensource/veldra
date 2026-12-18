@@ -130,6 +130,7 @@ final class ReleaseNameParser
         // par une œuvre sans rapport (Soleil vert pour Green Room).
         preg_match_all('/\b(?:19|20)\d{2}\b/', $title, $annees, PREG_OFFSET_CAPTURE);
         $year = null;
+        $suite = null;
 
         if ($annees[0] !== []) {
             [$texte, $position] = end($annees[0]);
@@ -139,6 +140,13 @@ final class ReleaseNameParser
             if (trim(preg_replace('/[_.,\-()\[\]{}\s]+/', ' ', $avant) ?? '') !== '') {
                 // Une année plus tôt dans le nom fait partie du titre (« 1917 »).
                 $title = $avant;
+
+                // Le nombre qui précède l'année est le numéro de suite
+                // (« Child's.Play.3.1991 », « Rocky.4.1985 ») : il fait partie
+                // du titre, contrairement aux nombres perdus ailleurs dans le nom.
+                if (preg_match('/(?:^|[\s._\-])(\d{1,4})[\s._\-]*$/', $avant, $fin) === 1) {
+                    $suite = $fin[1];
+                }
             } else {
                 $title = preg_replace('/\b(?:19|20)\d{2}\b/', ' ', $title) ?? $title;
             }
@@ -149,10 +157,17 @@ final class ReleaseNameParser
 
         // Nombres isolés — retirés seulement si d'autres mots survivent.
         // Sinon « 65 » (titre d'un film) deviendrait une requête vide.
-        $sansNombres = preg_replace('/\b\d+\b/', ' ', $title) ?? $title;
+        $corps = $title;
+
+        if ($suite !== null) {
+            // Le numéro de suite est mis de côté pendant le nettoyage, puis rendu.
+            $corps = preg_replace('/[\s]*\b' . $suite . '\s*$/', '', $title, 1) ?? $title;
+        }
+
+        $sansNombres = preg_replace('/\b\d+\b/', ' ', $corps) ?? $corps;
         $sansNombres = preg_replace('/\s+/', ' ', trim($sansNombres)) ?? $sansNombres;
         if ($sansNombres !== '') {
-            $title = $sansNombres;
+            $title = $suite !== null ? $sansNombres . ' ' . $suite : $sansNombres;
         }
 
         // Collapse des espaces

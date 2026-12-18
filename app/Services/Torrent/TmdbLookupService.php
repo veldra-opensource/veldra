@@ -124,10 +124,16 @@ final class TmdbLookupService
             return null;
         }
 
+        // Apostrophes typographiques ramenées à l'apostrophe droite, que TMDB
+        // et le reste du site écrivent.
+        $query = str_replace(["\u{2019}", "\u{2018}", '`', "\u{00B4}"], "'", $query);
+
         $yearKey = $kind === 'tv' ? 'first_air_date_year' : 'primary_release_year';
         $annees = $year !== null ? [$year, null] : [null];
         $essais = [];
-        foreach (['fr-FR', 'fr'] as $langue) {
+        // L'anglais en dernier recours : un titre français de TMDB (« Chucky 3 »)
+        // ne ressemble pas toujours au nom de la release (« Child's Play 3 »).
+        foreach (['fr-FR', 'fr', 'en-US'] as $langue) {
             foreach ($annees as $annee) {
                 $essais[] = [$langue, $annee];
             }
@@ -145,6 +151,7 @@ final class TmdbLookupService
             $article = [];
             $exactYear = [];
             $cible = self::titleKey($query);
+            $cibleJointe = self::titleKey($query, true);
             foreach ($this->factory->results($reponse, 'results') as $resultat) {
                 if (!is_numeric($resultat['id'] ?? null)) {
                     continue;
@@ -159,12 +166,15 @@ final class TmdbLookupService
                     if ($nom === '') {
                         continue;
                     }
-                    if ($nom === $cible) {
+                    // « Child's Play » et « Childs Play » désignent la même œuvre.
+                    $nomJoint = self::titleKey((string) ($resultat[$champ] ?? ''), true);
+                    if ($nom === $cible || $nomJoint === $cibleJointe) {
                         $exact[$id] = true;
                         if ($year !== null && $sortie === $year) {
                             $exactYear[$id] = max(0, (int) ($resultat['vote_count'] ?? 0));
                         }
-                    } elseif (self::withoutArticle($nom) === self::withoutArticle($cible)) {
+                    } elseif (self::withoutArticle($nom) === self::withoutArticle($cible)
+                        || self::withoutArticle($nomJoint) === self::withoutArticle($cibleJointe)) {
                         $article[$id] = true;
                     }
                 }
@@ -197,9 +207,14 @@ final class TmdbLookupService
      * rejeté et la recherche concluait qu'elle n'avait rien trouvé — tous les
      * titres français accentués échouaient.
      */
-    private static function titleKey(string $title): string
+    private static function titleKey(string $title, bool $joinApostrophes = false): string
     {
         $title = mb_strtolower(trim($title), 'UTF-8');
+
+        if ($joinApostrophes) {
+            // « Child's » devient « childs » : un nom de release perd souvent l'apostrophe.
+            $title = str_replace(["'", "\u{2019}", "\u{2018}", '`', "\u{00B4}"], '', $title);
+        }
         $ascii = @iconv('UTF-8', 'ASCII//TRANSLIT//IGNORE', $title);
 
         if ($ascii !== false && $ascii !== '') {
