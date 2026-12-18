@@ -45,6 +45,15 @@ export function initDisplayPreferences() {
                     document.documentElement.toggleAttribute('data-reduce-motion', champ.checked);
                 }
 
+                if (champ.dataset.pref === 'display.chat_alerts') {
+                    document.documentElement.toggleAttribute('data-chat-alerts', champ.checked);
+
+                    // La permission se demande au clic, seul moment où le navigateur l'accepte.
+                    if (champ.checked && 'Notification' in window && Notification.permission === 'default') {
+                        Notification.requestPermission();
+                    }
+                }
+
                 if (champ.dataset.pref === 'display.show_chat') {
                     document.documentElement.toggleAttribute('data-hide-chat', !champ.checked);
                 }

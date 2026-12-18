@@ -273,6 +273,7 @@ $router->get('/tracker/etat', [\AtlasTorrent\Controllers\TrackerStatusController
 
 // Chat global des membres : le panneau en bas de chaque page.
 $router->get('/chat/salons', [ChatController::class, 'channels'])->setName('chat.channels');
+$router->get('/chat/nouveaux', [ChatController::class, 'news'])->setName('chat.news');
 $router->get('/chat/{channel:[a-z0-9-]+}/messages', [ChatController::class, 'messages'])->setName('chat.messages');
 $router->post('/chat/{channel:[a-z0-9-]+}', [ChatController::class, 'send'])->setName('chat.send');
 $router->post('/chat/messages/{id:\d+}/supprimer', [ChatController::class, 'destroy'])->setName('chat.delete');

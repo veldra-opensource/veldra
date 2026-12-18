@@ -119,6 +119,7 @@ $canAdministration = $can('admin.access')
                     ['display.reduce_motion', 'Réduire les animations', (bool) ($prefs['reduceMotion'] ?? false)],
                     ['display.hide_adult', 'Masquer le contenu adulte', (bool) ($prefs['hideAdult'] ?? false)],
                     ['display.show_chat', 'Afficher le chat', (bool) ($prefs['showChat'] ?? true)],
+                    ['display.chat_alerts', 'Alerter des nouveaux messages du chat', (bool) ($prefs['chatAlerts'] ?? false)],
                 ] as [$clef, $libelle, $actif]) : ?>
                     <label class="theme-submenu__switch">
                         <input type="checkbox" data-pref="<?= e($clef) ?>" <?= $actif ? 'checked' : '' ?>>

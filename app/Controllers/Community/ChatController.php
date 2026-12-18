@@ -50,6 +50,14 @@ final class ChatController extends Controller
         ]);
     }
 
+    /**
+     * Alerte légère : combien de nouveaux messages depuis `after`.
+     */
+    public function news(Request $request): Response
+    {
+        return $this->attempt(fn (): array => $this->chat->alerts($this->userId(), (int) $request->string('after')));
+    }
+
     public function messages(Request $request): Response
     {
         $slug = (string) $request->route('channel');

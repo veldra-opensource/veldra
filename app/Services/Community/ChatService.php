@@ -81,6 +81,35 @@ final class ChatService
         );
     }
 
+    /**
+     * Nouveaux messages d'autres membres depuis le dernier vu par le navigateur.
+     *
+     * Le serveur ne retient rien : la position de lecture reste dans le
+     * navigateur, donc aucune donnée comportementale n'est enregistrée. Sans
+     * position (`$afterId` à 0), on ne renvoie que le point de départ, pour
+     * ne pas déverser tout l'historique en alerte à la première activation.
+     *
+     * @return array{latest: int, count: int, author: ?string, text: ?string}
+     */
+    public function alerts(int $userId, int $afterId): array
+    {
+        $latest = $this->chat->latestId();
+
+        if ($afterId <= 0 || $latest <= $afterId) {
+            return ['latest' => $latest, 'count' => 0, 'author' => null, 'text' => null];
+        }
+
+        $nouveaux = $this->chat->othersAfter($userId, $afterId);
+        $dernier = $nouveaux['last'];
+
+        return [
+            'latest' => $latest,
+            'count' => $nouveaux['count'],
+            'author' => $dernier === null ? null : (string) $dernier['username'],
+            'text' => $dernier === null ? null : mb_substr(trim((string) $dernier['content']), 0, 120),
+        ];
+    }
+
     public function canPost(int $userId): bool
     {
         return $this->permissions->has($userId, self::POST_PERMISSION);
