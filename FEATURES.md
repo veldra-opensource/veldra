@@ -499,17 +499,19 @@ comme un compte sans masquage.
 ### Pochette dans la liste
 
 En présentation « Cartes », chaque torrent affiche une petite pochette (64 × 96 px)
-à gauche de la carte : l'affiche du torrent, posée par TMDB quand
+sous le titre, à gauche des infos : l'affiche du torrent, posée par TMDB quand
 elle a été ajoutée à l'envoi ou par le rattrapage. Sans survol possible au toucher,
 c'était la seule façon de la voir.
 
 - Au clic ou au toucher, la pochette s'ouvre en grand dans une fenêtre unique
   (`<dialog>`, fermeture par Échap, par le fond ou par « Fermer »). Le grand aperçu
   au survol ne reste que pour les membres qui ont désactivé la pochette (voir plus bas).
+- Le titre garde toute la largeur de la carte, jamais rogné par la pochette : celle-ci
+  ne prend la place que des lignes d'infos, déjà aussi hautes qu'elle.
 - Un torrent sans image garde un cadre en pointillés avec sa catégorie : les cartes
   restent alignées.
 - Réglage « Afficher les pochettes dans la liste » dans le menu du compte
-  (`display.list_covers`, désactivé par défaut : affichage d'origine). Désactivé, l'attribut
+  (`display.list_covers`, activé par défaut). Désactivé, l'attribut
   `data-no-list-covers` sur la racine masque la pochette et rend à la carte sa
   disposition d'origine, sans recharger la page.
 - Seule une image en hauteur (l'affiche) sert de pochette ; une capture en largeur laisse le cadre vide. Le survol garde la première capture.

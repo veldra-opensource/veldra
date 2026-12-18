@@ -120,7 +120,7 @@ $canAdministration = $can('admin.access')
                     ['display.hide_adult', 'Masquer le contenu adulte', (bool) ($prefs['hideAdult'] ?? false)],
                     ['display.show_chat', 'Afficher le chat', (bool) ($prefs['showChat'] ?? true)],
                     ['display.chat_alerts', 'Alerter des nouveaux messages du chat', (bool) ($prefs['chatAlerts'] ?? false)],
-                    ['display.list_covers', 'Afficher les pochettes dans la liste', (bool) ($prefs['listCovers'] ?? false)],
+                    ['display.list_covers', 'Afficher les pochettes dans la liste', (bool) ($prefs['listCovers'] ?? true)],
                 ] as [$clef, $libelle, $actif]) : ?>
                     <label class="theme-submenu__switch">
                         <input type="checkbox" data-pref="<?= e($clef) ?>" <?= $actif ? 'checked' : '' ?>>

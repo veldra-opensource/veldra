@@ -72,12 +72,12 @@ return static function (TestRunner $test): void {
         'trace' => null,
         'displayPreferences' => $prefs,
     ]);
-    $test->assert('réglage absent : pochette masquée (affichage d’origine)', str_contains($page(['chatSize' => 'max']), 'data-no-list-covers'));
+    $test->assert('réglage absent : pochette affichée par défaut', !str_contains($page(['chatSize' => 'max']), 'data-no-list-covers'));
     $test->assert('réglage désactivé : attribut posé', str_contains($page(['chatSize' => 'max', 'listCovers' => false]), 'data-no-list-covers'));
     $test->assert('réglage activé : pas d’attribut', !str_contains($page(['chatSize' => 'max', 'listCovers' => true]), 'data-no-list-covers'));
     $test->assert('la fenêtre d’agrandissement est dans la page', str_contains($page(['chatSize' => 'max']), 'data-cover-viewer'));
 
     $catalogue = (new ReflectionClassConstant(PreferenceService::class, 'CATALOG'))->getValue();
-    $test->same('par défaut, les pochettes sont masquées', '0', $catalogue['display.list_covers']['default']);
+    $test->same('par défaut, les pochettes sont affichées', '1', $catalogue['display.list_covers']['default']);
     $test->same('le réglage est un interrupteur', 'bool', $catalogue['display.list_covers']['type']);
 };

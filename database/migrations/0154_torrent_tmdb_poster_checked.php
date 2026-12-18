@@ -20,7 +20,7 @@ return new class implements Migration {
 
     public function up(Connection $connection): void
     {
-        $connection->execute('ALTER TABLE `torrents` ADD COLUMN `tmdb_poster_checked_at` DATETIME DEFAULT NULL');
+        $connection->execute('ALTER TABLE `torrents` ADD COLUMN IF NOT EXISTS `tmdb_poster_checked_at` DATETIME DEFAULT NULL');
     }
 
     public function down(Connection $connection): void
