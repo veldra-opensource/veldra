@@ -99,7 +99,7 @@ final class ReleaseNameParser
             // Identifiants de streaming (Amazon, Netflix, Apple TV, Disney+, etc.)
             'amzn', 'nf', 'atvp', 'dsnp', 'pcok', 'stan', 'cr', 'hmax', 'mz', 'pmtp', 'sho',
             // Codec vidéo
-            'x264', 'x265', 'h264', 'h265', 'hevc', 'avc', 'av1', 'vp9', 'xvid', 'divx',
+            'x264', 'x265', 'h\.?26[45]', 'hevc', 'avc', 'av1', 'vp9', 'xvid', 'divx',
             // Codec audio
             'truehd', 'tru-?hd', 'dts', 'e-?ac-?3', 'ac-?3', 'aac', 'flac', 'mp3', 'opus',
             'ddp', 'dd\+?', 'atmos', 'sacd',
