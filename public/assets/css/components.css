@@ -614,7 +614,17 @@
     top: 0;
     right: 100%;
     z-index: 61;
-    display: none;
+    /* Masqué par visibilité et non par `display` : la fermeture est retardée,
+       ce qui laisse le temps d'aller de la ligne « Thème et options » au
+       panneau, même en biais. Sans cela, le panneau se refermait dès que le
+       pointeur quittait la ligne, et il fallait cliquer pour le garder. */
+    display: grid;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity var(--duration-fast) var(--easing),
+        visibility 0s linear 0.3s;
     gap: var(--space-3);
     padding: var(--space-3);
     margin-right: var(--space-1);
@@ -622,12 +632,24 @@
     border-radius: var(--radius-md);
     background-color: var(--color-surface-raised);
     box-shadow: var(--shadow-md);
-    animation: drop-in var(--duration-base) var(--easing);
+}
 
+/* Pont invisible sur l'espace entre la ligne et le panneau : le pointeur y
+   reste dans le menu au lieu de le quitter. */
+.theme-submenu::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--space-3);
 }
 
 .theme-menu:is(:hover, :focus-within) .theme-submenu {
-    display: grid;
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transition-delay: 0s;
 }
 
 .theme-submenu__mode {
