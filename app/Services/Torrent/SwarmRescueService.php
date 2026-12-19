@@ -37,6 +37,9 @@ final class SwarmRescueService
     /** Notification envoyée quand un favori n'a plus de seedeur. */
     public const NOTIFICATION = 'torrent.swarm_dead';
 
+    /** Notification envoyée à l'auteur d'une publication sans seedeur. */
+    public const NOTIFICATION_UPLOADER = 'torrent.uploader_unseeded';
+
     public function __construct(
         private readonly TorrentRepository $torrents,
         private readonly SwarmHistoryRepository $history,
@@ -76,6 +79,7 @@ final class SwarmRescueService
         }
 
         $enChute = $this->declining();
+        $auteurs = [];
 
         foreach ($catalogue as $torrent) {
             if (!isset($stats[$torrent['id']])) {
@@ -86,8 +90,10 @@ final class SwarmRescueService
                 + ($torrent['is_public'] ? $torrent['public_seeders'] : 0);
 
             $this->rescue($torrent, $seeders, isset($enChute[$torrent['id']]), $bilan);
-            $this->alert($torrent, $seeders, $bilan);
+            $this->alert($torrent, $seeders, $bilan, $auteurs);
         }
+
+        $this->alertUploaders($auteurs);
 
         return $bilan;
     }
@@ -165,12 +171,14 @@ final class SwarmRescueService
     }
 
     /**
-     * Prévient ceux qui suivent un torrent tombé à zéro seedeur.
+     * Prévient ceux qui suivent un torrent tombé à zéro seedeur, et note son
+     * auteur pour qu'il soit prévenu en fin de passage.
      *
      * @param array<string, mixed> $torrent
      * @param array{secourus: int, leves: int, alertes: int, ignore: bool} $bilan
+     * @param array<int, list<array{id: int, title: string}>> $auteurs
      */
-    private function alert(array $torrent, int $seeders, array &$bilan): void
+    private function alert(array $torrent, int $seeders, array &$bilan, array &$auteurs): void
     {
         if (!$this->settings->boolean('swarm.alert_enabled', true)) {
             return;
@@ -194,12 +202,23 @@ final class SwarmRescueService
             return;
         }
 
-        $suiveurs = $this->favorites->usersFollowing($id);
+        // L'auteur est le premier concerné : c'est souvent lui qui a coupé son
+        // client, et lui seul a sûrement encore le fichier. Un auteur
+        // désengagé a rendu la main, il n'est plus sollicité.
+        $auteur = ($torrent['uploader_id'] ?? null) !== null && !($torrent['uploader_retired'] ?? false)
+            ? (int) $torrent['uploader_id']
+            : null;
 
-        // Personne ne suit ce torrent : rien à signaler, et surtout pas de
-        // trace à poser — elle empêcherait une alerte le jour où quelqu'un
-        // s'y intéressera enfin.
-        if ($suiveurs === []) {
+        // Il reçoit son propre avis : pas de doublon s'il suit aussi le torrent.
+        $suiveurs = array_values(array_filter(
+            $this->favorites->usersFollowing($id),
+            static fn (int $userId): bool => $userId !== $auteur,
+        ));
+
+        // Personne à prévenir : rien à signaler, et surtout pas de trace à
+        // poser — elle empêcherait une alerte le jour où quelqu'un s'y
+        // intéressera enfin.
+        if ($suiveurs === [] && $auteur === null) {
             return;
         }
 
@@ -215,8 +234,66 @@ final class SwarmRescueService
             );
         }
 
+        if ($auteur !== null) {
+            $auteurs[$auteur][] = ['id' => $id, 'title' => (string) $torrent['title']];
+        }
+
         $this->torrents->markSwarmAlerted($id);
         ++$bilan['alertes'];
+    }
+
+    /**
+     * Une notification par auteur et par passage, quel que soit le nombre de
+     * ses publications tombées : un membre dont le client s'est arrêté
+     * recevrait sinon des dizaines d'avis d'un coup pour une seule cause.
+     *
+     * @param array<int, list<array{id: int, title: string}>> $auteurs
+     */
+    private function alertUploaders(array $auteurs): void
+    {
+        foreach ($auteurs as $userId => $torrents) {
+            $seul = count($torrents) === 1 ? $torrents[0] : null;
+
+            $this->notifications->notify(
+                $userId,
+                self::NOTIFICATION_UPLOADER,
+                self::uploaderMessage(array_column($torrents, 'title')),
+                $seul !== null ? '/torrents/' . $seul['id'] : '/profil/' . $userId,
+                null,
+                $seul !== null ? 'torrent' : null,
+                $seul['id'] ?? null,
+            );
+        }
+    }
+
+    /**
+     * Texte de l'avis à l'auteur : le titre s'il n'y en a qu'un, le compte et
+     * les premiers titres sinon.
+     *
+     * @param list<string> $titles
+     */
+    public static function uploaderMessage(array $titles): string
+    {
+        $count = count($titles);
+
+        if ($count === 1) {
+            return sprintf(
+                'Votre publication « %s » n’a plus aucun seedeur : relancez votre client pour la garder en vie.',
+                $titles[0],
+            );
+        }
+
+        $apercu = implode(', ', array_map(
+            static fn (string $title): string => '« ' . $title . ' »',
+            array_slice($titles, 0, 3),
+        ));
+
+        return sprintf(
+            '%d de vos publications n’ont plus aucun seedeur (%s%s) : relancez votre client pour les garder en vie.',
+            $count,
+            $apercu,
+            $count > 3 ? '…' : '',
+        );
     }
 
     /**

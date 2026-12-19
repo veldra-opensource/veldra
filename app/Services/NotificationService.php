@@ -44,6 +44,10 @@ final class NotificationService
         // Rappel avant refus automatique : le couper ferait perdre la
         // publication sans prévenir. L'anti-spam est dans SeedReminderService.
         'torrent.unseeded' => ['label' => 'publication sans seed', 'group' => 'torrents', 'preference' => null],
+        // L'auteur d'une publication en ligne dont plus personne n'a le
+        // fichier : lui seul peut la relancer. Toujours envoyée, au même
+        // titre que le rappel avant refus.
+        'torrent.uploader_unseeded' => ['label' => 'publication en ligne sans seedeur', 'group' => 'torrents', 'preference' => null],
 
         // --- Messagerie ---
         'message' => ['label' => 'message privé', 'group' => 'messages', 'preference' => 'notify.message'],
