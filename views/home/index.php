@@ -16,6 +16,8 @@ declare(strict_types=1);
  * @var array<int, array<string, mixed>> $exclusives
  * @var string $vueExclusive
  * @var string $vueLatest
+ * @var array<int, array{id: int, name: string}> $categories
+ * @var list<int> $hiddenCategoryIds
  */
 
 $view->extend('layouts.app');
@@ -55,6 +57,7 @@ $vitrines = [
         'modifier' => '',
         'pref' => 'display.home_latest_view',
         'vue' => $vueLatest,
+        'filtre' => true,
     ],
 ];
 ?>
@@ -108,6 +111,13 @@ $vitrines = [
             </h2>
 
             <div class="showcase__actions">
+                <?php if (($vitrine['filtre'] ?? false) && ($categories ?? []) !== []) : ?>
+                    <?= $view->include('partials.home-categories', [
+                        'categories' => $categories,
+                        'hiddenCategoryIds' => $hiddenCategoryIds ?? [],
+                    ]) ?>
+                <?php endif; ?>
+
                 <nav class="viewswitch viewswitch--compact" role="group" aria-label="Présentation">
                     <?php foreach ($presentations as $cle => $presentation) : ?>
                         <?php $actif = $vue === $cle; ?>

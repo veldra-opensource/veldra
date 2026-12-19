@@ -531,6 +531,19 @@ c'était la seule façon de la voir.
 - Avec la pochette affichée, l'aperçu flottant au survol est coupé en présentation Cartes : il recouvrait la carte et gênait pour cliquer. Réglage désactivé, il revient.
 - Les présentations « Liste » et « Galerie » ne changent pas.
 
+### Catégories masquées sur l'accueil
+
+- Bouton « Catégories » dans l'en-tête de « Les dernières sorties » (membres connectés) :
+  une case par catégorie de premier niveau, cochée = visible. « Appliquer » enregistre
+  le choix (`display.home_hidden_categories`, liste d'identifiants, vide par défaut) et
+  recharge l'accueil.
+- Les catégories décochées, sous-catégories comprises, disparaissent des deux vitrines
+  de l'accueil (dernières sorties et exclusivités). Le catalogue, la recherche, les
+  favoris et les flux ne changent pas : ce n'est qu'un confort d'affichage.
+- Réglage de présentation uniquement : rien n'est enregistré sur ce que le membre
+  consulte (Zero Log). Valeur refusée si elle contient autre chose que des identifiants
+  (60 au plus).
+
 ### Page torrent
 
 Créer une page moderne.

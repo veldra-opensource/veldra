@@ -275,7 +275,7 @@ final class TorrentBrowser
      * seul aller : deux appels séparés doubleraient l'attente pour afficher la
      * même page.
      *
-     * @return array{latest: array<int, array<string, mixed>>, exclusives: array<int, array<string, mixed>>}
+     * @return array{latest: array<int, array<string, mixed>>, exclusives: array<int, array<string, mixed>>, categories: array<int, array{id: int, name: string}>, hiddenCategoryIds: list<int>}
      */
     public function home(int $userId): array
     {
@@ -283,8 +283,11 @@ final class TorrentBrowser
         $favoriteIds = $userId > 0 ? $this->favorites->idsForUser($userId) : [];
         $hideAdult = $this->hideAdult($userId);
 
-        $latest = $this->torrents->latest($limit, $favoriteIds, $userId, $hideAdult, true);
-        $exclusives = $this->torrents->exclusives($limit, $favoriteIds, $userId, $hideAdult, true);
+        $masquees = $this->preferences->hiddenHomeCategories($userId);
+        $ecartees = $this->categories->withDescendants($masquees);
+
+        $latest = $this->torrents->latest($limit, $favoriteIds, $userId, $hideAdult, true, $ecartees);
+        $exclusives = $this->torrents->exclusives($limit, $favoriteIds, $userId, $hideAdult, true, $ecartees);
 
         $ensemble = array_merge($latest, $exclusives);
         $this->hydrateStats($ensemble);
@@ -306,6 +309,8 @@ final class TorrentBrowser
         return [
             'latest' => $reprendre($latest),
             'exclusives' => $reprendre($exclusives),
+            'categories' => $userId > 0 ? $this->categories->topLevel($hideAdult) : [],
+            'hiddenCategoryIds' => $masquees,
         ];
     }
 
