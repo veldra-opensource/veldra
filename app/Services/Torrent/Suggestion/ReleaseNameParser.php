@@ -46,6 +46,18 @@ final class ReleaseNameParser
         // une partie du titre.
         $title = preg_replace('/-([A-Za-z0-9]+)$/', '', $title) ?? $title;
 
+        // Titre fait uniquement de nombres, suivi d'un marqueur d'épisode :
+        // « 9.1.1.S10E01… » est la série 9-1-1. Le nettoyage ci-dessous y verrait
+        // des canaux audio (« 9.1 ») et ne laisserait que le « H » de « H.264 ».
+        if (preg_match('/^(\d+(?:[ ._-]\d+)*)[ ._-]s\d{1,2}(?:e\d{1,2})?\b/i', $title, $numerique) === 1) {
+            return [preg_replace('/[ ._-]+/', ' ', $numerique[1]) ?? $numerique[1], null];
+        }
+
+        // « Ralph.2.0.2018 » : un « 2.0 » juste avant l'année est le numéro de
+        // suite, pas des canaux audio (ceux-ci suivent l'année). Il est mis à
+        // l'abri du nettoyage des canaux, puis rendu avec son point.
+        $title = preg_replace('/\b(\d)\.(\d)(?=[ ._-]+(?:19|20)\d{2}\b)/', '$1~$2', $title) ?? $title;
+
         // Crochets n'importe où dans le nom : ils contiennent toujours des
         // métadonnées techniques ([SACD-Rip 5.1, FLAC 24bit-88,2kHz], [AMZN]),
         // jamais une partie du titre. Les préfixes de site ont déjà été retirés.
@@ -144,7 +156,7 @@ final class ReleaseNameParser
                 // Le nombre qui précède l'année est le numéro de suite
                 // (« Child's.Play.3.1991 », « Rocky.4.1985 ») : il fait partie
                 // du titre, contrairement aux nombres perdus ailleurs dans le nom.
-                if (preg_match('/(?:^|[\s._\-])(\d{1,4})[\s._\-]*$/', $avant, $fin) === 1) {
+                if (preg_match('/(?:^|[\s._\-])(\d~\d|\d{1,4})[\s._\-]*$/', $avant, $fin) === 1) {
                     $suite = $fin[1];
                 }
             } else {
@@ -161,7 +173,7 @@ final class ReleaseNameParser
 
         if ($suite !== null) {
             // Le numéro de suite est mis de côté pendant le nettoyage, puis rendu.
-            $corps = preg_replace('/[\s]*\b' . $suite . '\s*$/', '', $title, 1) ?? $title;
+            $corps = preg_replace('/[\s]*\b' . preg_quote($suite, '/') . '\s*$/', '', $title, 1) ?? $title;
         }
 
         $sansNombres = preg_replace('/\b\d+\b/', ' ', $corps) ?? $corps;
@@ -172,6 +184,8 @@ final class ReleaseNameParser
 
         // Collapse des espaces
         $title = preg_replace('/\s+/', ' ', trim($title)) ?? $title;
+
+        $title = str_replace('~', '.', $title);
 
         // Le nombre était le titre (« 2012.MULTi.1080p ») : on le rend à la
         // requête plutôt que de chercher un texte vide.
