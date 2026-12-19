@@ -438,6 +438,14 @@ final class HitAndRunService
 
         foreach ($items as &$item) {
             $item['seedtime_current_seconds'] = $seed[(int) $item['torrent_id']]['seedtime_seconds'] ?? null;
+
+            // Obligation née au simple retrait du .torrent : tant que le
+            // tracker n'a pas vu le seuil téléchargé, rien n'est dû. Tracker
+            // muet (aucune donnée) : on ne dit rien, le doute reste neutre.
+            $item['awaiting_download'] = $seed !== []
+                && ($item['status'] ?? '') === 'pending'
+                && (int) ($seed[(int) $item['torrent_id']]['downloaded'] ?? 0)
+                    < $this->downloadThreshold((int) ($item['torrent_size'] ?? 0));
             $item['sanction_label'] = $this->sanctionLabel((int) ($item['sanction_level'] ?? 0));
         }
         unset($item);

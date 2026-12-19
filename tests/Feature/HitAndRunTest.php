@@ -378,6 +378,18 @@ return static function (TestRunner $test): void {
         $stats = $hitAndRuns->statsForUser($userId);
         $test->same('5 % téléchargé ou plus : l\'obligation tient', 1, $stats['expired']);
         $test->same('5 % téléchargé ou plus : pas de levée', 0, $stats['waived']);
+
+        // --- Page membre : « en attente » tant que le seuil n'est pas atteint ---
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $hitAndRuns->createOrRenew($userId, $a, 3600, (new \DateTimeImmutable('+3 days'))->format('Y-m-d H:i:s'));
+
+        $http->next = $payloadTelecharge(20000);
+        $vue = $hr->overviewForUser($userId, 1, 20, 'all');
+        $test->same('vue membre : sous le seuil, en attente de téléchargement', true, $vue['items'][0]['awaiting_download']);
+
+        $http->next = $payloadTelecharge(60000);
+        $vue = $hr->overviewForUser($userId, 1, 20, 'all');
+        $test->same('vue membre : au seuil, plus en attente', false, $vue['items'][0]['awaiting_download']);
     } finally {
         $cleanup();
     }

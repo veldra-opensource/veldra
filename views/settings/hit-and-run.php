@@ -178,7 +178,12 @@ ob_start();
                         $enCours = $item['status'] === 'pending';
                         $resteSeed = $enCours ? max(0, $seedRequired - (int) ($seedCurrent ?? 0)) : 0;
                         $resteDelai = $enCours ? (int) strtotime((string) $item['deadline_at']) - time() : 0;
-                        $echue = $enCours && $resteDelai <= 0;
+                        $attente = $enCours && (bool) ($item['awaiting_download'] ?? false);
+                        $echue = $enCours && !$attente && $resteDelai <= 0;
+                        if ($attente) {
+                            $label = 'En attente';
+                            $tone = 'neutral';
+                        }
                         ?>
                         <tr>
                             <td>
@@ -198,7 +203,11 @@ ob_start();
                                             <span class="table__muted">(<?= e($pct) ?> %)</span>
                                         <?php endif; ?>
                                     <?php endif; ?>
-                                    <?php if ($enCours && $echue) : ?>
+                                    <?php if ($attente) : ?>
+                                        <span class="hnr-table__remaining">
+                                            Rien téléchargé pour l'instant : l'obligation ne démarre qu'avec un vrai téléchargement
+                                        </span>
+                                    <?php elseif ($enCours && $echue) : ?>
                                         <?php /* L'évaluation ne tourne que toutes les quelques heures : tant qu'elle n'est pas passée, « Reste X de seed » et « Plus atteignable » seraient trompeurs. */ ?>
                                         <span class="hnr-table__remaining">
                                             Échéance dépassée : vérification au prochain passage automatique
