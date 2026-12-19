@@ -99,6 +99,26 @@ export function initDisplayPreferences() {
         });
     });
 
+    // Catégories visibles sur l'accueil : on enregistre celles qu'on décoche,
+    // en une fois, puis on recharge pour que le serveur refasse les vitrines.
+    document.querySelectorAll('[data-home-categories]').forEach((bloc) => {
+        bloc.querySelector('[data-home-categories-apply]')?.addEventListener('click', async (evenement) => {
+            const bouton = evenement.currentTarget;
+            const masquees = [...bloc.querySelectorAll('input[type="checkbox"]:not(:checked)')]
+                .map((champ) => champ.value);
+
+            bouton.disabled = true;
+
+            // « 0 » veut dire « rien de masqué » : le serveur refuse une valeur vide.
+            if (await enregistrer('display.home_hidden_categories', masquees.length > 0 ? masquees.join(',') : '0')) {
+                window.location.reload();
+                return;
+            }
+
+            bouton.disabled = false;
+        });
+    });
+
     // Le fond suit le même chemin : le thème est une préférence comme une
     // autre, et il doit survivre au changement de navigateur.
     document.querySelectorAll('[data-theme-mode]').forEach((bouton) => {

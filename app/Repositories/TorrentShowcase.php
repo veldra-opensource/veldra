@@ -18,6 +18,7 @@ trait TorrentShowcase
      * Dernières mises en ligne, toutes catégories confondues.
      *
      * @param list<int> $favoriteIds
+     * @param list<int> $hiddenCategoryIds Catégories à écarter, sous-catégories comprises.
      * @return array<int, array<string, mixed>>
      */
     public function latest(
@@ -26,10 +27,35 @@ trait TorrentShowcase
         int $userId = 0,
         bool $hideAdult = false,
         bool $seededOnly = false,
+        array $hiddenCategoryIds = [],
     ): array {
-        $where = "t.`status` = 'active'" . ($seededOnly ? self::SEEDED : '');
+        [$exclusion, $params] = $this->categoryExclusion($hiddenCategoryIds);
+        $where = "t.`status` = 'active'" . ($seededOnly ? self::SEEDED : '') . $exclusion;
 
-        return $this->listQuery($where, [], $limit, $favoriteIds, $userId, $hideAdult);
+        return $this->listQuery($where, $params, $limit, $favoriteIds, $userId, $hideAdult);
+    }
+
+    /**
+     * Clause écartant des catégories, pour les vitrines de l'accueil.
+     *
+     * @param list<int> $ids Catégories déjà étendues à leurs sous-catégories.
+     * @return array{0: string, 1: array<string, int>}
+     */
+    private function categoryExclusion(array $ids): array
+    {
+        if ($ids === []) {
+            return ['', []];
+        }
+
+        $noms = [];
+        $params = [];
+
+        foreach (array_values($ids) as $i => $id) {
+            $params['hcat' . $i] = (int) $id;
+            $noms[] = ':hcat' . $i;
+        }
+
+        return [' AND t.`category_id` NOT IN (' . implode(',', $noms) . ')', $params];
     }
     /**
      * Exclusivités du site, de la plus récente à la plus ancienne.
@@ -43,10 +69,13 @@ trait TorrentShowcase
         int $userId = 0,
         bool $hideAdult = false,
         bool $seededOnly = false,
+        array $hiddenCategoryIds = [],
     ): array {
+        [$exclusion, $params] = $this->categoryExclusion($hiddenCategoryIds);
+
         return $this->listQuery(
-            "t.`status` = 'active' AND t.`is_exclusive` = 1" . ($seededOnly ? self::SEEDED : ''),
-            [],
+            "t.`status` = 'active' AND t.`is_exclusive` = 1" . ($seededOnly ? self::SEEDED : '') . $exclusion,
+            $params,
             $limit,
             $favoriteIds,
             $userId,

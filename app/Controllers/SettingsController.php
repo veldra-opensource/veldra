@@ -189,7 +189,7 @@ final class SettingsController extends Controller
     {
         $data = $this->validate($request, [
             'key' => 'required|string|max:60',
-            'value' => 'required|string|max:20',
+            'value' => 'required|string|max:200',
         ]);
 
         $clef = (string) $data['key'];

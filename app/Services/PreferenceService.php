@@ -191,6 +191,13 @@ final class PreferenceService
             'type' => 'bool', 'default' => '1', 'group' => 'display',
             'label' => 'Afficher les pochettes dans la liste',
         ],
+        // Catégories écartées des vitrines de l'accueil : une liste d'identifiants
+        // séparés par des virgules, vide par défaut (tout est affiché). Elle ne
+        // touche que l'accueil : le catalogue complet montre toujours tout.
+        'display.home_hidden_categories' => [
+            'type' => 'ids', 'default' => '', 'group' => 'display',
+            'label' => 'Catégories masquées sur l’accueil',
+        ],
         'display.chat_size' => [
             'type' => 'choice', 'default' => 'max', 'group' => 'display',
             'options' => ['max', 'normal'],
@@ -267,9 +274,57 @@ final class PreferenceService
             return false;
         }
 
+        if ($definition['type'] === 'ids') {
+            $ids = self::parseIds($value);
+
+            if ($ids === null) {
+                return false;
+            }
+
+            $value = implode(',', $ids);
+        }
+
         $this->preferences->set($userId, $key, $value);
 
         return true;
+    }
+
+    /**
+     * Identifiants de catégories que le membre écarte de l'accueil.
+     *
+     * @return list<int>
+     */
+    public function hiddenHomeCategories(int $userId): array
+    {
+        if ($userId <= 0) {
+            return [];
+        }
+
+        return self::parseIds($this->get($userId, 'display.home_hidden_categories')) ?? [];
+    }
+
+    /**
+     * Lit une liste d'identifiants « 3,7,12 » : entiers positifs, sans doublon.
+     *
+     * @return list<int>|null null si la valeur contient autre chose que des
+     *                        chiffres et des virgules, ou dépasse 60 entrées.
+     */
+    private static function parseIds(string $value): ?array
+    {
+        $value = trim($value);
+
+        if ($value === '') {
+            return [];
+        }
+
+        if (preg_match('/^\d+(,\d+)*$/', $value) !== 1) {
+            return null;
+        }
+
+        $ids = array_values(array_unique(array_map('intval', explode(',', $value))));
+        $ids = array_values(array_filter($ids, static fn (int $id): bool => $id > 0));
+
+        return count($ids) > 60 ? null : $ids;
     }
 
     /**
@@ -287,6 +342,11 @@ final class PreferenceService
         $saved = 0;
 
         foreach ($this->group($group) as $key => $definition) {
+            // Une liste d'identifiants se règle depuis l'accueil, pas par un formulaire.
+            if ($definition['type'] === 'ids') {
+                continue;
+            }
+
             $champ = $this->fieldName($key);
 
             $valeur = match ($definition['type']) {

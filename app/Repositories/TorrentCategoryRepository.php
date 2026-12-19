@@ -43,6 +43,68 @@ final class TorrentCategoryRepository extends Repository
     }
 
     /**
+     * Catégories de premier niveau, pour le sélecteur de l'accueil.
+     *
+     * Sans comptage : l'accueil n'a besoin que des noms, et le comptage
+     * parcourrait tous les torrents à chaque affichage.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    public function topLevel(bool $hideAdult = false): array
+    {
+        $rows = $this->connection->select(
+            'SELECT `id`, `name` FROM `torrent_categories`
+             WHERE `is_active` = 1 AND `parent_id` IS NULL' . ($hideAdult ? ' AND `is_adult` = 0' : '')
+             . ' ORDER BY `position`, `name`'
+        );
+
+        return array_map(
+            static fn (array $row): array => ['id' => (int) $row['id'], 'name' => (string) $row['name']],
+            $rows,
+        );
+    }
+
+    /**
+     * Ces catégories et toutes leurs sous-catégories.
+     *
+     * Un torrent est rangé dans une feuille : masquer « Livres » doit écarter
+     * aussi ce qui est classé dans ses sous-catégories.
+     *
+     * @param list<int> $ids
+     * @return list<int>
+     */
+    public function withDescendants(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        $parents = [];
+
+        foreach ($this->connection->select('SELECT `id`, `parent_id` FROM `torrent_categories`') as $row) {
+            if ($row['parent_id'] !== null) {
+                $parents[(int) $row['parent_id']][] = (int) $row['id'];
+            }
+        }
+
+        $tous = $ids;
+        $aVoir = $ids;
+
+        while ($aVoir !== []) {
+            $courant = array_pop($aVoir);
+
+            foreach ($parents[$courant] ?? [] as $enfant) {
+                if (!in_array($enfant, $tous, true)) {
+                    $tous[] = $enfant;
+                    $aVoir[] = $enfant;
+                }
+            }
+        }
+
+        return $tous;
+    }
+
+    /**
      * Catégories dans lesquelles ce membre a le droit de publier.
      *
      * Une catégorie réservée n'est pas grisée mais absente : proposer un choix
