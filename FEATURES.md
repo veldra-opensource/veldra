@@ -311,6 +311,7 @@ Fonctionnement :
 
 Pages :
 
+- Une obligation en cours dont l'échéance est passée affiche « vérification au prochain passage automatique » au lieu de « Reste X de seed » et « Plus atteignable » : la tâche ne tourne que toutes les quelques heures.
 - membre : `/parametres/hit-and-run` — **infractions** par défaut (sanction
   appliquée, avec date), historique complet via l'onglet « Historique »
   (progression du seed relevée en temps réel, échéances, statuts)

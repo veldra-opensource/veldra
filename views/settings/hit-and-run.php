@@ -178,6 +178,7 @@ ob_start();
                         $enCours = $item['status'] === 'pending';
                         $resteSeed = $enCours ? max(0, $seedRequired - (int) ($seedCurrent ?? 0)) : 0;
                         $resteDelai = $enCours ? (int) strtotime((string) $item['deadline_at']) - time() : 0;
+                        $echue = $enCours && $resteDelai <= 0;
                         ?>
                         <tr>
                             <td>
@@ -197,7 +198,12 @@ ob_start();
                                             <span class="table__muted">(<?= e($pct) ?> %)</span>
                                         <?php endif; ?>
                                     <?php endif; ?>
-                                    <?php if ($enCours) : ?>
+                                    <?php if ($enCours && $echue) : ?>
+                                        <?php /* L'évaluation ne tourne que toutes les quelques heures : tant qu'elle n'est pas passée, « Reste X de seed » et « Plus atteignable » seraient trompeurs. */ ?>
+                                        <span class="hnr-table__remaining">
+                                            Échéance dépassée : vérification au prochain passage automatique
+                                        </span>
+                                    <?php elseif ($enCours) : ?>
                                         <span class="hnr-table__remaining<?= $resteSeed === 0 ? ' hnr-table__remaining--done' : '' ?>">
                                             <?= $resteSeed === 0 ? 'Seed atteint' : 'Reste ' . e(format_duration($resteSeed)) . ' de seed' ?>
                                         </span>
@@ -217,6 +223,9 @@ ob_start();
                                             ? 'Dans ' . e(intdiv($resteDelai, 86400)) . ' j ' . e(intdiv($resteDelai % 86400, 3600)) . ' h'
                                             : 'Dans ' . e(max(1, intdiv($resteDelai, 3600))) . ' h' ?>
                                     </span>
+                                <?php endif; ?>
+                                <?php if ($echue) : ?>
+                                    <span class="hnr-table__remaining">Dépassée, en cours de vérification</span>
                                 <?php endif; ?>
                                 <?php if (($item['grace_extended_at'] ?? null) !== null) : ?>
                                     <span class="table__muted">(sursis accordé)</span>
