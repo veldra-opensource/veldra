@@ -308,6 +308,9 @@ Fonctionnement :
   au moins `site.hr.min_download_percent` (5 %) de la taille du torrent est levé sans
   sanction. Récupérer un .torrent sans l'injecter, ou couper après quelques ko, ne fait
   pas une dette. À 5 % ou plus, l'obligation tient (sursis, expiration, sanction).
+- Page membre : tant que le tracker n'a pas vu le seuil téléchargé, l'obligation s'affiche
+  « En attente » en gris (« Rien téléchargé pour l'instant »), sans décompte ni alarme ; elle
+  passe en « En cours » avec son décompte au vrai téléchargement. Tracker muet : état neutre.
 - La levée (waive) par le staff reste possible : elle retire la dette du
   passif du membre (réhabilitation). Voir ANTI_ABUSE.md.
 - Les torrents publics, qui gardent leur swarm d'origine, ne font pas l'objet

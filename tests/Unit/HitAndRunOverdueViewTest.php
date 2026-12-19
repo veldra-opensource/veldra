@@ -14,7 +14,8 @@ return static function (TestRunner $test): void {
     $view = new View(dirname(__DIR__, 2) . '/views');
     $view->share('csrfToken', '');
 
-    $ligne = static fn (string $echeance): array => [
+    $ligne = static fn (string $echeance, bool $attente = false): array => [
+        'awaiting_download' => $attente,
         'id' => 1,
         'torrent_id' => 5,
         'torrent_title' => 'Un.Film.2026',
@@ -29,8 +30,8 @@ return static function (TestRunner $test): void {
         'sanction_label' => '',
     ];
 
-    $page = static fn (string $echeance): string => $view->render('settings.hit-and-run', [
-        'data' => ['items' => [$ligne($echeance)], 'stats' => ['expired' => 0], 'total' => 1, 'pages' => 1],
+    $page = static fn (string $echeance, bool $attente = false): string => $view->render('settings.hit-and-run', [
+        'data' => ['items' => [$ligne($echeance, $attente)], 'stats' => ['expired' => 0], 'total' => 1, 'pages' => 1],
         'page' => 1,
         'scope' => 'all',
         'requiredHours' => 72,
@@ -52,4 +53,13 @@ return static function (TestRunner $test): void {
     $encore = $page(date('Y-m-d H:i:s', time() + 86400 * 2));
     $test->assert('non échue : le reste de seed s’affiche', str_contains($encore, 'Reste 3 j de seed') || str_contains($encore, 'Reste '));
     $test->assert('non échue : pas de mention de vérification', !str_contains($encore, 'vérification au prochain passage'));
+
+    $attente = $page(date('Y-m-d H:i:s', time() + 86400 * 2), true);
+    $test->assert('rien téléchargé : attente annoncée', str_contains($attente, 'Rien téléchargé pour l'));
+    $test->assert('rien téléchargé : plus de « Reste … de seed »', !str_contains($attente, 'Reste '));
+    $test->assert('rien téléchargé : statut En attente', str_contains($attente, 'En attente'));
+    $test->assert('rien téléchargé : pas « En cours »', !str_contains($attente, '>En cours<'));
+
+    $attenteEchue = $page(date('Y-m-d H:i:s', time() - 3600), true);
+    $test->assert('attente et échue : pas d’alarme', !str_contains($attenteEchue, 'Plus atteignable') && !str_contains($attenteEchue, 'vérification au prochain passage'));
 };
