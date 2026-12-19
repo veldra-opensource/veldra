@@ -38,6 +38,8 @@ return static function (TestRunner $test): void {
         $parseur->normalize('Child\'s.Play.3.1991.MULTi.VFF.1080p.BluRay.REMUX.DTS.H264', 120),
     );
     $test->same('suite en x.0 : Ralph 2.0', ['Ralph 2.0', 2018], $parseur->normalize('Ralph.2.0.2018.MULTi.VFF.1080p.10bit.HDLight.BluRay.x265.HE-AAC.5.1.-.QTZ.Ralph.Breaks.the.Internet', 120));
+    $test->same('codec H.264 avec point : Chicago Fire', ['Chicago Fire', null], $parseur->normalize('Chicago.Fire.S15E05.VOSTFR.1080p.AMZN.WEB-DL.DDP5.1.H.264-NOTAG', 120));
+    $test->same('codec H.265 avec point : film', ['Cliffhanger', 1993], $parseur->normalize('Cliffhanger.1993.MULTi.VFF.2160p.WEB-DL.DDP5.1.H.265-GRP', 120));
     $test->same('canaux après l’année : jamais dans le titre', ['Despicable Me 4', 2024], $parseur->normalize('Despicable.Me.4.2024.MULTi.VFQ.1080p.WEB.DDP5.1.H265-FW', 120));
     $test->same('titre numérique : 9-1-1', ['9 1 1', null], $parseur->normalize('9.1.1.S10E01.FASTSUB.VOSTFR.1080p.AMZN.WEB-DL.DDP5.1.H.264-NOTAG', 120));
     $test->same('titre numérique : 24 saison', ['24', null], $parseur->normalize('24.S01E01.MULTi.1080p.WEB.H264-GRP', 120));
