@@ -164,7 +164,7 @@ return static function (TestRunner $test): void {
         'torrents' => [
             (string) $id => [
                 'uploaded'         => 2048,
-                'downloaded'       => 1024,
+                'downloaded'       => 1048576,
                 'seedtime_seconds' => $seedtime,
                 'first_seen_at'    => '2026-01-01 10:00:00',
                 'last_seen_at'     => '2026-01-05 12:00:00',
@@ -349,6 +349,35 @@ return static function (TestRunner $test): void {
             'SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.hit_and_run\'',
             ['id' => $userId],
         ));
+
+        // --- Seuil : quelques ko ne font pas un téléchargement ------------------
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $userId]);
+        $payloadTelecharge = static fn (int $octets): array => ['ok' => true, 'status' => 200, 'body' => json_encode([
+            'torrents' => [(string) $a => [
+                'uploaded' => 2048, 'downloaded' => $octets, 'seedtime_seconds' => 60,
+                'first_seen_at' => '2026-01-01 10:00:00', 'last_seen_at' => '2026-01-05 12:00:00',
+            ]],
+        ], JSON_THROW_ON_ERROR)];
+
+        $test->same('seuil par défaut : 5 %', 5, $hr->minDownloadPercent());
+        $test->same('seuil : 5 % de 1 Mo', 52429, $hr->downloadThreshold(1048576));
+        $test->same('seuil : au moins 1 octet', 1, $hr->downloadThreshold(0));
+
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier);
+        $http->next = $payloadTelecharge(20000);
+        $hr->evaluatePending();
+        $stats = $hitAndRuns->statsForUser($userId);
+        $test->same('moins de 5 % téléchargé : levée', 1, $stats['waived']);
+        $test->same('moins de 5 % téléchargé : aucune dette', 0, $stats['expired']);
+
+        $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $userId]);
+        $hitAndRuns->createOrRenew($userId, $a, 3600, $hier);
+        $http->next = $payloadTelecharge(60000);
+        $hr->evaluatePending();
+        $stats = $hitAndRuns->statsForUser($userId);
+        $test->same('5 % téléchargé ou plus : l\'obligation tient', 1, $stats['expired']);
+        $test->same('5 % téléchargé ou plus : pas de levée', 0, $stats['waived']);
     } finally {
         $cleanup();
     }

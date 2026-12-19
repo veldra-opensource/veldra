@@ -58,6 +58,22 @@ final class HitAndRunService
         return (int) $this->config->get('site.hr.evaluate_minutes', 360);
     }
 
+    /**
+     * Octets à avoir téléchargés pour que l'obligation tienne, au moins 1.
+     */
+    public function downloadThreshold(int $torrentSize): int
+    {
+        return max(1, (int) ceil($torrentSize * $this->minDownloadPercent() / 100));
+    }
+
+    /**
+     * Part du torrent à avoir téléchargée pour qu'une obligation existe (%).
+     */
+    public function minDownloadPercent(): int
+    {
+        return max(0, min(100, (int) $this->config->get('site.hr.min_download_percent', 5)));
+    }
+
     public function skipOnFreeleech(): bool
     {
         return (bool) $this->config->get('site.hr.skip_on_freeleech', true);
@@ -175,11 +191,15 @@ final class HitAndRunService
                     continue;
                 }
 
-                // Rien n'a été téléchargé : le .torrent a seulement été récupéré
+                // Pas de téléchargement réel : le .torrent a seulement été récupéré
                 // (cross-seed, Prowlarr, test d'un fichier déjà présent
-                // ailleurs). Il n'y a pas eu d'abandon, donc pas de dette : la
-                // lever évite une sanction pour un torrent jamais téléchargé.
-                if ((int) ($seed[(int) $hr['torrent_id']]['downloaded'] ?? 0) <= 0) {
+                // ailleurs), ou le membre a coupé après quelques ko. Il n'y a
+                // pas eu d'abandon, donc pas de dette : la lever évite une
+                // sanction pour un torrent jamais vraiment téléchargé. Le seuil
+                // est une part de la taille du torrent (`min_download_percent`).
+                $telecharge = (int) ($seed[(int) $hr['torrent_id']]['downloaded'] ?? 0);
+
+                if ($telecharge < $this->downloadThreshold((int) ($hr['torrent_size'] ?? 0))) {
                     if ($this->hitAndRuns->waive($id)) {
                         $counts['waived']++;
                     }

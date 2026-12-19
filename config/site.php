@@ -102,6 +102,11 @@ return [
         // freeleech, freeleech global en vigueur ou freeleech personnel du
         // membre. Exiger du seed sur ce que le site offre est un faux positif.
         'skip_on_freeleech' => true,
+        // Part du torrent à avoir réellement téléchargée pour que l'obligation
+        // existe, en pourcentage. En dessous, c'est un téléchargement abandonné
+        // ou un simple essai : levée sans sanction à l'échéance. 0 : le moindre
+        // octet suffit (ancien comportement).
+        'min_download_percent' => 5,
 
         // Sanction automatique à l'expiration (ANTI_ABUSE.md) : le nombre
         // d'infractions du membre (H&R expirés non levés) fixe le niveau.

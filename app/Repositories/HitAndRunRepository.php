@@ -263,7 +263,7 @@ final class HitAndRunRepository extends Repository
     {
         return $this->connection->select(
             'SELECT hr.`id`, hr.`torrent_id`, hr.`seedtime_required_seconds`, hr.`deadline_at`,
-                    hr.`grace_extended_at`, t.`title` AS `torrent_title`
+                    hr.`grace_extended_at`, t.`title` AS `torrent_title`, t.`size_bytes` AS `torrent_size`
              FROM `hit_and_runs` hr
              JOIN `torrents` t ON t.`id` = hr.`torrent_id`
              WHERE hr.`user_id` = :user_id AND hr.`status` = :status
