@@ -32,6 +32,11 @@ html:not([data-no-list-covers]) .torrent--poster > .torrent__banner {
 html:not([data-no-list-covers]) .torrent--poster .torrent__name {
     grid-column: 1 / -1;
     grid-row: 2;
+    /* Le titre s'affiche en entier : la limite de deux lignes de la carte
+       d'origine le coupait par « … ». Le réglage désactivé la rétablit. */
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
 }
 
 html:not([data-no-list-covers]) .torrent--poster .torrent__meta {

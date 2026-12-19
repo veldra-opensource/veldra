@@ -507,7 +507,8 @@ c'était la seule façon de la voir.
   (`<dialog>`, fermeture par Échap, par le fond ou par « Fermer »). Le grand aperçu
   au survol ne reste que pour les membres qui ont désactivé la pochette (voir plus bas).
 - Le titre garde toute la largeur de la carte, jamais rogné par la pochette : celle-ci
-  ne prend la place que des lignes d'infos, déjà aussi hautes qu'elle.
+  ne prend la place que des lignes d'infos, déjà aussi hautes qu'elle. Il n'est plus limité à deux lignes : il s'affiche en entier,
+  la carte grandit au besoin. Réglage désactivé, la limite d'origine revient.
 - Un torrent sans image garde un cadre en pointillés avec sa catégorie : les cartes
   restent alignées.
 - Réglage « Afficher les pochettes dans la liste » dans le menu du compte
