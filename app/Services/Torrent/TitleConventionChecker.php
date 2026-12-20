@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Torrent;
 
 /**
- * Repère ce qui manque au nom d'une publication vidéo pour suivre la convention.
+ * Repère ce qui manque au nom d'une publication vidéo pour suivre la convention
+ * (langue, source, année d'un film ; le groupe est facultatif).
  *
  *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Profondeur.Audio.Codec-GROUPE
  *
@@ -20,8 +21,6 @@ final class TitleConventionChecker
     private const LANGUAGE = '/(?<![A-Za-z0-9])(?:MULTi\d?|VFF|VFQ|VFB|VFI|VF2|VOF|VOQ|VOB|VOSTFR|VOST|VO|VF|FRENCH|TRUEFRENCH|SUBFRENCH|FASTSUB|ENGLISH)(?![A-Za-z0-9])/i';
     private const SOURCE = '/(?<![A-Za-z0-9])(?:WEB|WEB-DL|WEBDL|WEBRip|BluRay|BDRip|BRRip|HDTV|DVDRip|REMUX|HDLight|HDRip|DVD|UHD|AMZN|NF|DSNP)(?![A-Za-z0-9])/i';
     private const YEAR = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
-    /** Mots composés qui contiennent un tiret sans annoncer de groupe. */
-    private const COMPOUNDS = '/WEB-DL|E-AC-?3|DTS-HD|DTS-X|DD-EX|H-?26[45]/i';
 
     /**
      * Libellés des éléments absents, dans l'ordre de la convention.
@@ -30,8 +29,7 @@ final class TitleConventionChecker
      */
     public static function missing(string $title): array
     {
-        // Un nom de fichier collé tel quel (« …x265-GRP.mkv ») garde son groupe.
-        $title = trim(preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', trim($title)) ?? $title);
+        $title = trim($title);
         $video = preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::EPISODE, $title) === 1;
 
         if ($title === '' || !$video) {
@@ -48,11 +46,6 @@ final class TitleConventionChecker
         }
         if (preg_match(self::SOURCE, $title) !== 1) {
             $manque[] = 'source';
-        }
-
-        $sansComposes = preg_replace(self::COMPOUNDS, '', $title) ?? $title;
-        if (preg_match('/-[A-Za-z0-9]+$/', $sansComposes) !== 1) {
-            $manque[] = 'groupe';
         }
 
         return $manque;
