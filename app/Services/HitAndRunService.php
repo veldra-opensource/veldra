@@ -465,13 +465,13 @@ final class HitAndRunService
      *
      * @return array{items: array<int, array<string, mixed>>, total: int, pages: int}
      */
-    public function staffOverview(?string $status, int $page, int $perPage): array
+    public function staffOverview(?string $status, int $page, int $perPage, ?string $username = null): array
     {
-        $total = $this->hitAndRuns->countStaff($status);
+        $total = $this->hitAndRuns->countStaff($status, $username);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $pages));
 
-        $items = $this->hitAndRuns->staffList($status, $perPage, ($page - 1) * $perPage);
+        $items = $this->hitAndRuns->staffList($status, $perPage, ($page - 1) * $perPage, $username);
 
         foreach ($items as &$item) {
             $item['sanction_label'] = $this->sanctionLabel((int) ($item['sanction_level'] ?? 0));

@@ -13,6 +13,7 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var array{items: array<int, array<string, mixed>>, total: int, pages: int} $data
  * @var string $statut
+ * @var string $membre
  * @var list<string> $statuts
  * @var int $page
  * @var string $csrfToken
@@ -45,11 +46,23 @@ $seedLabels = [
     </div>
 </header>
 
+<?php $filtreMembre = $membre === '' ? '' : '&membre=' . rawurlencode($membre); ?>
+<form class="torrent-filters" method="get" action="/moderation/hit-and-run" role="search">
+    <input type="hidden" name="statut" value="<?= e($statut) ?>">
+    <label class="sr-only" for="hr-membre">Filtrer par membre</label>
+    <input class="field__input torrent-filters__input" type="search" id="hr-membre" name="membre"
+           value="<?= e($membre) ?>" maxlength="32" placeholder="Pseudo du membre…">
+    <button class="button button--primary" type="submit">Filtrer</button>
+    <?php if ($membre !== '') : ?>
+        <a class="button button--ghost" href="/moderation/hit-and-run?statut=<?= e($statut) ?>">Tous les membres</a>
+    <?php endif; ?>
+</form>
+
 <nav class="tabs" aria-label="Filtre par statut">
-    <a class="tabs__link <?= $statut === 'tous' ? 'tabs__link--active' : '' ?>" href="/moderation/hit-and-run?statut=tous">Tous</a>
+    <a class="tabs__link <?= $statut === 'tous' ? 'tabs__link--active' : '' ?>" href="/moderation/hit-and-run?statut=tous<?= e($filtreMembre) ?>">Tous</a>
     <?php foreach ($statuts as $s) : ?>
         <?php [$label] = $labels[$s] ?? [$s, 'neutral']; ?>
-        <a class="tabs__link <?= $statut === $s ? 'tabs__link--active' : '' ?>" href="/moderation/hit-and-run?statut=<?= e($s) ?>">
+        <a class="tabs__link <?= $statut === $s ? 'tabs__link--active' : '' ?>" href="/moderation/hit-and-run?statut=<?= e($s) ?><?= e($filtreMembre) ?>">
             <?= e($label) ?>
         </a>
     <?php endforeach; ?>
@@ -96,7 +109,14 @@ $seedLabels = [
                             </td>
                             <td><?= e(format_duration((int) $item['seedtime_required_seconds'])) ?></td>
                             <td>
-                                <?php if ($reste === null) : ?>
+                                <?php if ($item['status'] === 'expired') : ?>
+                                    <?php $fait = $item['seedtime_done_seconds'] ?? null; ?>
+                                    <?php if ($fait === null) : ?>
+                                        <span class="table__muted">—</span>
+                                    <?php else : ?>
+                                        <span class="table__muted">seedé :</span> <?= e(format_duration((int) $fait)) ?>
+                                    <?php endif; ?>
+                                <?php elseif ($reste === null) : ?>
                                     <span class="table__muted">—</span>
                                 <?php elseif ($seedState === 'seeding') : ?>
                                     <span data-seed-countdown="<?= (int) $reste ?>"><?= e(format_duration((int) $reste)) ?></span>
@@ -143,7 +163,7 @@ $seedLabels = [
         'page' => $page,
         'pages' => $data['pages'],
         'url' => '/moderation/hit-and-run',
-        'query' => ['statut' => $statut],
+        'query' => $membre === '' ? ['statut' => $statut] : ['statut' => $statut, 'membre' => $membre],
     ]) ?>
 <?php endif; ?>
 <?php $view->stop(); ?>
