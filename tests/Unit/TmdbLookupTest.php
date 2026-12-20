@@ -188,6 +188,33 @@ return static function (TestRunner $test): void {
         $service->lookup(21, 'Green.Hall.2016.MULTi.1080p-GRP', 'movie')['status'],
     );
 
+    // Dernier mot faux dans le nom (« De » pour « To ») : accepté seulement si
+    // la bonne année et un seul candidat.
+    $http->routes['search/movie'] = $ok('{"results":[{"id":77777,"title":"Dumb and Dumber To","release_date":"2014-11-12"}]}');
+    $http->routes['movie/77777'] = $ok('{"id":77777,"title":"Dumb and Dumber To","release_date":"2014-11-12"}');
+    $test->same(
+        'dernier mot faux : le film de la même année est retenu',
+        77777,
+        $service->lookup(40, 'Dumb.and.Dumber.De.2014.MULTi.1080p.BluRay.x264-GRP', 'movie')['id'] ?? null,
+    );
+    $test->same(
+        'dernier mot faux, autre année : rien',
+        TmdbLookupService::NOT_FOUND,
+        $service->lookup(41, 'Dumb.and.Dumber.De.2010.MULTi.1080p.BluRay.x264-GRP', 'movie')['status'],
+    );
+    $http->routes['search/movie'] = $ok('{"results":[{"id":77777,"title":"Big Fish Tale","release_date":"2003-12-25"},{"id":77778,"title":"Big Fish Tail","release_date":"2003-12-25"}]}');
+    $test->same(
+        'dernier mot faux, deux candidats : rien plutôt qu\'un choix au hasard',
+        TmdbLookupService::NOT_FOUND,
+        $service->lookup(42, 'Big.Fish.Tall.2003.MULTi.1080p.BluRay.x264-GRP', 'movie')['status'],
+    );
+    $http->routes['search/movie'] = $ok('{"results":[{"id":77779,"title":"Dumb Movie","release_date":"2014-01-01"}]}');
+    $test->same(
+        'titre de deux mots : jamais de rapprochement',
+        TmdbLookupService::NOT_FOUND,
+        $service->lookup(43, 'Dumb.Test.2014.MULTi.1080p.BluRay.x264-GRP', 'movie')['status'],
+    );
+
     // Un nom de release s'ecrit sans accent la ou TMDB repond avec : sans
     // neutralisation, le bon resultat etait rejete et tous les titres
     // francais accentues finissaient en « aucune fiche ».

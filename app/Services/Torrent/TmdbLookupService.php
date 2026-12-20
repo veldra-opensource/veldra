@@ -138,6 +138,7 @@ final class TmdbLookupService
                 $essais[] = [$langue, $annee];
             }
         }
+        $proches = [];
         foreach ($essais as [$langue, $annee]) {
             $params = ['query' => $query, 'language' => $langue];
             if ($annee !== null) {
@@ -168,6 +169,9 @@ final class TmdbLookupService
                     }
                     // « Child's Play » et « Childs Play » désignent la même œuvre.
                     $nomJoint = self::titleKey((string) ($resultat[$champ] ?? ''), true);
+                    if ($year !== null && $sortie === $year && self::onlyLastWordDiffers($nom, $cible)) {
+                        $proches[$id] = true;
+                    }
                     if ($nom === $cible || $nomJoint === $cibleJointe) {
                         $exact[$id] = true;
                         if ($year !== null && $sortie === $year) {
@@ -196,7 +200,26 @@ final class TmdbLookupService
                 return null;
             }
         }
-        return null;
+
+        // Dernier recours : un nom de release dont le dernier mot est faux
+        // (« Dumb and Dumber De » pour « Dumb and Dumber To »). La fiche est
+        // publiée sans validation : seul un film de la bonne année, au titre
+        // identique à un mot près, et seul de son espèce, est accepté.
+        return count($proches) === 1 ? (int) array_key_first($proches) : null;
+    }
+
+    /**
+     * Même nombre de mots (au moins trois) et seul le dernier diffère.
+     */
+    private static function onlyLastWordDiffers(string $nom, string $cible): bool
+    {
+        $a = explode(' ', $nom);
+        $b = explode(' ', $cible);
+
+        return count($a) === count($b)
+            && count($a) >= 3
+            && array_slice($a, 0, -1) === array_slice($b, 0, -1)
+            && end($a) !== end($b);
     }
 
     /**
