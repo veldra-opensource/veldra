@@ -76,6 +76,11 @@ final class PendingQueueService
 
         $items = $this->publications->pendingByIds($ids);
 
+        foreach ($items as &$item) {
+            $item['naming_missing'] = TitleConventionChecker::missing((string) $item['title']);
+        }
+        unset($item);
+
         foreach ($items as $item) {
             $seeds[(int) $item['id']] ??= $this->seedCheck->status((int) $item['id'], (int) $item['uploader_id']);
         }

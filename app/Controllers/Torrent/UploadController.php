@@ -27,6 +27,7 @@ use AtlasTorrent\Services\Torrent\SwarmRefreshService;
 use AtlasTorrent\Services\Torrent\TmdbReference;
 use AtlasTorrent\Services\Torrent\SeedVerificationService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
+use AtlasTorrent\Services\Torrent\TitleConventionChecker;
 use AtlasTorrent\Services\Torrent\TorrentFileReader;
 use AtlasTorrent\Services\Torrent\TorrentPublishService;
 use AtlasTorrent\Services\Torrent\TorrentRemovalService;
@@ -456,7 +457,8 @@ final class UploadController extends Controller
             $this->swarm->refreshForTorrent($result['id']);
 
             $this->flashPublication(
-                'Votre torrent est envoyé. Mettez votre client en seed pour prouver la release : le staff validera quand il vous verra seed.',
+                'Votre torrent est envoyé. Mettez votre client en seed pour prouver la release : le staff validera quand il vous verra seed.'
+                . $this->namingAdvice($request),
                 $enregistre,
             );
 
@@ -468,9 +470,21 @@ final class UploadController extends Controller
         // seedeurs réels (privés comme publics) dès la première visite.
         $enregistre = $this->actions->registerWithTracker($result['id']);
         $this->swarm->refreshForTorrent($result['id']);
-        $this->flashPublication('Votre torrent est en ligne.', $enregistre);
+        $this->flashPublication('Votre torrent est en ligne.' . $this->namingAdvice($request), $enregistre);
 
         return $this->redirect('/torrents/' . $result['id']);
+    }
+
+    /**
+     * Rappel de la convention de nommage quand le titre saisi est incomplet.
+     *
+     * Simple conseil : la publication n'est pas refusée pour autant.
+     */
+    private function namingAdvice(Request $request): string
+    {
+        $phrase = TitleConventionChecker::sentence((string) $request->input('title', ''));
+
+        return $phrase === '' ? '' : ' ' . $phrase . ' Corrigez le titre (page Publier du wiki) pour faciliter la validation.';
     }
 
     /**
