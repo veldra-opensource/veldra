@@ -10,6 +10,8 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\HitAndRunHistory;
+use AtlasTorrent\Services\PermissionService;
 use AtlasTorrent\Services\Community\ProfileService;
 
 /**
@@ -27,6 +29,8 @@ final class ProfileController extends Controller
         SessionStore $session,
         private readonly AuthService $auth,
         private readonly ProfileService $profiles,
+        private readonly PermissionService $permissions,
+        private readonly HitAndRunHistory $hitAndRunHistory,
     ) {
         parent::__construct($view, $session);
     }
@@ -62,6 +66,17 @@ final class ProfileController extends Controller
      */
     private function present(array $profile): Response
     {
+        // L'historique Hit & Run n'est montré qu'à la modération, jamais au
+        // membre lui-même (il a sa propre page) ni aux autres.
+        $viewerId = (int) $this->auth->id();
+
+        if (!$profile['isSelf'] && (
+            $this->permissions->has($viewerId, 'moderation.warn')
+            || $this->permissions->has($viewerId, 'admin.access')
+        )) {
+            $profile['hrHistory'] = $this->hitAndRunHistory->forProfile($profile['user']->id);
+        }
+
         return $this->render('profile.show', $profile + [
             'title' => $profile['user']->username,
             'active' => $profile['isSelf'] ? 'profile' : '',

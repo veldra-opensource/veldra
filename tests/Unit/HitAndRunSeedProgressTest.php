@@ -81,7 +81,9 @@ return static function (TestRunner $test): void {
         ['status' => 'pending', 'torrent_id' => 10, 'user_id' => 1, 'seedtime_required_seconds' => $requis],
         ['status' => 'pending', 'torrent_id' => 11, 'user_id' => 1, 'seedtime_required_seconds' => $requis],
         ['status' => 'pending', 'torrent_id' => 12, 'user_id' => 2, 'seedtime_required_seconds' => $requis],
-        ['status' => 'expired', 'torrent_id' => 13, 'user_id' => 1, 'seedtime_required_seconds' => $requis],
+        ['status' => 'cleared', 'torrent_id' => 13, 'user_id' => 1, 'seedtime_required_seconds' => $requis],
+        ['status' => 'expired', 'torrent_id' => 11, 'user_id' => 1, 'seedtime_required_seconds' => $requis],
+        ['status' => 'expired', 'torrent_id' => 12, 'user_id' => 2, 'seedtime_required_seconds' => $requis],
     ]);
 
     $test->same('membre en seed', HitAndRunSeedProgress::EN_SEED, $items[0]['seed_state']);
@@ -90,9 +92,12 @@ return static function (TestRunner $test): void {
     $test->same('en attente : reste calculé aussi', $requis - 600, $items[1]['seedtime_remaining_seconds']);
     $test->same('tracker muet : état inconnu', HitAndRunSeedProgress::INCONNU, $items[2]['seed_state']);
     $test->same('tracker muet : reste inconnu', null, $items[2]['seedtime_remaining_seconds']);
-    $test->assert('ligne close : non enrichie', !isset($items[3]['seed_state']));
+    $test->assert('ligne remplie : non enrichie', !isset($items[3]['seed_state']) && !isset($items[3]['seedtime_done_seconds']));
+    $test->same('infraction : seed réellement réalisé', 600, $items[4]['seedtime_done_seconds']);
+    $test->assert('infraction : pas d\'état de seed en direct', !isset($items[4]['seed_state']));
+    $test->same('infraction, tracker muet : seed réalisé inconnu', null, $items[5]['seedtime_done_seconds']);
     $test->same('tout lu en une seule passe groupée', 1, $http->batches);
-    $test->same('un relevé par membre, pas par ligne', 5, count($http->urls));
+    $test->same('un relevé de seed cumulé par membre, pas par ligne', 2, count(array_filter($http->urls, static fn (string $u): bool => str_contains($u, '/users/'))));
 
     // Aucun relevé pour un membre qui ne seede pas : il lui reste tout.
     $http->routes[$base . '/torrents/14/seeded-by/3'] = $ok(['seeding' => false]);

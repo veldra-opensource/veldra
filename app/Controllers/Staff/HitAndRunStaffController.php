@@ -17,7 +17,8 @@ use AtlasTorrent\Services\HitAndRunService;
 /**
  * Hit & Run vu du staff.
  *
- * La page liste les obligations de tout le site, filtrables par statut, et
+ * La page liste les obligations de tout le site, filtrables par statut et par
+ * membre, et
  * permet de lever (waive) un H&R expiré — l'outil de réhabilitation prévu par
  * ANTI_ABUSE.md. Les décisions relèvent de la permission `moderation.warn`.
  */
@@ -55,6 +56,9 @@ final class HitAndRunStaffController extends Controller
             $statut = self::TOUS;
         }
 
+        // Pseudo (ou début de pseudo) du membre à isoler ; vide = tout le site.
+        $membre = mb_substr(trim($request->string('membre', '')), 0, 32);
+
         $perPage = (int) $this->config->get('site.pagination.hit_and_runs', 15);
         $page = max(1, $request->integer('page', 1) ?? 1);
 
@@ -62,6 +66,7 @@ final class HitAndRunStaffController extends Controller
             $statut === self::TOUS ? null : $statut,
             $page,
             max(1, $perPage),
+            $membre === '' ? null : $membre,
         );
         $data['items'] = $this->seedProgress->enrich($data['items']);
 
@@ -71,6 +76,7 @@ final class HitAndRunStaffController extends Controller
             'page' => $page,
             'data' => $data,
             'statut' => $statut,
+            'membre' => $membre,
             'statuts' => self::STATUTS,
         ]);
     }

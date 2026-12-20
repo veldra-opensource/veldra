@@ -26,7 +26,9 @@ final class HitAndRunSeedProgress
 
     /**
      * Ajoute `seed_state` et `seedtime_remaining_seconds` (null si inconnu)
-     * aux lignes en cours ; les autres lignes ne sont pas touchées.
+     * aux lignes en cours, et `seedtime_done_seconds` (seed réellement
+     * réalisé, null si inconnu) aux infractions ; les autres lignes ne sont
+     * pas touchées.
      *
      * @param array<int, array<string, mixed>> $items
      * @return array<int, array<string, mixed>>
@@ -36,7 +38,7 @@ final class HitAndRunSeedProgress
         $pairs = [];
 
         foreach ($items as $index => $item) {
-            if (($item['status'] ?? '') === 'pending') {
+            if (in_array($item['status'] ?? '', ['pending', 'expired'], true)) {
                 $pairs[(string) $index] = [
                     'torrent_id' => (int) $item['torrent_id'],
                     'user_id' => (int) $item['user_id'],
@@ -54,6 +56,14 @@ final class HitAndRunSeedProgress
             $index = (int) $key;
             $etat = $snapshot[$key] ?? ['seed' => TrackerClient::SEED_INCONNU, 'seedtime_seconds' => null];
             $requis = (int) $items[$index]['seedtime_required_seconds'];
+
+            // Une infraction se juge sur ce que le membre a réellement seedé :
+            // le seed cumulé relevé par le tracker, sans état « en direct ».
+            if (($items[$index]['status'] ?? '') === 'expired') {
+                $items[$index]['seedtime_done_seconds'] = $etat['seedtime_seconds'];
+
+                continue;
+            }
 
             $items[$index]['seed_state'] = match ($etat['seed']) {
                 TrackerClient::SEED_ACTIF => self::EN_SEED,

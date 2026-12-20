@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AtlasTorrent\Tasks;
 
 use AtlasTorrent\Core\Scheduler\Task;
+use AtlasTorrent\Services\HitAndRunReminderService;
 use AtlasTorrent\Services\HitAndRunService;
 
 /**
@@ -12,13 +13,15 @@ use AtlasTorrent\Services\HitAndRunService;
  *
  * Relit le seed cumulé de chaque membre concerné auprès du tracker et clôt
  * les obligations : remplies avant l'échéance → « cleared », échues → «
- * expired » + notification au membre. L'intervalle suit la configuration
+ * expired » + notification au membre ; envoie aussi le rappel avant
+ * échéance. L'intervalle suit la configuration
  * `site.hr.evaluate_minutes`.
  */
 final class HitAndRunTask implements Task
 {
     public function __construct(
         private readonly HitAndRunService $hitAndRuns,
+        private readonly HitAndRunReminderService $reminders,
     ) {
     }
 
@@ -35,6 +38,10 @@ final class HitAndRunTask implements Task
 
     public function run(): string
     {
-        return $this->hitAndRuns->evaluatePending();
+        // Évaluer d'abord : les obligations remplies sont closes avant que le
+        // rappel ne parte pour celles qui restent en cours.
+        $resume = $this->hitAndRuns->evaluatePending();
+
+        return $resume . sprintf(' ; %d rappel(s) avant échéance', $this->reminders->remindDue());
     }
 }

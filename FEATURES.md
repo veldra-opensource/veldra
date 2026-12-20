@@ -311,6 +311,12 @@ Fonctionnement :
 - Page membre : tant que le tracker n'a pas vu le seuil téléchargé, l'obligation s'affiche
   « En attente » en gris (« Rien téléchargé pour l'instant »), sans décompte ni alarme ; elle
   passe en « En cours » avec son décompte au vrai téléchargement. Tracker muet : état neutre.
+- **Rappel avant échéance** : la même tâche envoie au membre une notification
+  « Rappel Hit & Run » quand l'échéance d'une obligation encore en cours tombe
+  dans les `site.hr.reminder_hours` (24 h) — avant, il n'apprenait sa dette
+  qu'une fois sanctionné. Un seul rappel par échéance (`hit_and_runs.reminded_at`) ;
+  un sursis ou une obligation renouvelée remet le compteur à zéro. L'évaluation
+  passe avant le rappel : une obligation remplie n'en reçoit pas.
 - La levée (waive) par le staff reste possible : elle retire la dette du
   passif du membre (réhabilitation). Voir ANTI_ABUSE.md.
 - Les torrents publics, qui gardent leur swarm d'origine, ne font pas l'objet
@@ -323,12 +329,18 @@ Pages :
   appliquée, avec date), historique complet via l'onglet « Historique »
   (progression du seed relevée en temps réel, échéances, statuts)
 - staff : `/moderation/hit-and-run` (permission `moderation.warn`) — liste
-  filtrable par statut, **infractions par défaut** avec leur sanction, levée
-  des dettes. Une obligation en cours affiche l'état de seed relevé en direct
+  filtrable par statut et par **membre** (`?membre=` : pseudo ou début de
+  pseudo, sans casse), **infractions par défaut** avec leur sanction et le
+  **seed réellement réalisé** (relevé au tracker), levée des dettes. Une obligation en cours affiche l'état de seed relevé en direct
   par le tracker : « En seed » avec le **seed restant** (décompté à la minute
   dans la page), ou « En attente de seed » si le membre n'a pas de pair en
   seed actif. Tracker muet : « En cours », sans reste affiché. Les relevés
   (`seeded-by` par ligne, `users/{id}/torrents` par membre) partent de front.
+- profil d'un membre : un encart **Hit & Run** (15 dernières obligations,
+  statut, sanction, échéance, compteurs) visible des seuls modérateurs
+  (`moderation.warn`) et administrateurs (`admin.access`), jamais du membre
+  lui-même ; il renvoie vers la page staff filtrée sur le membre. Aucun appel
+  au tracker pour l'afficher.
 
 ---
 

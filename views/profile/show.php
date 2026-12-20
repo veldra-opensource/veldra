@@ -16,6 +16,7 @@ declare(strict_types=1);
  * @var array<int, array<string, mixed>> $torrents
  * @var array<int, array<string, mixed>> $posts
  * @var array<int, string> $restrictionLevels
+ * @var array{items: array<int, array<string, mixed>>, stats: array<string, int>, total: int}|null $hrHistory Réservé à la modération.
  */
 
 $view->extend('layouts.app');
@@ -160,6 +161,10 @@ $couleurRole = isset($role['color']) && preg_match('/^#[0-9a-fA-F]{6}$/', (strin
                     </ul>
                 <?php endif; ?>
             </section>
+
+            <?php if (isset($hrHistory)) : ?>
+                <?= $view->include('profile.hit-and-run-staff', ['user' => $user, 'hrHistory' => $hrHistory]) ?>
+            <?php endif; ?>
         </div>
 
         <aside class="profile__column">

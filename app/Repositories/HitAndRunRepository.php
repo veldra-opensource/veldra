@@ -87,7 +87,7 @@ final class HitAndRunRepository extends Repository
             'UPDATE `hit_and_runs`
              SET `status` = :pending, `cleared_at` = NULL,
                  `seedtime_required_seconds` = :seedtime_required,
-                 `deadline_at` = :deadline_at, `grace_extended_at` = NULL
+                 `deadline_at` = :deadline_at, `grace_extended_at` = NULL, `reminded_at` = NULL
              WHERE `user_id` = :user_id AND `torrent_id` = :torrent_id
                AND `status` IN (:expired, :waived)',
             [
@@ -280,7 +280,7 @@ final class HitAndRunRepository extends Repository
     {
         return $this->connection->execute(
             'UPDATE `hit_and_runs`
-             SET `deadline_at` = :deadline_at, `grace_extended_at` = NOW()
+             SET `deadline_at` = :deadline_at, `grace_extended_at` = NOW(), `reminded_at` = NULL
              WHERE `id` = :id AND `status` = :pending AND `grace_extended_at` IS NULL',
             [
                 'deadline_at' => $newDeadlineAt,
@@ -398,15 +398,9 @@ final class HitAndRunRepository extends Repository
      *
      * @return array<int, array<string, mixed>>
      */
-    public function staffList(?string $status, int $limit, int $offset): array
+    public function staffList(?string $status, int $limit, int $offset, ?string $username = null): array
     {
-        $params = [];
-
-        $where = '';
-        if ($status !== null && $status !== '') {
-            $where = 'WHERE hr.`status` = :status';
-            $params['status'] = $status;
-        }
+        [$where, $params] = $this->staffFilter($status, $username);
 
         return $this->connection->select(
             'SELECT ' . self::LIST_COLUMNS . ', u.`username` AS `user_name`
@@ -421,20 +415,99 @@ final class HitAndRunRepository extends Repository
         );
     }
 
-    public function countStaff(?string $status): int
+    public function countStaff(?string $status, ?string $username = null): int
     {
+        [$where, $params] = $this->staffFilter($status, $username);
+
+        return (int) $this->connection->scalar(
+            'SELECT COUNT(*) FROM `hit_and_runs` hr
+             JOIN `users` u ON u.`id` = hr.`user_id`
+             ' . $where,
+            $params,
+        );
+    }
+
+    /**
+     * Clause WHERE commune à la liste et au total du staff.
+     *
+     * Le pseudo est cherché dans sa forme canonique (minuscules), en
+     * « contient » : le staff retrouve un membre sans connaître la casse.
+     *
+     * @return array{0: string, 1: array<string, string>}
+     */
+    private function staffFilter(?string $status, ?string $username): array
+    {
+        $conditions = [];
         $params = [];
 
-        $where = '';
         if ($status !== null && $status !== '') {
-            $where = 'WHERE `status` = :status';
+            $conditions[] = 'hr.`status` = :status';
             $params['status'] = $status;
         }
 
-        return (int) $this->connection->scalar(
-            'SELECT COUNT(*) FROM `hit_and_runs` ' . $where,
-            $params,
+        $username = $username === null ? '' : mb_strtolower(trim($username));
+
+        if ($username !== '') {
+            $conditions[] = 'u.`username_canonical` LIKE :username';
+            $params['username'] = '%' . addcslashes($username, '\\%_') . '%';
+        }
+
+        return [$conditions === [] ? '' : 'WHERE ' . implode(' AND ', $conditions), $params];
+    }
+
+    /**
+     * Historique complet d'un membre, du plus récent au plus ancien — vue
+     * staff du profil (tous statuts, sanction comprise).
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function historyForUser(int $userId, int $limit): array
+    {
+        return $this->connection->select(
+            'SELECT ' . self::LIST_COLUMNS . '
+             FROM `hit_and_runs` hr
+             JOIN `torrents` t ON t.`id` = hr.`torrent_id`
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE hr.`user_id` = :user_id
+             ORDER BY hr.`created_at` DESC, hr.`id` DESC
+             LIMIT ' . max(1, $limit),
+            ['user_id' => $userId],
         );
+    }
+
+    /**
+     * Obligations en cours dont l'échéance tombe dans la fenêtre et qui n'ont
+     * pas encore reçu de rappel.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function dueForReminder(int $hoursBefore): array
+    {
+        return $this->connection->select(
+            'SELECT hr.`id`, hr.`user_id`, hr.`seedtime_required_seconds`, hr.`deadline_at`,
+                    t.`title` AS `torrent_title`
+             FROM `hit_and_runs` hr
+             JOIN `torrents` t ON t.`id` = hr.`torrent_id`
+             WHERE hr.`status` = :status
+               AND hr.`reminded_at` IS NULL
+               AND hr.`deadline_at` > NOW()
+               AND hr.`deadline_at` <= DATE_ADD(NOW(), INTERVAL ' . max(1, $hoursBefore) . ' HOUR)
+             ORDER BY hr.`deadline_at` ASC',
+            ['status' => self::STATUS_PENDING],
+        );
+    }
+
+    /**
+     * Note le rappel comme envoyé : une seule fois par échéance. Un sursis
+     * remet le compteur à zéro, la nouvelle échéance mérite son propre rappel.
+     */
+    public function markReminded(int $id): bool
+    {
+        return $this->connection->execute(
+            'UPDATE `hit_and_runs` SET `reminded_at` = NOW()
+             WHERE `id` = :id AND `status` = :status AND `reminded_at` IS NULL',
+            ['id' => $id, 'status' => self::STATUS_PENDING],
+        ) > 0;
     }
 
     public function find(int $id): ?array

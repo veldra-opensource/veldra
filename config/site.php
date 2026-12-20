@@ -98,6 +98,10 @@ return [
         'grace_days' => 7,
         // Fréquence d'évaluation des H&R en attente, en minutes (tâche cron).
         'evaluate_minutes' => 360, // 6 h
+        // Rappel envoyé au membre quand l'échéance d'un H&R en cours tombe dans
+        // ce nombre d'heures. Une passe toutes les 6 h : le rappel part donc
+        // entre 24 h et 18 h avant l'échéance.
+        'reminder_hours' => 24,
         // Un téléchargement gratuit ne crée pas d'obligation : torrent marqué
         // freeleech, freeleech global en vigueur ou freeleech personnel du
         // membre. Exiger du seed sur ce que le site offre est un faux positif.
