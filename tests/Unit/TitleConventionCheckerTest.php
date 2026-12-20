@@ -11,8 +11,8 @@ return static function (TestRunner $test): void {
     $test->suite('Convention de nommage : avertissement');
 
     $test->same(
-        'série sans langue, source ni groupe',
-        ['langue', 'source', 'groupe'],
+        'série sans langue ni source',
+        ['langue', 'source'],
         TitleConventionChecker::missing('Game.of.thrones.S01.2011.2160p.H265'),
     );
     $test->same(
@@ -21,9 +21,14 @@ return static function (TestRunner $test): void {
         TitleConventionChecker::missing('Mesrine.L.Instinct.de.mort.2008.VOF.1080p.BluRay.EAC3.5.1.x265-k7'),
     );
     $test->same(
-        'WEB-DL et E-AC3 ne comptent pas pour un groupe',
-        ['groupe'],
+        'le groupe est facultatif : son absence ne déclenche rien',
+        [],
         TitleConventionChecker::missing('Titre.Serie.S02E05.MULTi.1080p.WEB-DL.E-AC3.x264'),
+    );
+    $test->same(
+        'groupe écrit « -.QTZ » : aucun avertissement',
+        [],
+        TitleConventionChecker::missing('Rambo.First.Blood.Part.II.1985.MULTi.VFI.2160p.10bit.4KLight.HDR.BluRay.x265.AAC.5.1.-.QTZ'),
     );
     $test->same(
         'groupe présent derrière un codec avec tiret',
@@ -51,7 +56,7 @@ return static function (TestRunner $test): void {
     $test->same('phrase vide quand le nom est complet', '', TitleConventionChecker::sentence('Titre.2020.MULTi.1080p.BluRay.x264-GRP'));
     $test->same(
         'phrase lisible',
-        'Nommage incomplet : il manque langue, source, groupe.',
+        'Nommage incomplet : il manque langue, source.',
         TitleConventionChecker::sentence('Game.of.thrones.S01.2011.2160p.H265'),
     );
 };

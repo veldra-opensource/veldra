@@ -540,7 +540,7 @@ c'était la seule façon de la voir.
 
 ### Avertissement de nommage
 
-- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source, le groupe ou l'année d'un film déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
+- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
 
 ### Catégories masquées sur l'accueil
 
