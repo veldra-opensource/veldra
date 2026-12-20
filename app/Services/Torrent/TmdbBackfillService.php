@@ -61,50 +61,16 @@ final class TmdbBackfillService
         $affiches = 0;
 
         foreach ($lignes as $ligne) {
-            try {
-                $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
-            } catch (Throwable) {
-                continue;
-            }
+            $resultat = $this->completeOne($ligne);
 
             // TMDB injoignable ou plafond atteint : les suivantes échoueraient
             // de même, inutile de gaspiller le reste du lot.
-            if (in_array($fiche['status'] ?? '', [TmdbLookupService::UNAVAILABLE, TmdbLookupService::QUOTA], true)) {
+            if ($resultat['stop']) {
                 break;
             }
 
-            if (($fiche['status'] ?? '') !== TmdbLookupService::APPLIED) {
-                // Introuvable ou hors sujet (logiciel, jeu…) : on la met de
-                // côté. Une panne ou un quota se retentent aussitôt.
-                if (in_array($fiche['status'] ?? '', [TmdbLookupService::NOT_FOUND, TmdbLookupService::NOT_APPLICABLE], true)) {
-                    $this->torrents->markTmdbChecked((int) $ligne['id']);
-                }
-
-                continue;
-            }
-
-            $description = null;
-            $rendue = null;
-
-            if (str_contains((string) $ligne['description'], self::AUTO_MARKER)) {
-                $resume = trim($this->tmdb->description($fiche));
-
-                if ($resume !== '' && !str_contains((string) $ligne['description'], $resume)) {
-                    $description = $resume . "\n\n" . (string) $ligne['description'];
-                    $rendue = $this->markdown->render($description);
-                }
-            }
-
-            $this->torrents->completeFromTmdb(
-                (int) $ligne['id'],
-                isset($fiche['id']) ? (int) $fiche['id'] : null,
-                isset($fiche['imdb_id']) && $fiche['imdb_id'] !== '' ? (string) $fiche['imdb_id'] : null,
-                $description,
-                $rendue,
-                $this->kind($fiche),
-            );
-            $completees++;
-            $affiches += $this->attachImages((int) $ligne['id'], TmdbLookupService::imageUrls($fiche));
+            $completees += $resultat['completee'] ? 1 : 0;
+            $affiches += $resultat['affiches'];
         }
 
         return [
@@ -117,6 +83,86 @@ final class TmdbBackfillService
             'affiches_rattrapees' => $affichesRattrapees,
             'genres' => $genres,
         ];
+    }
+
+    /**
+     * Cherche la fiche d'une publication par son titre et la complète.
+     *
+     * Sert au rattrapage par lots comme à l'envoi : l'affiche est ainsi posée
+     * dès la publication, sans attendre la prochaine passe.
+     *
+     * @param array<string, mixed> $ligne id, title, description
+     * @return array{stop: bool, completee: bool, affiches: int}
+     */
+    public function completeOne(array $ligne): array
+    {
+        try {
+            $fiche = $this->tmdb->lookup(0, (string) $ligne['title'], null);
+        } catch (Throwable) {
+            return ['stop' => false, 'completee' => false, 'affiches' => 0];
+        }
+
+        $statut = $fiche['status'] ?? '';
+
+        if (in_array($statut, [TmdbLookupService::UNAVAILABLE, TmdbLookupService::QUOTA], true)) {
+            return ['stop' => true, 'completee' => false, 'affiches' => 0];
+        }
+
+        if ($statut !== TmdbLookupService::APPLIED) {
+            // Introuvable ou hors sujet (logiciel, jeu…) : on la met de
+            // côté. Une panne ou un quota se retentent aussitôt.
+            if (in_array($statut, [TmdbLookupService::NOT_FOUND, TmdbLookupService::NOT_APPLICABLE], true)) {
+                $this->torrents->markTmdbChecked((int) $ligne['id']);
+            }
+
+            return ['stop' => false, 'completee' => false, 'affiches' => 0];
+        }
+
+        $description = null;
+        $rendue = null;
+
+        if (str_contains((string) $ligne['description'], self::AUTO_MARKER)) {
+            $resume = trim($this->tmdb->description($fiche));
+
+            if ($resume !== '' && !str_contains((string) $ligne['description'], $resume)) {
+                $description = $resume . "\n\n" . (string) $ligne['description'];
+                $rendue = $this->markdown->render($description);
+            }
+        }
+
+        $this->torrents->completeFromTmdb(
+            (int) $ligne['id'],
+            isset($fiche['id']) ? (int) $fiche['id'] : null,
+            isset($fiche['imdb_id']) && $fiche['imdb_id'] !== '' ? (string) $fiche['imdb_id'] : null,
+            $description,
+            $rendue,
+            $this->kind($fiche),
+        );
+
+        return [
+            'stop' => false,
+            'completee' => true,
+            'affiches' => $this->attachImages((int) $ligne['id'], TmdbLookupService::imageUrls($fiche)),
+        ];
+    }
+
+    /**
+     * Fiche et affiche d'une publication qui vient d'être envoyée.
+     *
+     * Sans effet si elle a déjà une fiche. Ne lève jamais : un TMDB qui ne
+     * répond pas ne doit pas faire échouer un envoi, le rattrapage reprendra.
+     */
+    public function completeNew(int $torrentId): void
+    {
+        try {
+            $ligne = $this->torrents->withoutTmdbById($torrentId);
+
+            if ($ligne !== null) {
+                $this->completeOne($ligne);
+            }
+        } catch (Throwable) {
+            // Le rattrapage planifié s'en chargera.
+        }
     }
 
     /**

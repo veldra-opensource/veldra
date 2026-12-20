@@ -24,6 +24,7 @@ use AtlasTorrent\Repositories\TorrentFileRepository;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\Torrent\SwarmRefreshService;
+use AtlasTorrent\Services\Torrent\TmdbBackfillService;
 use AtlasTorrent\Services\Torrent\TmdbReference;
 use AtlasTorrent\Services\Torrent\SeedVerificationService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
@@ -63,6 +64,7 @@ final class UploadController extends Controller
         private readonly TorrentRemovalService $removal,
         private readonly SeedVerificationService $seedCheck,
         private readonly TmdbReference $tmdbReference,
+        private readonly TmdbBackfillService $tmdbNow,
     ) {
         parent::__construct($view, $session);
     }
@@ -444,6 +446,10 @@ final class UploadController extends Controller
 
             return $this->redirect('/upload');
         }
+
+        // Fiche et affiche TMDB tout de suite : la publication apparaît avec sa
+        // pochette au lieu d'attendre la prochaine passe du rattrapage.
+        $this->tmdbNow->completeNew($result['id']);
 
         if ($result['pending']) {
             // Le tracker doit connaître la publication en attente : sans lui,
