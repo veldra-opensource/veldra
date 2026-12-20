@@ -40,6 +40,11 @@ return static function (TestRunner $test): void {
         [],
         TitleConventionChecker::missing('Titre.Serie.S02.MULTi.1080p.WEB-DL.x264-GRP'),
     );
+    $test->same(
+        'extension de fichier collée au titre : le groupe est reconnu',
+        [],
+        TitleConventionChecker::missing('The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC.mkv'),
+    );
     $test->same('livre : pas une vidéo, aucun avertissement', [], TitleConventionChecker::missing('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
     $test->same('musique : aucun avertissement', [], TitleConventionChecker::missing('Artiste - Album (2020) FLAC'));
     $test->same('titre vide', [], TitleConventionChecker::missing('  '));

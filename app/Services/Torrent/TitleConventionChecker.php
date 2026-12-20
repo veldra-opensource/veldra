@@ -30,7 +30,8 @@ final class TitleConventionChecker
      */
     public static function missing(string $title): array
     {
-        $title = trim($title);
+        // Un nom de fichier collé tel quel (« …x265-GRP.mkv ») garde son groupe.
+        $title = trim(preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', trim($title)) ?? $title);
         $video = preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::EPISODE, $title) === 1;
 
         if ($title === '' || !$video) {
