@@ -451,6 +451,25 @@ return static function (TestRunner $test): void {
         $test->same('rattrapage : fiche posee aussi la', 603, (int) $apresEcrite['tmdb_id']);
         $test->same('rattrapage : une description ecrite reste intacte', 'Ma chronique personnelle, que personne ne doit ecraser.', (string) $apresEcrite['description']);
 
+        // A l'envoi : la fiche est posee tout de suite, sans attendre le
+        // rattrapage, y compris pour une publication encore en attente.
+        $connection->execute(
+            "INSERT INTO `torrents`
+                (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `status`)
+             VALUES (:cat, :up, 'The.Matrix.1999.MULTi.1080p.BluRay-TOUTDESUITE', :hash, 'Peu importe.', '<p>x</p>', 'pending')",
+            ['cat' => $films, 'up' => $membre, 'hash' => bin2hex(random_bytes(20))],
+        );
+        $neuf = $connection->lastInsertId();
+        $backfill = $container->make(\AtlasTorrent\Services\Torrent\TmdbBackfillService::class);
+        $backfill->completeNew($neuf);
+        $test->same('envoi : fiche posee tout de suite', 603, (int) $relire($neuf)['tmdb_id']);
+
+        $connection->execute('UPDATE `torrents` SET `tmdb_id` = 999 WHERE `id` = :id', ['id' => $neuf]);
+        $backfill->completeNew($neuf);
+        $test->same('envoi : une fiche deja la n\'est pas remplacee', 999, (int) $relire($neuf)['tmdb_id']);
+        $backfill->completeNew(987654321);
+        $test->assert('envoi : un identifiant inconnu ne leve rien', true);
+
         // Mise a la convention des titres : automatique, mais seulement quand
         // la correction ne change rien au sens du titre.
         $aRanger = $poserTorrent('Le Grand Bleu 1988 MULTi 1080p BluRay x264-NORM', 'Peu importe.');

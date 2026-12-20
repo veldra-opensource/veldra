@@ -184,6 +184,25 @@ trait TorrentAdmin
     }
 
     /**
+     * Une publication sans fiche TMDB, quel que soit son statut (envoi tout
+     * juste fait, en attente comprise), dans la forme du rattrapage.
+     *
+     * @return array<string, mixed>|null Null si elle a déjà une fiche ou n'existe pas.
+     */
+    public function withoutTmdbById(int $id): ?array
+    {
+        $ligne = $this->connection->selectOne(
+            "SELECT t.`id`, t.`title`, t.`description`, c.`slug` AS `category_slug`
+             FROM `torrents` t
+             INNER JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`id` = :id AND t.`tmdb_id` IS NULL AND t.`status` IN ('active', 'pending')",
+            ['id' => $id],
+        );
+
+        return $ligne === null || $ligne === [] ? null : $ligne;
+    }
+
+    /**
      * Note qu'une publication a été examinée sans résultat (fiche ou affiche).
      */
     public function markTmdbChecked(int $id, string $what = 'fiche'): void
