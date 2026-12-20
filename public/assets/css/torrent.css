@@ -2435,3 +2435,7 @@ a.torrent-attrs__value:hover {
 .upload__version-tag {
     --badge-color: var(--color-text-muted);
 }
+
+.queue__title-fix {
+    margin-top: var(--space-1);
+}

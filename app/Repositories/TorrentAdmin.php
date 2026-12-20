@@ -80,6 +80,21 @@ trait TorrentAdmin
         ) === 1;
     }
 
+    /**
+     * Titre et statut d'un torrent, tous statuts confondus.
+     *
+     * @return array{title: string, status: string}|null
+     */
+    public function titleAndStatus(int $id): ?array
+    {
+        $ligne = $this->connection->selectOne(
+            'SELECT `title`, `status` FROM `torrents` WHERE `id` = :id',
+            ['id' => $id],
+        );
+
+        return $ligne === null ? null : ['title' => (string) $ligne['title'], 'status' => (string) $ligne['status']];
+    }
+
     public function adminCount(string $search, string $status): int
     {
         [$where, $params] = $this->adminFilters($search, $status);

@@ -716,6 +716,8 @@ function initTorrentInspection(chercherSuggestions = null, masquerSuggestions = 
             if (titreLibre) {
                 titre.value = charge.title;
                 titre.dataset.autoFilled = '1';
+                // Le conseil de nommage lit le titre posé par le script.
+                titre.dispatchEvent(new CustomEvent('titre:rempli'));
 
                 // Le type de contenu détecté des extensions de fichiers guide
                 // la recherche de correspondances et auto-sélectionne la

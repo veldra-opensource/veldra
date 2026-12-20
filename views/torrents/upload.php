@@ -231,6 +231,13 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                 <input class="field__input" id="title" type="text" name="title" maxlength="255"
                        value="<?= e((string) ($old['title'] ?? '')) ?>"
                        placeholder="Laissez vide pour reprendre le nom du fichier">
+                <?php // Conseil de nommage : jamais appliqué sans clic du membre. ?>
+                <div class="title-advice" data-title-advice hidden>
+                    <p class="title-advice__text" data-title-advice-text></p>
+                    <button class="button button--small button--ghost" type="button" data-title-advice-apply hidden>
+                        Utiliser ce titre
+                    </button>
+                </div>
             </div>
 
             <?php
