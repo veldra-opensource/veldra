@@ -533,6 +533,10 @@ c'était la seule façon de la voir.
 - Pochette affichée, sur écran large (≥ 48 rem), chaque torrent tient sur une ligne pleine largeur (accueil, catalogue, recherche) : pochette à gauche, titre sur une seule ligne le plus souvent, infos dessous, compteurs à droite. En dessous de cette largeur, la carte garde sa disposition à deux colonnes. Pochette désactivée, l'ancienne grille de cartes revient.
 - Les présentations « Liste » et « Galerie » ne changent pas.
 
+### Avertissement de nommage
+
+- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source, le groupe ou l'année d'un film déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
+
 ### Catégories masquées sur l'accueil
 
 - Bouton « Catégories » dans l'en-tête de « Les dernières sorties » (membres connectés) :
