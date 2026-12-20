@@ -12,6 +12,7 @@ use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\NotificationService;
+use AtlasTorrent\Services\NotificationTargetChecker;
 
 /**
  * Notifications : page complète et actions de lecture.
@@ -23,6 +24,7 @@ final class NotificationController extends Controller
         SessionStore $session,
         private readonly AuthService $auth,
         private readonly NotificationService $notifications,
+        private readonly NotificationTargetChecker $targets,
     ) {
         parent::__construct($view, $session);
     }
@@ -85,6 +87,14 @@ final class NotificationController extends Controller
         }
 
         $this->notifications->markRead((int) $request->route('id'), (int) $this->auth->id());
+
+        // Contenu supprimé depuis : on ramène à la liste avec une explication
+        // plutôt que sur une page 404.
+        if ($this->targets->isGone($url)) {
+            $this->flash('info', 'Ce contenu n’existe plus : il a été supprimé ou retiré.');
+
+            return $this->redirect('/notifications');
+        }
 
         return $this->redirect($url);
     }

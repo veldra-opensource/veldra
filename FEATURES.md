@@ -862,6 +862,13 @@ Types :
 - torrent validé
 - avertissement
 
+Contenu disparu : une notification garde son lien, mais le torrent, la demande, le sujet
+de forum ou l'annonce visés peuvent être supprimés ou retirés. Au clic, le site vérifie
+d'abord que la cible existe (`NotificationTargetChecker`). Si elle a disparu, la
+notification est marquée lue et le membre revient sur la liste avec le message « Ce
+contenu n'existe plus : il a été supprimé ou retiré », au lieu d'une page 404. Les liens
+vers une page fixe ou un réglage ne sont jamais bloqués.
+
 ---
 
 ## Classements
