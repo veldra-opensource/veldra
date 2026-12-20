@@ -120,6 +120,58 @@ button.torrent__poster:focus-visible {
     text-overflow: ellipsis;
 }
 
+/*
+ * Pochettes affichées : une ligne par torrent sur toute la largeur.
+ *
+ * Le titre y dispose de toute la largeur de la page au lieu d'une colonne de
+ * carte, ce qui le laisse sur une seule ligne. Réservé aux listes en cartes
+ * (accueil, catalogue, recherche) et aux écrans larges ; en dessous, la carte
+ * garde sa disposition à deux colonnes. Réglage désactivé : ancienne grille.
+ */
+html:not([data-no-list-covers]) .torrents--cartes {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+}
+
+@media (min-width: 48rem) {
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: start;
+    }
+
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster > .torrent__banner {
+        grid-column: 2 / -1;
+        margin-bottom: 0;
+    }
+
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster .torrent__name {
+        grid-column: 2;
+        min-height: 0;
+    }
+
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster .torrent__meta {
+        grid-column: 2;
+        min-height: 0;
+    }
+
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster .torrent__tags {
+        grid-column: 2;
+    }
+
+    /* Les compteurs passent à droite du titre, à hauteur des infos. */
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster .torrent__peers {
+        grid-column: 3;
+        grid-row: 2 / span 3;
+        align-self: center;
+        margin-top: 0;
+    }
+
+    html:not([data-no-list-covers]) .torrents--cartes .torrent--poster > .torrent__poster {
+        grid-column: 1;
+        grid-row: 1 / span 4;
+    }
+}
+
 /* Réglage du membre : la pochette disparaît, la carte reprend sa colonne unique. */
 html[data-no-list-covers] .torrent__poster {
     display: none;
