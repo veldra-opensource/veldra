@@ -103,6 +103,13 @@ $SEED_LABELS = [
                                     <span class="badge badge--warning">Ordre à corriger</span>
                                     Titre conseillé : <code><?= e($item['naming_suggestion']) ?></code>
                                 </p>
+                                <form class="queue__title-fix" method="post"
+                                      action="/moderation/torrents/<?= e($item['id']) ?>/titre">
+                                    <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                                    <button class="button button--ghost button--small" type="submit">
+                                        Appliquer ce titre
+                                    </button>
+                                </form>
                             <?php endif; ?>
                             <?php if (($item['naming_missing'] ?? []) !== []) : ?>
                                 <p class="queue__meta">

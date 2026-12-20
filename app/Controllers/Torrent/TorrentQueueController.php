@@ -15,6 +15,7 @@ use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 use AtlasTorrent\Services\Torrent\PendingQueueService;
+use AtlasTorrent\Services\Torrent\TitleCorrectionService;
 use AtlasTorrent\Services\Torrent\SwarmRefreshService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
 use AtlasTorrent\Services\Torrent\TorrentValidationService;
@@ -40,6 +41,7 @@ final class TorrentQueueController extends Controller
         private readonly PendingQueueService $queue,
         private readonly SwarmRefreshService $swarm,
         private readonly NotificationService $notifications,
+        private readonly TitleCorrectionService $titles,
     ) {
         parent::__construct($view, $session);
     }
@@ -105,6 +107,21 @@ final class TorrentQueueController extends Controller
         $this->swarm->refreshForTorrent($torrentId);
 
         $this->flash('success', 'Torrent mis en ligne.');
+
+        return $this->redirect('/moderation/torrents');
+    }
+
+    /** Remplace le titre d'une publication en attente par le titre conseillé. */
+    public function applyTitle(Request $request): Response
+    {
+        $resultat = $this->titles->applyByModerator((int) $request->route('id'), (int) $this->auth->id());
+
+        match ($resultat) {
+            TitleCorrectionService::APPLIED => $this->flash('success', 'Titre corrigé.'),
+            TitleCorrectionService::TAKEN => $this->flash('error', 'Un autre torrent porte déjà le titre conseillé : à corriger à la main.'),
+            TitleCorrectionService::GONE => $this->flash('error', 'Cette publication n’est plus en attente.'),
+            default => $this->flash('error', 'Le titre n’a pas pu être corrigé : il a changé ou n’a plus besoin de l’être.'),
+        };
 
         return $this->redirect('/moderation/torrents');
     }

@@ -75,6 +75,7 @@ use AtlasTorrent\Controllers\Community\TeamMembershipController;
 use AtlasTorrent\Controllers\Community\TeamRequestController;
 use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
+use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\MyUploadsController;
@@ -370,6 +371,7 @@ $router->group(
         $router->post('/upload/stocker', [UploadController::class, 'store'])->setName('upload.store');
         $router->post('/upload/inspecter', [UploadController::class, 'inspect'])->setName('upload.inspect');
         $router->post('/upload/suggestions', [UploadController::class, 'suggestions'])->setName('upload.suggestions');
+        $router->post('/upload/titre-conseille', [TitleAdviceController::class, 'show'])->setName('upload.title-advice');
         $router->get('/upload/versions', [UploadVersionsController::class, 'index'])->setName('upload.versions');
         $router->post('/upload/suggestion-image', [UploadController::class, 'suggestionImage'])->setName('upload.suggestion-image');
         // Récupérer ses propres envois en attente : le service vérifie que le
@@ -735,6 +737,7 @@ $router->group(
         $router->get('/', [TorrentQueueController::class, 'index'])->setName('moderation.torrents');
         $router->post('/{id:\d+}/valider', [TorrentQueueController::class, 'approve'])->setName('moderation.torrents.approve');
         $router->post('/{id:\d+}/refuser', [TorrentQueueController::class, 'reject'])->setName('moderation.torrents.reject');
+        $router->post('/{id:\d+}/titre', [TorrentQueueController::class, 'applyTitle'])->setName('moderation.torrents.title');
         $router->post('/valider-masse', [TorrentQueueController::class, 'bulkApprove'])->setName('moderation.torrents.bulk_approve');
         $router->post('/refuser-masse', [TorrentQueueController::class, 'bulkReject'])->setName('moderation.torrents.bulk_reject');
 

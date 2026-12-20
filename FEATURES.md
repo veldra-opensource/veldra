@@ -540,7 +540,10 @@ c'était la seule façon de la voir.
 
 ### Avertissement de nommage
 
-- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
+- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé. Livres, jeux et musique ne sont pas concernés.
+- Titre remis dans l'ordre à la publication : quand la proposition ne perd rien (même garde que la tâche automatique) et qu'aucune autre publication ne porte déjà ce titre, le site corrige le titre tout de suite, avant la recherche TMDB. Le message d'envoi indique « ancien titre » devenu « nouveau titre ». L'ancien titre est noté dans le journal du staff (action `torrent.title_auto_corrected`, sans auteur) : les admins relisent et corrigent derrière, depuis l'historique de modération et la page d'édition du torrent.
+- Formulaire d'upload : sous le champ « Titre affiché », un conseil (titre rangé dans l'ordre, éléments manquants) et un bouton « Utiliser ce titre ». Rien n'est changé sans clic. Le calcul se fait sur le serveur (`POST /upload/titre-conseille`), sans service externe ni conservation (Zero Log).
+- File de modération : bouton « Appliquer ce titre » sous le titre conseillé (`POST /moderation/torrents/{id}/titre`). Le titre précédent est journalisé (`torrent.title_corrected`).
 
 ### Catégories masquées sur l'accueil
 

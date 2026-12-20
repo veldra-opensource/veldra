@@ -16,6 +16,7 @@ import { initCommentVotes, initNfoModal, initTorrents } from './torrents.js';
 import { initCatalogNews } from './catalog-news.js';
 import { initRankings } from './rankings.js';
 import { initUpload } from './upload.js';
+import { initTitleAdvice } from './title-advice.js';
 import { initUploadVersions } from './upload-versions.js';
 import { initTmdbPanel } from './torrent-edit.js';
 import { initChatAlerts } from './chat-alerts.js';
@@ -56,6 +57,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCommentVotes();
     initRankings();
     initUpload();
+    initTitleAdvice();
     initUploadVersions();
     initTmdbPanel();
     initGlobalChat();

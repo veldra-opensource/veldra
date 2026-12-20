@@ -29,6 +29,7 @@ use AtlasTorrent\Services\Torrent\TmdbReference;
 use AtlasTorrent\Services\Torrent\SeedVerificationService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
 use AtlasTorrent\Services\Torrent\TitleConventionChecker;
+use AtlasTorrent\Services\Torrent\TitleCorrectionService;
 use AtlasTorrent\Services\Torrent\TorrentFileReader;
 use AtlasTorrent\Services\Torrent\TorrentPublishService;
 use AtlasTorrent\Services\Torrent\TorrentRemovalService;
@@ -65,6 +66,7 @@ final class UploadController extends Controller
         private readonly SeedVerificationService $seedCheck,
         private readonly TmdbReference $tmdbReference,
         private readonly TmdbBackfillService $tmdbNow,
+        private readonly TitleCorrectionService $titleFix,
     ) {
         parent::__construct($view, $session);
     }
@@ -447,6 +449,10 @@ final class UploadController extends Controller
             return $this->redirect('/upload');
         }
 
+        // Titre dans l'ordre de la convention avant la recherche TMDB : le
+        // staff retrouve l'ancien titre dans le journal.
+        $correction = $this->titleFix->applyOnPublication($result['id']);
+
         // Fiche et affiche TMDB tout de suite : la publication apparaît avec sa
         // pochette au lieu d'attendre la prochaine passe du rattrapage.
         $this->tmdbNow->completeNew($result['id']);
@@ -464,7 +470,7 @@ final class UploadController extends Controller
 
             $this->flashPublication(
                 'Votre torrent est envoyé. Mettez votre client en seed pour prouver la release : le staff validera quand il vous verra seed.'
-                . $this->namingAdvice($request),
+                . $this->namingAdvice($request, $correction),
                 $enregistre,
             );
 
@@ -476,27 +482,33 @@ final class UploadController extends Controller
         // seedeurs réels (privés comme publics) dès la première visite.
         $enregistre = $this->actions->registerWithTracker($result['id']);
         $this->swarm->refreshForTorrent($result['id']);
-        $this->flashPublication('Votre torrent est en ligne.' . $this->namingAdvice($request), $enregistre);
+        $this->flashPublication('Votre torrent est en ligne.' . $this->namingAdvice($request, $correction), $enregistre);
 
         return $this->redirect('/torrents/' . $result['id']);
     }
 
     /**
-     * Rappel de la convention de nommage quand le titre saisi est incomplet.
+     * Rappel de la convention de nommage quand le titre est incomplet, et
+     * compte rendu d'une correction d'ordre faite automatiquement.
      *
      * Simple conseil : la publication n'est pas refusée pour autant.
+     *
+     * @param array{from: string, to: string}|null $correction
      */
-    private function namingAdvice(Request $request): string
+    private function namingAdvice(Request $request, ?array $correction): string
     {
-        $titre = (string) $request->input('title', '');
+        $titre = $correction['to'] ?? (string) $request->input('title', '');
         $phrase = TitleConventionChecker::sentence($titre);
-        $conseil = TitleConventionChecker::suggestion($titre);
+        $conseil = $correction === null ? TitleConventionChecker::suggestion($titre) : null;
+        $fait = $correction === null
+            ? ''
+            : sprintf('Titre remis dans l’ordre : « %s » devient « %s ».', $correction['from'], $correction['to']);
 
-        if ($phrase === '' && $conseil === null) {
+        if ($phrase === '' && $conseil === null && $fait === '') {
             return '';
         }
 
-        return ' ' . trim($phrase . ($conseil !== null ? ' Titre conseillé : ' . $conseil . '.' : '')
+        return ' ' . trim($fait . ' ' . $phrase . ($conseil !== null ? ' Titre conseillé : ' . $conseil . '.' : '')
             . ' Voir la page Publier du wiki pour faciliter la validation.');
     }
 
