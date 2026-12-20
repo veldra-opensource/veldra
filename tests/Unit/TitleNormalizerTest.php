@@ -71,6 +71,17 @@ return static function (TestRunner $test): void {
         'The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC',
         $n->propose('The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC.mkv'),
     );
+    $test->same(
+        'point-tiret-point devant le groupe : ponctuation corrigee, rien deplace',
+        'Rambo.First.Blood.Part.II.1985.MULTI.VFI.2160p.10bit.4KLight.HDR.BluRay.x265.AAC.5.1-QTZ',
+        $n->propose('Rambo.First.Blood.Part.II.1985.MULTI.VFI.2160p.10bit.4KLight.HDR.BluRay.x265.AAC.5.1.-.QTZ'),
+    );
+    $test->same(
+        'points en double corriges (et ordre remis)',
+        'Un.Film.2020.MULTi.1080p.BluRay.x264-GRP',
+        $n->propose('Un..Film.2020.1080p.MULTi.BluRay.x264-GRP'),
+    );
+    $test->same('un tiret dans le titre n\'est pas touche', null, $n->propose('Spider-Man.2002.MULTi.1080p.BluRay.x264-GRP'));
     $test->same('sans extension ni rangement possible : rien', null, $n->propose('Titre.Bizarre.Sans.Annee-GRP'));
     $test->same('titre reduit a une extension : rien', null, $n->propose('.mkv'));
 

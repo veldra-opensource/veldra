@@ -488,9 +488,16 @@ final class UploadController extends Controller
      */
     private function namingAdvice(Request $request): string
     {
-        $phrase = TitleConventionChecker::sentence((string) $request->input('title', ''));
+        $titre = (string) $request->input('title', '');
+        $phrase = TitleConventionChecker::sentence($titre);
+        $conseil = TitleConventionChecker::suggestion($titre);
 
-        return $phrase === '' ? '' : ' ' . $phrase . ' Corrigez le titre (page Publier du wiki) pour faciliter la validation.';
+        if ($phrase === '' && $conseil === null) {
+            return '';
+        }
+
+        return ' ' . trim($phrase . ($conseil !== null ? ' Titre conseillé : ' . $conseil . '.' : '')
+            . ' Voir la page Publier du wiki pour faciliter la validation.');
     }
 
     /**

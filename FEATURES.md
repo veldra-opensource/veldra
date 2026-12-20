@@ -536,11 +536,11 @@ c'était la seule façon de la voir.
 
 ### Titres à la convention (tâche automatique)
 
-- Quand un titre ne peut pas être rangé sans rien perdre, la tâche retire quand même l'extension de fichier collée à la fin (`.mkv`, `.mp4`…), le reste du titre est laissé tel quel. Elle ne passe que sur les publications en ligne.
+- Quand un titre ne peut pas être rangé sans rien perdre, la tâche corrige quand même la ponctuation (points en double, « .-. » devant le groupe) et retire l'extension de fichier collée à la fin (`.mkv`, `.mp4`…) ; aucun mot n'est déplacé ni retiré. Elle ne passe que sur les publications en ligne.
 
 ### Avertissement de nommage
 
-- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
+- Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé ni modifié. Livres, jeux et musique ne sont pas concernés.
 
 ### Catégories masquées sur l'accueil
 

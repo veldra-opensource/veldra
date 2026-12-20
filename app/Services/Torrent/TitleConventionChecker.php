@@ -10,8 +10,8 @@ namespace AtlasTorrent\Services\Torrent;
  *
  *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Profondeur.Audio.Codec-GROUPE
  *
- * Simple avertissement : rien n'est refusé ni corrigé ici (voir TitleNormalizer
- * pour la correction). Un titre sans résolution ni épisode n'est pas reconnu
+ * Simple avertissement : rien n'est refusé ni corrigé ici. Le titre réécrit dans
+ * le bon ordre est proposé par TitleNormalizer. Un titre sans résolution ni épisode n'est pas reconnu
  * comme une vidéo (livres, jeux, musique) et ne donne aucun avertissement.
  */
 final class TitleConventionChecker
@@ -30,9 +30,7 @@ final class TitleConventionChecker
     public static function missing(string $title): array
     {
         $title = trim($title);
-        $video = preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::EPISODE, $title) === 1;
-
-        if ($title === '' || !$video) {
+        if ($title === '' || !self::isVideo($title)) {
             return [];
         }
 
@@ -49,6 +47,26 @@ final class TitleConventionChecker
         }
 
         return $manque;
+    }
+
+    /**
+     * Le titre dans le bon ordre, quand il peut être rangé sans rien perdre.
+     *
+     * Null si le titre est déjà bien rangé, n'est pas une vidéo, ou ne peut pas
+     * être réécrit avec certitude.
+     */
+    public static function suggestion(string $title): ?string
+    {
+        if (!self::isVideo(trim($title))) {
+            return null;
+        }
+
+        return (new TitleNormalizer())->propose($title);
+    }
+
+    private static function isVideo(string $title): bool
+    {
+        return preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::EPISODE, $title) === 1;
     }
 
     /** Phrase prête à afficher, ou chaîne vide quand le nom est complet. */

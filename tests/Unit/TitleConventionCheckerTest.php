@@ -50,6 +50,14 @@ return static function (TestRunner $test): void {
         [],
         TitleConventionChecker::missing('The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC.mkv'),
     );
+    // Bon sens : proposé seulement quand le titre peut être rangé sans rien perdre.
+    $test->same(
+        'ordre faux : le titre conseillé est donné',
+        'Film.2020.MULTi.1080p.BluRay.x264-GRP',
+        TitleConventionChecker::suggestion('Film.2020.1080p.MULTi.BluRay.x264-GRP'),
+    );
+    $test->same('titre déjà bien rangé : aucun conseil', null, TitleConventionChecker::suggestion('Film.2020.MULTi.1080p.BluRay.x264-GRP'));
+    $test->same('livre : aucun conseil', null, TitleConventionChecker::suggestion('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
     $test->same('livre : pas une vidéo, aucun avertissement', [], TitleConventionChecker::missing('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
     $test->same('musique : aucun avertissement', [], TitleConventionChecker::missing('Artiste - Album (2020) FLAC'));
     $test->same('titre vide', [], TitleConventionChecker::missing('  '));

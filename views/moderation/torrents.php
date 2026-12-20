@@ -98,6 +98,12 @@ $SEED_LABELS = [
                                aria-label="Sélectionner <?= e($item['title']) ?>">
                         <div>
                             <h2 class="queue__title"><?= e($item['title']) ?></h2>
+                            <?php if (($item['naming_suggestion'] ?? null) !== null) : ?>
+                                <p class="queue__meta">
+                                    <span class="badge badge--warning">Ordre à corriger</span>
+                                    Titre conseillé : <code><?= e($item['naming_suggestion']) ?></code>
+                                </p>
+                            <?php endif; ?>
                             <?php if (($item['naming_missing'] ?? []) !== []) : ?>
                                 <p class="queue__meta">
                                     <span class="badge badge--warning" title="Convention de nommage vidéo : voir le wiki, page Publier">
