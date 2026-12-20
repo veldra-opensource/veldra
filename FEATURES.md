@@ -528,6 +528,7 @@ c'était la seule façon de la voir.
   des torrents à fiche TMDB qui n'ont que des captures : elle est ajoutée après les
   captures, hors plafond, et la première image du survol ne change pas. Un film sans
   affiche chez TMDB est réessayé au bout de 7 jours (`tmdb_poster_checked_at`).
+- Recherche TMDB automatique : un titre exact est exigé, sauf si le nom porte une année et que le dernier mot seul est faux (« Dumb and Dumber De » pour « … To », titre d'au moins trois mots) : le film de la même année, seul de son espèce, est alors retenu ; en cas de doute, aucune fiche (choix manuel possible).
 - Avec la pochette affichée, l'aperçu flottant au survol est coupé en présentation Cartes : il recouvrait la carte et gênait pour cliquer. Réglage désactivé, il revient.
 - Pochette affichée, sur écran large (≥ 48 rem), chaque torrent tient sur une ligne pleine largeur (accueil, catalogue, recherche) : pochette à gauche, titre sur une seule ligne le plus souvent, infos dessous, compteurs à droite. En dessous de cette largeur, la carte garde sa disposition à deux colonnes. Pochette désactivée, l'ancienne grille de cartes revient.
 - Les présentations « Liste » et « Galerie » ne changent pas.
