@@ -78,6 +78,7 @@ final class PendingQueueService
 
         foreach ($items as &$item) {
             $item['naming_missing'] = TitleConventionChecker::missing((string) $item['title']);
+            $item['naming_suggestion'] = TitleConventionChecker::suggestion((string) $item['title']);
         }
         unset($item);
 

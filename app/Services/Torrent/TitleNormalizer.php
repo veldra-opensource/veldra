@@ -33,29 +33,44 @@ final class TitleNormalizer
      *
      * Renvoie `null` quand le titre ne peut pas être décomposé avec certitude,
      * quand il est déjà conforme, ou quand la proposition perdrait quelque
-     * chose : il n'y a alors rien à corriger automatiquement, sauf une
-     * extension de fichier en fin de titre, retirée seule.
+     * chose : il n'y a alors rien à corriger automatiquement, sauf la
+     * ponctuation (points, tirets) et une extension de fichier, corrigées seules.
      */
     public function propose(string $title): ?string
     {
         $propose = $this->normalize($title);
 
         if ($propose === '' || $propose === trim($title) || !$this->safe($title, $propose)) {
-            // Repli : si le titre ne se range pas sans perte, on retire au moins
-            // l'extension de fichier collée à la fin, qui n'est pas de
+            // Repli : si le titre ne se range pas sans perte, on corrige au moins
+            // la ponctuation et l'extension de fichier, qui ne sont pas de
             // l'information.
-            return $this->withoutExtension($title);
+            return $this->tidyPunctuation($title);
         }
 
         return $propose;
     }
 
-    private function withoutExtension(string $title): ?string
+    /**
+     * Repli : ne corrige que la ponctuation, sans rien déplacer ni retirer.
+     *
+     * Points en double, « .-. » devant le groupe (« AAC.5.1.-.QTZ »),
+     * extension de fichier collée à la fin. Les titres écrits avec des espaces
+     * restent du ressort du rangement complet : ils sont laissés tels quels
+     * quand il est refusé, faute de certitude. Le
+     * résultat n'est rendu que s'il garde exactement les mêmes mots.
+     */
+    private function tidyPunctuation(string $title): ?string
     {
         $titre = trim($title);
-        $sans = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', $titre);
+        $propre = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', $titre) ?? $titre;
+        $propre = preg_replace('/\.+-\.*|\.*-\.+/', '-', $propre) ?? $propre;
+        $propre = trim(preg_replace('/\.{2,}/', '.', $propre) ?? $propre, '.');
 
-        return $sans !== null && $sans !== '' && $sans !== $titre ? $sans : null;
+        if ($propre === '' || $propre === $titre || !$this->safe($titre, $propre)) {
+            return null;
+        }
+
+        return $propre;
     }
 
     /** Forme conforme, sans garantie : `propose()` est la porte d'entrée sûre. */
