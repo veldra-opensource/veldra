@@ -33,17 +33,29 @@ final class TitleNormalizer
      *
      * Renvoie `null` quand le titre ne peut pas être décomposé avec certitude,
      * quand il est déjà conforme, ou quand la proposition perdrait quelque
-     * chose. Dans ces trois cas, il n'y a rien à corriger automatiquement.
+     * chose : il n'y a alors rien à corriger automatiquement, sauf une
+     * extension de fichier en fin de titre, retirée seule.
      */
     public function propose(string $title): ?string
     {
         $propose = $this->normalize($title);
 
         if ($propose === '' || $propose === trim($title) || !$this->safe($title, $propose)) {
-            return null;
+            // Repli : si le titre ne se range pas sans perte, on retire au moins
+            // l'extension de fichier collée à la fin, qui n'est pas de
+            // l'information.
+            return $this->withoutExtension($title);
         }
 
         return $propose;
+    }
+
+    private function withoutExtension(string $title): ?string
+    {
+        $titre = trim($title);
+        $sans = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', $titre);
+
+        return $sans !== null && $sans !== '' && $sans !== $titre ? $sans : null;
     }
 
     /** Forme conforme, sans garantie : `propose()` est la porte d'entrée sûre. */

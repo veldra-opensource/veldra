@@ -65,6 +65,15 @@ return static function (TestRunner $test): void {
     $test->same('annee entre parentheses : elle serait perdue', null, $n->propose('Kaamelott (2005) 1x07 FRENCH 720p WEB-DL h 264'));
     $test->same('titre vide', null, $n->propose(''));
 
+    // Rangement impossible sans perte (« Final » serait perdu) : seule l'extension part.
+    $test->same(
+        'extension retiree quand le reste ne peut pas etre range',
+        'The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC',
+        $n->propose('The.Institute.2025.S02E08.Final.Multi.Vff.1080P.Webrip.EAC3.5.1.x265-JTBC.mkv'),
+    );
+    $test->same('sans extension ni rangement possible : rien', null, $n->propose('Titre.Bizarre.Sans.Annee-GRP'));
+    $test->same('titre reduit a une extension : rien', null, $n->propose('.mkv'));
+
     // --- La regle de sûreté, prise isolement -------------------------------
     $test->same('rien perdu, rien invente', true, $n->safe('Film.2020.1080p-GRP', 'Film.2020.1080p-GRP'));
     $test->same('une etiquette perdue disqualifie', false, $n->safe('Film.2020.1080p.VOSTFR-GRP', 'Film.2020.1080p-GRP'));
