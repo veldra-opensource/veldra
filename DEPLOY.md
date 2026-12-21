@@ -335,6 +335,27 @@ compte plus large — le prévoir avant d'en avoir besoin.
 
 Les deux bases doivent être en `utf8mb4` / `utf8mb4_unicode_ci`.
 
+### Reprise des fiches de l'ancien site (facultatif)
+
+La page `/migration/completer` lit deux autres bases, sur leurs propres
+connexions (`config/database.php` : `legacy` et `migration_registry`), jamais
+`atlas_web`. Elle reste introuvable tant que `MIGRATION_DEFERRED_ENABLED` n'est
+pas vrai, puis réservée aux administrateurs tant que
+`MIGRATION_DEFERRED_ADMIN_ONLY` n'est pas explicitement `false` ou `0`.
+
+| Variable | Rôle |
+|---|---|
+| `MIGRATION_DEFERRED_ENABLED` | active la page (faux par défaut) |
+| `MIGRATION_DEFERRED_ADMIN_ONLY` | vrai par défaut ; `false` ou `0` ouvre aux membres |
+| `LEGACY_DB_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD` | ancienne base |
+| `MIGRATION_DB_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD` | registre partagé |
+| `LEGACY_TORRENTS_PATH`, `LEGACY_IMAGES_PATH` | fichiers `.torrent` et images gardés |
+| `LEGACY_MIGRATION_BATCH` | fiches par appel (3 par défaut) |
+
+Droits minimaux : `SELECT` sur `torrents` et `migration_torrents_disponibles`
+pour l'ancienne base ; sur le registre, `SELECT` sur les deux tables,
+`DELETE` sur `migration_pending_torrents` et `UPDATE` sur `account_migrations`.
+
 ---
 
 ## 7. Premier démarrage, dans l'ordre

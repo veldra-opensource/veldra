@@ -44,5 +44,37 @@ return [
             'ssl_ca' => Env::get('DB_SSL_CA', ''),
             'ssl_verify' => (bool) Env::get('DB_SSL_VERIFY', true),
         ],
+
+        // Base de l'ancien site (Les Rescapés de YGG), lue seulement pour
+        // reprendre les fiches à compléter. Jamais confondue avec atlas_web :
+        // un compte en lecture seule suffit.
+        'legacy' => [
+            'host' => Env::get('LEGACY_DB_HOST', '127.0.0.1'),
+            'port' => (int) Env::get('LEGACY_DB_PORT', 3306),
+            'database' => Env::get('LEGACY_DB_DATABASE', 'rescapes_ancien_site'),
+            'username' => Env::get('LEGACY_DB_USERNAME', ''),
+            'password' => Env::get('LEGACY_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'timeout' => 5,
+            'ssl_ca' => Env::get('LEGACY_DB_SSL_CA', ''),
+            'ssl_verify' => (bool) Env::get('LEGACY_DB_SSL_VERIFY', true),
+        ],
+
+        // Registre de la migration (comptes rattachés, fiches à compléter),
+        // tenu sur le serveur de migration. Droits : SELECT, plus DELETE sur
+        // migration_pending_torrents et UPDATE sur account_migrations.
+        'migration_registry' => [
+            'host' => Env::get('MIGRATION_DB_HOST', '127.0.0.1'),
+            'port' => (int) Env::get('MIGRATION_DB_PORT', 3306),
+            'database' => Env::get('MIGRATION_DB_DATABASE', 'rescapes_migration'),
+            'username' => Env::get('MIGRATION_DB_USERNAME', ''),
+            'password' => Env::get('MIGRATION_DB_PASSWORD', ''),
+            'charset' => 'utf8mb4',
+            'collation' => 'utf8mb4_unicode_ci',
+            'timeout' => 5,
+            'ssl_ca' => Env::get('MIGRATION_DB_SSL_CA', ''),
+            'ssl_verify' => (bool) Env::get('MIGRATION_DB_SSL_VERIFY', true),
+        ],
     ],
 ];

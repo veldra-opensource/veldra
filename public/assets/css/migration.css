@@ -1,0 +1,278 @@
+/**
+ * Page « À compléter » : reprise des fiches de l'ancien site (Les Rescapés de
+ * YGG). Bâtie sur les cartes du site : seuls les blocs propres à la page sont
+ * décrits ici.
+ */
+
+.migration [hidden] {
+    display: none !important;
+}
+
+.migration .progress {
+    margin-bottom: var(--space-4);
+}
+
+.migration__hint,
+.migration__empty {
+    margin: 0 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
+
+.migration__log {
+    max-height: 14rem;
+    margin: 0 0 var(--space-4);
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    font-size: 0.8125rem;
+}
+
+.migration__log-item {
+    padding: var(--space-1) 0;
+    border-bottom: 1px solid var(--color-border);
+    overflow-wrap: anywhere;
+}
+
+.migration__log-item--migrated { color: var(--color-success); }
+.migration__log-item--linked { color: var(--color-info); }
+.migration__log-item--skipped,
+.migration__log-item--incomplete { color: var(--color-warning); }
+
+.migration__error {
+    color: var(--color-danger);
+}
+
+/* Aperçu des torrents */
+.migration__bulk {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin: var(--space-3) 0;
+}
+
+.migration__torrents {
+    display: grid;
+    gap: var(--space-2);
+    margin-bottom: var(--space-4);
+}
+
+.migration-torrent {
+    border: 1px solid var(--color-border);
+    border-left: 4px solid var(--color-success);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface);
+}
+
+.migration-torrent.is-incomplete {
+    border-left-color: var(--color-warning);
+}
+
+.migration-torrent.is-excluded {
+    border-left-color: var(--color-border);
+    opacity: 0.6;
+}
+
+.migration-torrent__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    cursor: pointer;
+}
+
+.migration-torrent__name {
+    flex: 1 1 16rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.migration-torrent__kind {
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+}
+
+.migration-torrent__state {
+    flex-basis: 100%;
+    font-size: 0.85rem;
+    color: var(--color-success);
+}
+
+.migration-torrent.is-incomplete .migration-torrent__state {
+    color: var(--color-warning);
+}
+
+.migration-torrent.is-excluded .migration-torrent__state {
+    color: var(--color-text-muted);
+}
+
+.migration-torrent__body {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
+    gap: var(--space-4);
+    padding: 0 var(--space-3) var(--space-3);
+}
+
+@media (max-width: 40rem) {
+    .migration-torrent__body {
+        grid-template-columns: 1fr;
+    }
+}
+
+.migration-torrent__poster img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-sm);
+}
+
+.migration-torrent__noposter {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 2 / 3;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+}
+
+.migration-torrent__facts {
+    margin: var(--space-2) 0 0;
+    font-size: 0.85rem;
+}
+
+.migration-torrent__facts dt {
+    color: var(--color-text-muted);
+}
+
+.migration-torrent__facts dd {
+    margin: 0 0 var(--space-2);
+}
+
+.migration-torrent__fields {
+    display: grid;
+    gap: var(--space-3);
+    min-width: 0;
+}
+
+.migration-attr {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+
+.migration-attr.is-missing {
+    border-color: var(--color-warning);
+}
+
+.migration-attr.is-missing legend::after {
+    content: " — il manque cette information";
+    color: var(--color-warning);
+    font-weight: 400;
+}
+
+.migration-attr legend {
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.migration-attr__value {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: 0.2rem var(--space-3) 0.2rem 0;
+    font-size: 0.9rem;
+}
+
+/* Aperçu : carte élargie et fiche « comme publiée » */
+.migration--preview {
+    max-width: min(64rem, 100%);
+}
+
+.migration-torrent__body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-3);
+}
+
+.migration-sheet {
+    display: grid;
+    grid-template-columns: 11rem 1fr;
+    gap: var(--space-4);
+}
+
+@media (max-width: 40rem) {
+    .migration-sheet {
+        grid-template-columns: 1fr;
+    }
+}
+
+.migration-sheet__poster img {
+    width: 100%;
+    height: auto;
+    border-radius: var(--radius-md);
+}
+
+.migration-sheet__main {
+    display: grid;
+    gap: var(--space-3);
+    align-content: start;
+    min-width: 0;
+}
+
+.migration-sheet__title {
+    margin: 0;
+    font-size: 1.35rem;
+    overflow-wrap: anywhere;
+}
+
+.migration-sheet__meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin: 0;
+    font-size: 0.9rem;
+    color: var(--color-text-muted);
+}
+
+.migration-sheet__missing {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-warning);
+    border-radius: var(--radius-sm);
+    color: var(--color-warning);
+}
+
+.migration-sheet__block {
+    margin: 0;
+}
+
+.migration-sheet__block .markdown {
+    max-height: 18rem;
+    overflow: auto;
+}
+
+.migration-sheet__raw {
+    white-space: pre-wrap;
+}
+
+.migration-sheet__hole {
+    color: var(--color-warning);
+    font-style: italic;
+}
+
+.migration-edit {
+    border-top: 1px dashed var(--color-border);
+    padding-top: var(--space-3);
+}
+
+.migration-edit > summary {
+    cursor: pointer;
+    font-weight: 600;
+    margin-bottom: var(--space-3);
+}
+
+.migration-edit [hidden] {
+    display: none;
+}

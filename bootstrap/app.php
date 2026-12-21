@@ -217,6 +217,48 @@ return (static function (string $basePath): Application {
         ),
     );
 
+    // Reprise des fiches « à compléter » de l'ancien site : deux bases à part
+    // (jamais atlas_web), les fichiers gardés de l'ancien site, et les images
+    // rangées comme celles des torrents.
+    $container->singleton(
+        \AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository::class,
+        static fn (Container $c): \AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository => new \AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository(
+            new Connection((array) $config->get('database.connections.legacy', []), $c->make(Logger::class)),
+        ),
+    );
+
+    $container->singleton(
+        \AtlasTorrent\Repositories\Migration\MigrationRegistryRepository::class,
+        static fn (Container $c): \AtlasTorrent\Repositories\Migration\MigrationRegistryRepository => new \AtlasTorrent\Repositories\Migration\MigrationRegistryRepository(
+            new Connection((array) $config->get('database.connections.migration_registry', []), $c->make(Logger::class)),
+        ),
+    );
+
+    $container->singleton(
+        \AtlasTorrent\Services\Migration\LegacyTorrentFiles::class,
+        static fn (Container $c): \AtlasTorrent\Services\Migration\LegacyTorrentFiles => new \AtlasTorrent\Services\Migration\LegacyTorrentFiles(
+            $c->make(\AtlasTorrent\Repositories\TorrentScreenshotRepository::class),
+            new \AtlasTorrent\Core\Media\ImageOptimizer(
+                $basePath . '/storage/uploads/torrents',
+                (array) $config->get('site.uploads.screens', []),
+            ),
+            (string) $config->get('migration.torrents_path', ''),
+            (string) $config->get('migration.images_path', ''),
+        ),
+    );
+
+    $container->singleton(
+        \AtlasTorrent\Services\Migration\DeferredMigrationService::class,
+        static fn (Container $c): \AtlasTorrent\Services\Migration\DeferredMigrationService => new \AtlasTorrent\Services\Migration\DeferredMigrationService(
+            $c->make(\AtlasTorrent\Repositories\Migration\MigrationRegistryRepository::class),
+            $c->make(\AtlasTorrent\Services\Migration\LegacyTorrentImporter::class),
+            $c->make(\AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository::class),
+            $c->make(\AtlasTorrent\Repositories\TorrentFavoriteRepository::class),
+            $c->make(SessionStore::class),
+            (int) $config->get('migration.batch_size', 3),
+        ),
+    );
+
     // Fermeture de compte : elle touche des fichiers, d'où les chemins.
     $container->singleton(
         \AtlasTorrent\Services\AccountDeletionService::class,
