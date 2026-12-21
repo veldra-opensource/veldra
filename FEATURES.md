@@ -564,6 +564,7 @@ c'était la seule façon de la voir.
 - Titre remis dans l'ordre à la publication : quand la proposition ne perd rien (même garde que la tâche automatique) et qu'aucune autre publication ne porte déjà ce titre, le site corrige le titre tout de suite, avant la recherche TMDB. Le message d'envoi indique « ancien titre » devenu « nouveau titre ». L'ancien titre est noté dans le journal du staff (action `torrent.title_auto_corrected`, sans auteur) : les admins relisent et corrigent derrière, depuis l'historique de modération et la page d'édition du torrent.
 - Formulaire d'upload : sous le champ « Titre affiché », un conseil (titre rangé dans l'ordre, éléments manquants) et un bouton « Utiliser ce titre ». Rien n'est changé sans clic. Le calcul se fait sur le serveur (`POST /upload/titre-conseille`), sans service externe ni conservation (Zero Log).
 - File de modération : bouton « Appliquer ce titre » sous le titre conseillé (`POST /moderation/torrents/{id}/titre`). Le titre précédent est journalisé (`torrent.title_corrected`).
+- File de modération : la fiche renseignée par l'auteur est affichée sous chaque titre, un groupe par ligne dans l'ordre du formulaire (résolution, source, codecs, langue, sous-titres, genres, édition…), pour la comparer au titre. Une publication sans aucun attribut affiche « Fiche vide ». Lecture seule, une requête pour toute la page.
 
 ### Catégories masquées sur l'accueil
 

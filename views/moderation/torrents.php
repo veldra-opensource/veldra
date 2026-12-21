@@ -132,6 +132,20 @@ $SEED_LABELS = [
                                 <?php endif; ?>
                                 · <?= e(relative_time((string) $item['created_at'])) ?>
                             </p>
+                            <?php if (($item['sheet'] ?? []) !== []) : ?>
+                                <dl class="queue-sheet" aria-label="Fiche renseignée par l’auteur">
+                                    <?php foreach ($item['sheet'] as $groupe) : ?>
+                                        <div class="queue-sheet__row">
+                                            <dt class="queue-sheet__label"><?= e($groupe['group']) ?></dt>
+                                            <dd class="queue-sheet__values"><?= e(implode(', ', $groupe['values'])) ?></dd>
+                                        </div>
+                                    <?php endforeach; ?>
+                                </dl>
+                            <?php else : ?>
+                                <p class="queue__meta">
+                                    <span class="badge badge--warning">Fiche vide : aucun attribut renseigné</span>
+                                </p>
+                            <?php endif; ?>
                             <?php if (($item['request_id'] ?? null) !== null) : ?>
                                 <p class="queue__meta">
                                     Répond à la demande
