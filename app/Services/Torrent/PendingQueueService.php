@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Torrent;
 
 use AtlasTorrent\Repositories\TorrentPublishRepository;
+use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
 use AtlasTorrent\Repositories\TorrentSeedReminderRepository;
 
 /**
@@ -32,6 +33,7 @@ final class PendingQueueService
         private readonly TorrentPublishRepository $publications,
         private readonly SeedVerificationService $seedCheck,
         private readonly TorrentSeedReminderRepository $reminders,
+        private readonly TorrentReleaseTagsRepository $sheets,
     ) {
     }
 
@@ -75,8 +77,11 @@ final class PendingQueueService
         $ids = array_column(array_slice($refs, $offset, $perPage), 'id');
 
         $items = $this->publications->pendingByIds($ids);
+        $fiches = $this->sheets->sheetsFor(array_map('intval', $ids));
 
         foreach ($items as &$item) {
+            // Ce que l'auteur a coché à l'envoi, à comparer au titre.
+            $item['sheet'] = $fiches[(int) $item['id']] ?? [];
             $item['naming_missing'] = TitleConventionChecker::missing((string) $item['title']);
             $item['naming_suggestion'] = TitleConventionChecker::suggestion((string) $item['title']);
         }

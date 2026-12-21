@@ -95,6 +95,7 @@ return static function (TestRunner $test): void {
         new TorrentPublishRepository($connection),
         new SeedVerificationService(new TrackerClient($config, $http, $logger)),
         new TorrentSeedReminderRepository($connection),
+        new \AtlasTorrent\Repositories\TorrentReleaseTagsRepository($connection),
     );
 
     try {
