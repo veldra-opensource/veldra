@@ -34,6 +34,7 @@ import { initQuickHelp, initShortcutNav } from './quick-actions.js';
 import { initDonationModal } from './donation.js';
 import { initNotificationMarks } from './notifications.js';
 import { initAppInvite } from './app-invite.js';
+import { initMigration } from './migration.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
@@ -75,4 +76,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initDonationModal();
     initNotificationMarks();
     initAppInvite();
+    initMigration();
 });

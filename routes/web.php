@@ -22,6 +22,7 @@ use AtlasTorrent\Controllers\Forum\ForumModerationController;
 use AtlasTorrent\Controllers\HitAndRunController;
 use AtlasTorrent\Controllers\HomeController;
 use AtlasTorrent\Controllers\MaintenanceController;
+use AtlasTorrent\Controllers\Migration\DeferredMigrationController;
 use AtlasTorrent\Controllers\Messages\AttachmentController as MessageAttachmentController;
 use AtlasTorrent\Controllers\Messages\GroupController;
 use AtlasTorrent\Controllers\Messages\MessageController;
@@ -119,6 +120,7 @@ use AtlasTorrent\Middleware\RequireTorrentView;
 use AtlasTorrent\Middleware\RequireUserManageRoles;
 use AtlasTorrent\Middleware\RequireUserRestrict;
 use AtlasTorrent\Middleware\RequireAuthentication;
+use AtlasTorrent\Middleware\RequireDeferredMigration;
 use AtlasTorrent\Middleware\RequireUserViewProfile;
 use AtlasTorrent\Middleware\ThrottleCatalog;
 
@@ -947,3 +949,18 @@ $router->post('/webhooks/stripe', [DonationWebhookController::class, 'handle'])-
 // Compatibilité avec les liens des actualités déjà diffusés.
 $router->get('/annonces', [PublicAnnouncementController::class, 'index']);
 $router->get('/annonces/{id:\d+}', [PublicAnnouncementController::class, 'show']);
+
+// ─── Reprise des fiches « à compléter » de l'ancien site ─────────────
+//
+// Introuvable tant que migration.deferred_enabled est faux, puis réservée aux
+// administrateurs (RequireDeferredMigration) jusqu'à l'ouverture aux membres.
+
+$router->group(
+    ['prefix' => '/migration/completer', 'middleware' => [RequireDeferredMigration::class]],
+    static function (Router $router): void {
+        $router->get('', [DeferredMigrationController::class, 'index'])->setName('migration.deferred');
+        $router->post('', [DeferredMigrationController::class, 'submit'])->setName('migration.deferred.store');
+        $router->get('/progression', [DeferredMigrationController::class, 'progress'])->setName('migration.deferred.progress');
+        $router->post('/etape', [DeferredMigrationController::class, 'step'])->setName('migration.deferred.step');
+    },
+);

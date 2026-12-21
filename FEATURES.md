@@ -736,6 +736,24 @@ peut pas. Le hash d'un torrent en
 attente n'est visible de personne côté site ; le tracker l'accepte comme
 torrent « en attente » et n'expose rien tant que la fiche n'est pas en ligne.
 
+**Fiches à compléter de l'ancien site** (`/migration/completer`). L'identification
+de l'ancien compte, la création ou le rattachement du compte Veldra et la
+migration initiale se font ailleurs (serveur de migration) ; ce site ne reprend
+que les fiches dont un champ obligatoire n'a pas pu être deviné, lues dans le
+registre partagé. Le membre connecté ne voit que les fiches que le registre
+rattache à son compte (aucun identifiant de fiche ne vient de la requête), les
+complète (titre, catégorie, attributs, description), coche celles à reprendre,
+puis la page les publie par petits lots, par le même chemin qu'un upload
+(mêmes contrôles de catégorie, d'attributs et de team, même validation par le
+staff, enregistrement au tracker). Une reprise interrompue puis relancée ne
+crée aucun doublon : une fiche n'est retirée du registre qu'une fois publiée ou
+reconnue comme déjà présente (même empreinte), et n'est comptée qu'une fois.
+Page **désactivée par défaut** (`MIGRATION_DEFERRED_ENABLED`, introuvable
+sinon), puis **réservée aux administrateurs, contrôle côté serveur**
+(`RequireDeferredMigration`, permission `admin.access`) tant que
+`MIGRATION_DEFERRED_ADMIN_ONLY` n'est pas explicitement `false` ou `0` : une
+valeur illisible garde la page réservée. Aucun lien dans le menu.
+
 **Relances avant refus.** Une tâche cron (`seed-reminder`, tous les quarts
 d'heure) prévient l'auteur d'une publication en attente qui n'est pas en seed,
 1 h, 6 h, 12 h, 24 h, 36 h et 44 h après la publication (seuls les paliers
