@@ -35,6 +35,7 @@ import { initDonationModal } from './donation.js';
 import { initNotificationMarks } from './notifications.js';
 import { initAppInvite } from './app-invite.js';
 import { initMigration } from './migration.js';
+import { initPasswordToggles } from './password-toggle.js';
 
 document.addEventListener('DOMContentLoaded', () => {
     initTheme();
@@ -77,4 +78,5 @@ document.addEventListener('DOMContentLoaded', () => {
     initNotificationMarks();
     initAppInvite();
     initMigration();
+    initPasswordToggles();
 });

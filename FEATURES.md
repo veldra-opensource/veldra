@@ -65,6 +65,12 @@ Vérifications :
 - mot de passe sécurisé
 - protection anti-bot
 
+**Afficher le mot de passe** : chaque champ de mot de passe du site (connexion,
+inscription et sa confirmation, récupération, réglages) porte un œil qui
+affiche ou masque ce qui est tapé (`password-toggle.js`, ajouté par le script :
+sans JavaScript, le champ reste un champ de mot de passe ordinaire). Le champ
+redevient masqué à l'envoi du formulaire.
+
 ### Anti-scraping
 
 Le site est privé, mais un compte légitime peut servir à aspirer le catalogue.
