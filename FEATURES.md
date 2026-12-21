@@ -725,7 +725,14 @@ motif « Torrent non mis en seed dans les 48 heures… », journal de modératio
 sous l'action `torrent.auto_rejected`). Seule une absence de seed confirmée
 par le tracker fait refuser : un tracker muet ne refuse rien. Une publication
 déjà validée une fois puis repassée en attente après modification n'est pas
-concernée. Le hash d'un torrent en
+concernée. **Torrents repris de l'ancien site** (socle de la migration, aucune
+interface encore) : le délai part de `torrents.migration_seed_started_at`
+(jour de la reprise) et non de `created_at`, qui reprend la date d'origine ;
+une reprise différée (`torrents.deferred_migration`), que le membre complète
+quand il le souhaite, n'est jamais refusée faute de seed. Seul l'import
+interne (`TorrentPublishService::publish(..., legacyImport: true)`) pose ces
+colonnes et lit les anciens fichiers jusqu'à 3 Mo ; un envoi ordinaire ne le
+peut pas. Le hash d'un torrent en
 attente n'est visible de personne côté site ; le tracker l'accepte comme
 torrent « en attente » et n'expose rien tant que la fiche n'est pas en ligne.
 
