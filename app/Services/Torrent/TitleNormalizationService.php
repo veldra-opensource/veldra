@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Torrent;
 
 use AtlasTorrent\Repositories\SettingRepository;
+use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 
 /**
  * Remet les titres du catalogue à la convention du site, par petits lots.
+ *
+ * Deux gestes : ranger ce que le titre dit déjà, et lui ajouter la langue et la
+ * source que la fiche connaît mais que le titre oublie (voir TitleCompleter).
+ * Le second a son propre interrupteur, `torrent.title_completion`.
  *
  * Trois verrous, parce qu'un titre est ce par quoi un membre retrouve une
  * publication et qu'une passe automatique ne se rattrape pas :
@@ -30,6 +35,8 @@ final class TitleNormalizationService
     public function __construct(
         private readonly TorrentRepository $torrents,
         private readonly TitleNormalizer $normalizer,
+        private readonly TitleCompleter $completer,
+        private readonly TorrentReleaseTagsRepository $tags,
         private readonly ModerationLogService $log,
         private readonly SettingRepository $settings,
     ) {
@@ -60,11 +67,24 @@ final class TitleNormalizationService
             return ['examinees' => 0, 'corrigees' => 0];
         }
 
+        $fiches = $this->settings->boolean('torrent.title_completion', true)
+            ? $this->tags->namesFor(
+                array_map(static fn (array $ligne): int => (int) $ligne['id'], $lignes),
+                ['langue-audio', 'source'],
+            )
+            : [];
         $corrigees = 0;
 
         foreach ($lignes as $ligne) {
+            $id = (int) $ligne['id'];
             $titre = (string) $ligne['title'];
-            $propose = $this->normalizer->propose($titre);
+            $range = $this->normalizer->propose($titre);
+            $complet = $this->completer->complete(
+                $range ?? $titre,
+                $fiches[$id]['langue-audio'] ?? [],
+                $fiches[$id]['source'] ?? [],
+            );
+            $propose = $complet ?? $range;
 
             if ($propose === null) {
                 continue;
@@ -72,13 +92,14 @@ final class TitleNormalizationService
 
             // Deux publications au meme titre deviennent indistinguables dans
             // le catalogue et la recherche : on laisse celle-ci tranquille.
-            if ($this->torrents->titleTakenByOther((int) $ligne['id'], $propose)) {
+            if ($this->torrents->titleTakenByOther($id, $propose)) {
                 continue;
             }
 
             // Si quelqu'un vient de modifier ce titre, sa version l'emporte.
-            if ($this->torrents->correctTitle((int) $ligne['id'], $titre, $propose)) {
-                $this->log->record(null, 'torrent.title_normalized', 'torrent', (int) $ligne['id'], $titre);
+            if ($this->torrents->correctTitle($id, $titre, $propose)) {
+                $action = $complet !== null ? 'torrent.title_completed' : 'torrent.title_normalized';
+                $this->log->record(null, $action, 'torrent', $id, $titre);
                 $corrigees++;
             }
         }

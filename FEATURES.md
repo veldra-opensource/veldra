@@ -555,6 +555,7 @@ c'était la seule façon de la voir.
 ### Titres à la convention (tâche automatique)
 
 - Quand un titre ne peut pas être rangé sans rien perdre, la tâche corrige quand même la ponctuation (points en double, « .-. » devant le groupe) et retire l'extension de fichier collée à la fin (`.mkv`, `.mp4`…) ; aucun mot n'est déplacé ni retiré. Elle ne passe que sur les publications en ligne.
+- Complétion depuis la fiche : quand le titre n'a ni langue ni source et que la fiche les connaît sans ambiguïté, la tâche les glisse à leur place dans la convention (langue avant la résolution, source après la résolution et la plateforme). Exemple : `From.S03.2024.2160p.H265` devient `From.S03.2024.VFF.2160p.WEB-DL.H265` pour une fiche « VFF (France) » et « WEB-DL ». Rien de ce que le titre disait n'est déplacé ni retiré. Elle n'ajoute rien quand la fiche se contredit (deux sources, deux langues hors « MULTi » + VFF/VFQ), quand la valeur n'a pas d'équivalent exact (« BluRay Remux », « UHD BluRay », « VFI »), quand le titre n'a pas de résolution à laquelle s'accrocher ou quand un autre torrent porte déjà le titre obtenu ; ces titres restent à corriger à la main. La passe parcourt tout le catalogue vidéo en ligne, 25 titres toutes les 30 minutes. Chaque ajout est journalisé sans auteur (`torrent.title_completed`, avec l'ancien titre) et le réglage `torrent.title_completion` l'arrête sans déploiement, sans toucher au simple rangement.
 
 ### Avertissement de nommage
 
