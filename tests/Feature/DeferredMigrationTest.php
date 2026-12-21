@@ -204,6 +204,23 @@ return static function (TestRunner $test): void {
         $test->same('une fiche d\'un autre compte n\'est jamais reprise', LegacyTorrentImporter::SKIPPED, $autre['status']);
         $test->same('aucune fiche de l\'autre compte n\'est créée', 0, $combien($fiches[301]));
 
+        // --- Réessayer les fiches en erreur ---
+        $test->suite('Reprise des fiches à compléter : réessai des fiches en erreur');
+
+        $service()->queue($bob, [['id' => $pendant(201), 'proposal' => ['title' => 'Fiche en erreur']]], 0);
+        $erreur = $service()->step($bob);
+        $test->same('une fiche incomplète est comptée en erreur', [true, 1, 1], [$erreur['done'], $erreur['processed'], $erreur['failed']]);
+        $test->same('Alice ne peut pas relancer les fiches de Bob', false, $service()->retryFailed($alice));
+        $test->same('Bob relance sa fiche en erreur', true, $service()->retryFailed($bob));
+        $relance = $service()->batch($bob);
+        $test->same('le lot contient uniquement la fiche en erreur, sans erreur en réserve', [1, 1, []], [$relance['total'], count($relance['queue']), $relance['failed']]);
+        $test->same('rien à relancer tant que le lot tourne', false, $service()->retryFailed($bob));
+        $encore = $service()->step($bob);
+        $test->same('la fiche toujours incomplète repasse en erreur, sans rien publier', [1, 0], [$encore['failed'], $combien($fiches[201])]);
+        $service()->retryFailed($bob);
+        $session->put('migration.deferred_batch', ['user_id' => $bob, 'total' => 0, 'queue' => [], 'failed' => []]);
+        $test->same('sans erreur, le réessai ne fait rien', false, $service()->retryFailed($bob));
+
         // --- Affichage d'une fiche ---
         $test->suite('Reprise des fiches à compléter : affichage');
 

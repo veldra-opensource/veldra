@@ -36,7 +36,7 @@ final class DeferredMigrationService
     ) {
     }
 
-    /** @return array{user_id: int, total: int, queue: array<int, array<string, mixed>>}|null */
+    /** @return array{user_id: int, total: int, queue: array<int, array<string, mixed>>, failed?: array<int, array<string, mixed>>}|null */
     public function batch(int $userId): ?array
     {
         $batch = $this->session->get(self::BATCH);
@@ -57,13 +57,34 @@ final class DeferredMigrationService
             $queue[] = ['id' => (int) $item['id'], 'answers' => $answers];
         }
 
-        $this->session->put(self::BATCH, ['user_id' => $userId, 'total' => count($queue), 'queue' => $queue]);
+        $this->session->put(self::BATCH, ['user_id' => $userId, 'total' => count($queue), 'queue' => $queue, 'failed' => []]);
+    }
+
+    /**
+     * Remet en file les fiches restées en erreur (non reprises ou incomplètes).
+     * Sans effet tant qu'un lot tourne ou s'il n'y a rien à réessayer. Une fiche
+     * déjà publiée est simplement rattachée par `complete()`, jamais dupliquée.
+     */
+    public function retryFailed(int $userId): bool
+    {
+        $batch = $this->batch($userId);
+
+        if ($batch === null || $batch['queue'] !== [] || empty($batch['failed'])) {
+            return false;
+        }
+
+        $batch['queue'] = $batch['failed'];
+        $batch['total'] = count($batch['queue']);
+        $batch['failed'] = [];
+        $this->session->put(self::BATCH, $batch);
+
+        return true;
     }
 
     /**
      * Traite le prochain lot.
      *
-     * @return array{done: bool, processed: int, total: int, items: array<int, array<string, mixed>>}|null
+     * @return array{done: bool, processed: int, total: int, failed: int, items: array<int, array<string, mixed>>}|null
      */
     public function step(int $userId): ?array
     {
@@ -88,6 +109,9 @@ final class DeferredMigrationService
                 'pending' => $result['pending'],
                 'detail' => $result['detail'],
             ];
+            if (in_array($result['status'], [LegacyTorrentImporter::SKIPPED, LegacyTorrentImporter::INCOMPLETE], true)) {
+                $batch['failed'][] = $entry;
+            }
             array_shift($batch['queue']);
             $this->session->put(self::BATCH, $batch);
         }
@@ -96,6 +120,7 @@ final class DeferredMigrationService
             'done' => $batch['queue'] === [],
             'processed' => $batch['total'] - count($batch['queue']),
             'total' => $batch['total'],
+            'failed' => count($batch['failed'] ?? []),
             'items' => $items,
         ];
     }
