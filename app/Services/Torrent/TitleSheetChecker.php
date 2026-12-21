@@ -1,0 +1,155 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AtlasTorrent\Services\Torrent;
+
+/**
+ * Compare ce que dit le titre d'une publication vidéo à la fiche cochée par
+ * l'auteur (résolution et source) et signale les contradictions franches.
+ *
+ * Avertissement pour la modération, rien n'est refusé ni corrigé. Dans le doute
+ * (titre ambigu, valeur de fiche vague) on ne dit rien : mieux vaut manquer une
+ * divergence que de crier au loup.
+ */
+final class TitleSheetChecker
+{
+    /** Résolution du titre → valeur de la fiche. */
+    private const RESOLUTIONS = [
+        '4320p' => '4320p', '2160p' => '4K / 2160p', '4k' => '4K / 2160p', '1440p' => '1440p',
+        '1080p' => '1080p', '1080i' => '1080i', '720p' => '720p', '576p' => '576p', '480p' => '480p',
+    ];
+
+    /** Valeurs de fiche trop vagues pour être contredites par le titre. */
+    private const VAGUE_RESOLUTIONS = ['SD', 'Variable'];
+
+    /** Nom de la source dans la fiche → famille. « bluray_any » reste ouverte (UHD BluRay : encodage ou remux). */
+    private const SHEET_FAMILIES = [
+        'BluRay Remux' => 'remux', 'UHD BluRay' => 'bluray_any', 'BluRay' => 'bluray', 'BDRip' => 'bdrip',
+        'WEB-DL' => 'webdl', 'WEBRip' => 'webrip', 'WEB (non précisé)' => 'web', 'HDTV' => 'hdtv', 'DVDRip' => 'dvdrip',
+    ];
+
+    /** Familles que le titre peut aussi désigner sans contradiction. */
+    private const COMPATIBLE = [
+        'remux' => ['remux', 'bluray_any'],
+        'bluray' => ['bluray', 'bdrip', 'bluray_any'],
+        'bdrip' => ['bdrip', 'bluray', 'bluray_any'],
+        'webdl' => ['webdl', 'web'],
+        'webrip' => ['webrip', 'web'],
+        'web' => ['web', 'webdl', 'webrip'],
+        'hdtv' => ['hdtv'],
+        'dvdrip' => ['dvdrip'],
+    ];
+
+    /** Jeton du titre → famille. HDLight est un réencodage de Blu-ray, jamais un remux. */
+    private const TITLE_TOKENS = [
+        'remux' => 'remux', 'hdlight' => 'bluray', 'bluray' => 'bluray', 'blu-ray' => 'bluray', 'bdrip' => 'bdrip',
+        'web-dl' => 'webdl', 'webdl' => 'webdl', 'webrip' => 'webrip', 'web' => 'web', 'hdtv' => 'hdtv', 'dvdrip' => 'dvdrip',
+    ];
+
+    private const LABELS = [
+        'remux' => 'Remux', 'bluray' => 'BluRay / HDLight', 'bdrip' => 'BDRip', 'webdl' => 'WEB-DL',
+        'webrip' => 'WEBRip', 'web' => 'WEB', 'hdtv' => 'HDTV', 'dvdrip' => 'DVDRip',
+    ];
+
+    /**
+     * @param list<array{group: string, values: list<string>}> $sheet Fiche telle que la lit TorrentReleaseTagsRepository::sheetsFor().
+     * @return list<string> Phrases courtes, vide si rien ne se contredit.
+     */
+    public static function mismatches(string $title, array $sheet): array
+    {
+        if ($sheet === [] || !self::looksVideo($title)) {
+            return [];
+        }
+
+        $found = [];
+        $resolution = self::resolutionMismatch($title, self::values($sheet, 'Résolution'));
+        if ($resolution !== null) {
+            $found[] = $resolution;
+        }
+        $source = self::sourceMismatch($title, self::values($sheet, 'Source'));
+        if ($source !== null) {
+            $found[] = $source;
+        }
+
+        return $found;
+    }
+
+    private static function looksVideo(string $title): bool
+    {
+        return preg_match('/(?<![A-Za-z0-9])(?:480|576|720|1080|2160|4320)[pi](?![A-Za-z0-9])|(?<![A-Za-z0-9])4K(?![A-Za-z0-9])/i', $title) === 1;
+    }
+
+    /**
+     * @param list<array{group: string, values: list<string>}> $sheet
+     * @return list<string>
+     */
+    private static function values(array $sheet, string $group): array
+    {
+        foreach ($sheet as $row) {
+            if ($row['group'] === $group) {
+                return $row['values'];
+            }
+        }
+
+        return [];
+    }
+
+    /** @param list<string> $values */
+    private static function resolutionMismatch(string $title, array $values): ?string
+    {
+        if ($values === [] || array_intersect($values, self::VAGUE_RESOLUTIONS) !== []) {
+            return null;
+        }
+        preg_match_all('/(?<![A-Za-z0-9])(4320p|2160p|1440p|1080[pi]|720p|576p|480p|4K)(?![A-Za-z0-9])/i', $title, $m);
+        $expected = array_values(array_unique(array_map(static fn (string $t): string => self::RESOLUTIONS[strtolower($t)], $m[1])));
+        if (count($expected) !== 1 || in_array($expected[0], $values, true)) {
+            return null;
+        }
+
+        return 'Résolution : le titre dit ' . $m[1][0] . ', la fiche dit ' . implode(', ', $values) . '.';
+    }
+
+    /** @param list<string> $values */
+    private static function sourceMismatch(string $title, array $values): ?string
+    {
+        if ($values === []) {
+            return null;
+        }
+        $families = [];
+        foreach ($values as $name) {
+            if (!isset(self::SHEET_FAMILIES[$name])) {
+                return null;
+            }
+            $families[] = self::SHEET_FAMILIES[$name];
+        }
+
+        // Le groupe suit la source après un tiret (« BluRay-GRP ») : on cherche les jetons dans le titre, sans le découper.
+        $inTitle = [];
+        preg_match_all('/(?<![A-Za-z0-9])(remux|hdlight|blu-ray|bluray|bdrip|web-dl|webdl|webrip|web|hdtv|dvdrip)(?![A-Za-z0-9])/i', $title, $found);
+        foreach ($found[1] as $word) {
+            // Le mot le plus parlant pour le message : HDLight plutôt que BluRay.
+            $family = self::TITLE_TOKENS[strtolower($word)];
+            if (!isset($inTitle[$family]) || strtolower($word) === 'hdlight') {
+                $inTitle[$family] = $word;
+            }
+        }
+        // « WEB » seul accompagne souvent WEB-DL ou WEBRip : il ne compte que s'il est le seul indice.
+        if (count($inTitle) > 1) {
+            unset($inTitle['web']);
+        }
+        // Remux et HDLight dans un même titre : le titre se contredit lui-même, on ne tranche pas.
+        if (count($inTitle) !== 1) {
+            return null;
+        }
+
+        $family = array_key_first($inTitle);
+        foreach ($families as $candidate) {
+            if (in_array($candidate, self::COMPATIBLE[$family], true)) {
+                return null;
+            }
+        }
+
+        return 'Source : le titre dit ' . $inTitle[$family] . ' (' . self::LABELS[$family] . '), la fiche dit ' . implode(', ', $values) . '.';
+    }
+}

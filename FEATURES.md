@@ -565,6 +565,7 @@ c'était la seule façon de la voir.
 - Formulaire d'upload : sous le champ « Titre affiché », un conseil (titre rangé dans l'ordre, éléments manquants) et un bouton « Utiliser ce titre ». Rien n'est changé sans clic. Le calcul se fait sur le serveur (`POST /upload/titre-conseille`), sans service externe ni conservation (Zero Log).
 - File de modération : bouton « Appliquer ce titre » sous le titre conseillé (`POST /moderation/torrents/{id}/titre`). Le titre précédent est journalisé (`torrent.title_corrected`).
 - File de modération : la fiche renseignée par l'auteur est affichée sous chaque titre, un groupe par ligne dans l'ordre du formulaire (résolution, source, codecs, langue, sous-titres, genres, édition…), pour la comparer au titre. Une publication sans aucun attribut affiche « Fiche vide ». Lecture seule, une requête pour toute la page.
+  Un badge rouge « Titre et fiche divergent » signale les contradictions franches entre le titre et la fiche (`TitleSheetChecker`) : résolution (titre 720p, fiche 1080p) et source (titre HDLight ou WEB-DL, fiche BluRay Remux). Dans le doute (titre à plusieurs sources, valeur de fiche vague comme « UHD BluRay », « SD » ou « Variable », source inconnue) rien n'est signalé. Simple avertissement, rien n'est refusé ni corrigé.
 
 ### Catégories masquées sur l'accueil
 

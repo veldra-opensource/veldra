@@ -111,6 +111,13 @@ $SEED_LABELS = [
                                     </button>
                                 </form>
                             <?php endif; ?>
+                            <?php foreach (($item['sheet_mismatch'] ?? []) as $divergence) : ?>
+                                <p class="queue__meta">
+                                    <span class="badge badge--danger" title="Le titre et la fiche cochée par l’auteur ne disent pas la même chose">
+                                        Titre et fiche divergent — <?= e($divergence) ?>
+                                    </span>
+                                </p>
+                            <?php endforeach; ?>
                             <?php if (($item['naming_missing'] ?? []) !== []) : ?>
                                 <p class="queue__meta">
                                     <span class="badge badge--warning" title="Convention de nommage vidéo : voir le wiki, page Publier">
