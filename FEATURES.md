@@ -757,6 +757,10 @@ puis la page les publie par petits lots, par le même chemin qu'un upload
 staff, enregistrement au tracker). Une reprise interrompue puis relancée ne
 crée aucun doublon : une fiche n'est retirée du registre qu'une fois publiée ou
 reconnue comme déjà présente (même empreinte), et n'est comptée qu'une fois.
+Quand le lot est terminé et que des fiches sont restées en erreur (non reprises
+ou incomplètes, par exemple un `.torrent` défectueux remplacé depuis), le bouton
+« Réessayer les fiches en erreur » les remet seules en file, sans toucher aux
+fiches déjà publiées : elles ne sont ni dupliquées ni recomptées.
 Page **désactivée par défaut** (`MIGRATION_DEFERRED_ENABLED`, introuvable
 sinon), puis **réservée aux administrateurs, contrôle côté serveur**
 (`RequireDeferredMigration`, permission `admin.access`) tant que

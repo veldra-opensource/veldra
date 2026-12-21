@@ -22,6 +22,7 @@ export function initProgress() {
     const log = page.querySelector('[data-migration-log]');
     const error = page.querySelector('[data-migration-error]');
     const finish = page.querySelector('[data-migration-finish]');
+    const retryFailed = page.querySelector('[data-migration-retry-failed]');
     const labels = { migrated: 'Publié', linked: 'Déjà sur Veldra', skipped: 'Non repris', incomplete: 'Incomplet' };
 
     const step = async () => {
@@ -58,6 +59,9 @@ export function initProgress() {
             }
 
             if (data.done) {
+                if (retryFailed !== null) {
+                    retryFailed.hidden = !(data.failed > 0);
+                }
                 finish.hidden = false;
 
                 return;

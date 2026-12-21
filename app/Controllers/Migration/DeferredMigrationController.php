@@ -78,6 +78,14 @@ final class DeferredMigrationController extends Controller
             return $this->redirect('/migration/completer/progression');
         }
 
+        if ($request->input('retry_failed') === '1') {
+            $this->migration->retryFailed($userId);
+
+            return $this->redirect($this->migration->batch($userId) === null
+                ? '/migration/completer'
+                : '/migration/completer/progression');
+        }
+
         $payload = $request->input('payload');
         $posted = $payload === null ? $request->input('t', [])
             : (is_string($payload) && strlen($payload) <= 8_000_000 ? json_decode($payload, true, 8) : null);
