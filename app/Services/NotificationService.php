@@ -15,6 +15,9 @@ use AtlasTorrent\Repositories\NotificationRepository;
  */
 final class NotificationService
 {
+    /** Longueur de la colonne `notifications.title`. */
+    private const TITLE_MAX = 190;
+
     /** @var array<int, string> Types d'événements notifiables. */
     /**
      * Types de notification, groupés par domaine.
@@ -262,6 +265,13 @@ final class NotificationService
     ): void {
         if (!isset(self::TYPES[$type])) {
             return;
+        }
+
+        // La colonne du titre est limitée à 190 caractères : un titre de torrent
+        // long suivi d'un motif de refus la dépasse et faisait échouer l'action
+        // (erreur 500) après le changement de statut.
+        if (mb_strlen($title) > self::TITLE_MAX) {
+            $title = mb_substr($title, 0, self::TITLE_MAX - 1) . '…';
         }
 
         // On ne se notifie jamais soi-même, sauf demande explicite.
