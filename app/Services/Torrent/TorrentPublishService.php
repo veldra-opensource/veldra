@@ -94,9 +94,14 @@ final class TorrentPublishService
      * @return array{id: int, pending: bool}
      * @throws UploadException|ForbiddenException
      */
-    public function publish(int $userId, string $torrentFile, array $data, bool $forcePending = false): array
-    {
-        $metadata = $this->reader->read($torrentFile);
+    public function publish(
+        int $userId,
+        string $torrentFile,
+        array $data,
+        bool $forcePending = false,
+        bool $legacyImport = false,
+    ): array {
+        $metadata = $this->reader->read($torrentFile, legacyImport: $legacyImport);
 
         $duplicate = $this->publications->findDuplicate($metadata['info_hash']);
 
@@ -133,6 +138,7 @@ final class TorrentPublishService
             $description,
             $direct,
             $publishAfterSeed,
+            $legacyImport,
             $valueIds,
             $nfo,
             $nfoSource,
@@ -163,6 +169,7 @@ final class TorrentPublishService
                 'status' => $direct ? 'active' : 'pending',
                 'publish_after_seed' => $publishAfterSeed,
                 'request_id' => $requestId,
+                'deferred_migration' => $legacyImport && !empty($data['deferred_migration']),
                 'files' => $metadata['files'],
             ]);
 

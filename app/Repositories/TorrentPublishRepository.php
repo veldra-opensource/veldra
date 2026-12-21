@@ -66,14 +66,14 @@ final class TorrentPublishRepository extends Repository
                 `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`,
                 `description`, `description_rendered`, `nfo`, `nfo_source`,
                 `size_bytes`, `file_count`, `is_freeleech`, `freeleech_until`, `is_exclusive`,
-                `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`, `request_id`
+                `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`, `request_id`, `deferred_migration`
              ) VALUES (
                 :category_id, :uploader_id, :team_id, :show_uploader, :title, :info_hash,
                 :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id,
                 :description, :description_rendered, :nfo, :nfo_source,
                 :size_bytes, :file_count, :is_freeleech, :freeleech_until, :is_exclusive,
                 :is_public, :announce_urls, :status,
-                IF(:published = \'active\', NOW(), NULL), :publish_after_seed, :request_id
+                IF(:published = \'active\', NOW(), NULL), :publish_after_seed, :request_id, :deferred_migration
              )',
             [
                 'category_id' => $data['category_id'],
@@ -101,6 +101,7 @@ final class TorrentPublishRepository extends Repository
                 'published' => $data['status'],
                 'publish_after_seed' => !empty($data['publish_after_seed']) ? 1 : 0,
                 'request_id' => $data['request_id'] ?? null,
+                'deferred_migration' => !empty($data['deferred_migration']) ? 1 : 0,
             ],
         );
 
@@ -342,6 +343,11 @@ final class TorrentPublishRepository extends Repository
      * une modification de son auteur) n'en fait pas partie : son ancienneté
      * ne dit rien du temps passé en relecture.
      *
+     * Un torrent repris de l'ancien site compte son délai depuis sa reprise
+     * (`migration_seed_started_at`), pas depuis sa date d'origine rendue à
+     * `created_at` ; une reprise différée, que le membre complète quand il
+     * veut, n'est jamais refusée faute de seed.
+     *
      * @return list<array{id: int, uploader_id: int}>
      */
     public function pendingOlderThan(int $hours, int $limit): array
@@ -349,7 +355,8 @@ final class TorrentPublishRepository extends Repository
         $rows = $this->connection->select(
             'SELECT t.`id`, t.`uploader_id` FROM `torrents` t
              WHERE t.`status` = \'pending\'
-               AND t.`created_at` < (NOW() - INTERVAL :hours HOUR)
+               AND t.`deferred_migration` = 0
+               AND COALESCE(t.`migration_seed_started_at`, t.`created_at`) < (NOW() - INTERVAL :hours HOUR)
                AND NOT EXISTS (
                    SELECT 1 FROM `validated_torrent_publications` v
                    WHERE v.`user_id` = t.`uploader_id` AND v.`info_hash` = t.`info_hash`

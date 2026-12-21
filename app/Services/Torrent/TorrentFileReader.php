@@ -25,6 +25,9 @@ final class TorrentFileReader
     /** Un .torrent dépassant cette taille ne décrit pas un contenu raisonnable. */
     private const MAX_BYTES = 2_097_152;
 
+    /** Limite dédiée aux fichiers d'archive lus par le service de migration. */
+    public const MAX_LEGACY_BYTES = 3_145_728;
+
     /** Garde-fou sur le nombre de fichiers décrits. */
     private const MAX_FILES = 20_000;
 
@@ -44,13 +47,15 @@ final class TorrentFileReader
      * }
      * @throws UploadException
      */
-    public function read(string $contents): array
+    public function read(string $contents, bool $legacyImport = false): array
     {
         if ($contents === '') {
             throw new UploadException('Le fichier .torrent est vide.');
         }
 
-        if (strlen($contents) > self::MAX_BYTES) {
+        $maxBytes = $legacyImport ? self::MAX_LEGACY_BYTES : self::MAX_BYTES;
+
+        if (strlen($contents) > $maxBytes) {
             throw new UploadException('Le fichier .torrent est trop volumineux.');
         }
 
