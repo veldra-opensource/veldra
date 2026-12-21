@@ -110,6 +110,15 @@ $SEED_LABELS = [
                                         Appliquer ce titre
                                     </button>
                                 </form>
+                                <?php if (($seeds[(int) $item['id']] ?? '') === 'seed') : ?>
+                                    <form class="queue__title-fix" method="post"
+                                          action="/moderation/torrents/<?= e($item['id']) ?>/titre-et-valider">
+                                        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                                        <button class="button button--primary button--small" type="submit">
+                                            Corriger et mettre en ligne
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                             <?php endif; ?>
                             <?php foreach (($item['sheet_mismatch'] ?? []) as $divergence) : ?>
                                 <p class="queue__meta">

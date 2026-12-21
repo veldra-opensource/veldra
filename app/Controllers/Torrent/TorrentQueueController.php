@@ -15,6 +15,7 @@ use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 use AtlasTorrent\Services\Torrent\PendingQueueService;
+use AtlasTorrent\Services\Torrent\TitleAndPublishService;
 use AtlasTorrent\Services\Torrent\TitleCorrectionService;
 use AtlasTorrent\Services\Torrent\SwarmRefreshService;
 use AtlasTorrent\Services\Torrent\TorrentActionService;
@@ -42,6 +43,7 @@ final class TorrentQueueController extends Controller
         private readonly SwarmRefreshService $swarm,
         private readonly NotificationService $notifications,
         private readonly TitleCorrectionService $titles,
+        private readonly TitleAndPublishService $titleAndPublish,
     ) {
         parent::__construct($view, $session);
     }
@@ -94,6 +96,42 @@ final class TorrentQueueController extends Controller
             return $this->redirect('/moderation/torrents');
         }
 
+        $this->afterPublication($torrentId);
+        $this->flash('success', 'Torrent mis en ligne.');
+
+        return $this->redirect('/moderation/torrents');
+    }
+
+    /** Applique le titre conseillé puis met en ligne, en un seul geste. */
+    public function applyTitleAndApprove(Request $request): Response
+    {
+        $torrentId = (int) $request->route('id');
+        $resultat = $this->titleAndPublish->run($torrentId, (int) $this->auth->id());
+
+        switch ($resultat['status']) {
+            case TitleAndPublishService::PUBLISHED:
+                $this->afterPublication($torrentId);
+                $this->flash('success', 'Titre corrigé et torrent mis en ligne.');
+                break;
+            case TitleAndPublishService::TITLE_TAKEN:
+                $this->flash('error', 'Un autre torrent porte déjà le titre conseillé : rien n’est publié, à corriger à la main.');
+                break;
+            case TitleAndPublishService::NOT_PUBLISHED:
+                $this->flash('error', 'Titre corrigé, mais pas mis en ligne : ' . (string) $resultat['detail']);
+                break;
+            case TitleAndPublishService::GONE:
+                $this->flash('error', 'Cette publication n’est plus en attente.');
+                break;
+            default:
+                $this->flash('error', 'Le titre n’a pas pu être corrigé : il a changé ou n’a plus besoin de l’être. Rien n’est publié.');
+        }
+
+        return $this->redirect('/moderation/torrents');
+    }
+
+    /** Suites d'une mise en ligne : tracker et compteurs d'essaim. */
+    private function afterPublication(int $torrentId): void
+    {
         // Le tracker connaissait déjà le torrent (en attente, pour la preuve
         // de seed) : on re-synchronise pour qu'il voie les flags à jour —
         // notamment `is_public` et `is_freeleech`, qui changent de sens une
@@ -105,10 +143,6 @@ final class TorrentQueueController extends Controller
         // l'auteur) et, si la publication vient d'un tracker public, relevé
         // immédiat de ses seedeurs d'origine.
         $this->swarm->refreshForTorrent($torrentId);
-
-        $this->flash('success', 'Torrent mis en ligne.');
-
-        return $this->redirect('/moderation/torrents');
     }
 
     /** Remplace le titre d'une publication en attente par le titre conseillé. */
