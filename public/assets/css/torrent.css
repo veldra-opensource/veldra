@@ -467,6 +467,7 @@
     overflow: hidden;
     border-radius: var(--radius-md);
     background-color: var(--color-background);
+    cursor: zoom-in;
 }
 
 .torrent-screenshots__item:hover {

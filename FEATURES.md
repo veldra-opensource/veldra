@@ -542,6 +542,7 @@ c'était la seule façon de la voir.
   `data-no-list-covers` sur la racine masque la pochette et rend à la carte sa
   disposition d'origine, sans recharger la page.
 - Seule une image en hauteur (l'affiche) sert de pochette ; une capture en largeur laisse le cadre vide. Le survol garde la première capture.
+- Images agrandies au clic ou au toucher, dans la même fenêtre que la pochette (élargie pour les images) : les images des messages, des sujets du forum et des annonces, et les captures d'écran de la fiche d'un torrent. Une image qui est déjà un lien garde son lien ; Ctrl, Maj ou Cmd sur une capture ouvrent le fichier à part. Échap, le fond ou « Fermer » referment. Rien n'est enregistré (Zero Log).
 - La tâche `tmdb-posters` (toutes les 5 min, 10 torrents par passage) pose l'affiche TMDB
   des torrents à fiche TMDB qui n'ont que des captures : elle est ajoutée après les
   captures, hors plafond, et la première image du survol ne change pas. Un film sans

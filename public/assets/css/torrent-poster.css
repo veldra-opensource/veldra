@@ -221,3 +221,16 @@ html[data-no-list-covers] .torrent--poster {
     overflow-wrap: anywhere;
     color: var(--color-text-muted);
 }
+
+.cover-viewer__title:empty {
+    display: none;
+}
+
+/* Capture d'écran ou image de message : la fenêtre s'élargit, une pochette reste étroite. */
+.cover-viewer--wide {
+    width: min(72rem, 96vw);
+}
+
+.cover-viewer--wide .cover-viewer__image {
+    max-height: 80vh;
+}
