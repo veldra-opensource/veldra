@@ -110,6 +110,7 @@ final class PublishedSheetAuditService
 
     public const RENAMED = 'renamed';
     public const UNCHANGED = 'unchanged';
+    public const STALE = 'stale';
     public const TAKEN = 'taken';
     public const INVALID = 'invalid';
     public const GONE = 'gone';
@@ -138,7 +139,7 @@ final class PublishedSheetAuditService
             return self::TAKEN;
         }
         if (!$this->torrents->correctTitle($torrentId, $previous, $new)) {
-            return self::UNCHANGED;
+            return self::STALE;
         }
 
         $this->log->record($moderatorId, 'torrent.title_renamed', 'torrent', $torrentId, $actuel['title'] . ' → ' . $new);
