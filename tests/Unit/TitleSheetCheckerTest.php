@@ -38,4 +38,11 @@ return static function (TestRunner $test): void {
     $test->same('Blu-ray avec tiret reconnu', 0, $n('Film.2024.FR.1080p.Blu-ray.x264-GRP', $fiche(['BluRay'])));
     $m = TitleSheetChecker::mismatches('101.Dalmatiens.2.2002.MULTi.1080p.BluRay.HDLight.x265-H4S5S', $fiche(['BluRay Remux']))[0];
     $test->same('le message nomme les deux côtés', [true, true], [str_contains($m, 'HDLight'), str_contains($m, 'BluRay Remux')]);
+    $fiche = static fn (string $source): array => [['group' => 'Source', 'values' => [$source]], ['group' => 'Résolution', 'values' => ['1080p']]];
+    $titreHdlight = 'Hellboy.2019.MULTi.VFF.1080p.10bit.HDLight.BluRay.x265.AAC.7.1-QTZ';
+    $test->same('source à corriger : le titre dit BluRay, la fiche Remux', 'BluRay', TitleSheetChecker::sourceFix($titreHdlight, $fiche('BluRay Remux')));
+    $test->same('titre et fiche d\'accord : rien à corriger', null, TitleSheetChecker::sourceFix($titreHdlight, $fiche('BluRay')));
+    $test->same('titre qui dit Remux et fiche BluRay : la fiche passe à Remux', 'BluRay Remux', TitleSheetChecker::sourceFix('Film.2020.MULTi.1080p.REMUX.AVC-GRP', $fiche('WEB-DL')));
+    $test->same('titre ambigu : on ne tranche pas', null, TitleSheetChecker::sourceFix('Film.2020.1080p.Remux.HDLight.x264-GRP', $fiche('WEB-DL')));
+    $test->same('fiche vide : rien à corriger', null, TitleSheetChecker::sourceFix($titreHdlight, []));
 };

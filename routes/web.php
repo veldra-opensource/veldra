@@ -78,6 +78,7 @@ use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
 use AtlasTorrent\Controllers\Torrent\CorrectionRequestController;
+use AtlasTorrent\Controllers\Torrent\SheetSourceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\MyUploadsController;
@@ -742,6 +743,7 @@ $router->group(
         $router->post('/{id:\d+}/refuser', [TorrentQueueController::class, 'reject'])->setName('moderation.torrents.reject');
         $router->post('/{id:\d+}/titre', [TorrentQueueController::class, 'applyTitle'])->setName('moderation.torrents.title');
         $router->post('/{id:\d+}/titre-et-valider', [TorrentQueueController::class, 'applyTitleAndApprove'])->setName('moderation.torrents.title_approve');
+        $router->post('/{id:\d+}/aligner-source', [SheetSourceController::class, 'align'])->setName('moderation.torrents.align_source');
         $router->post('/valider-masse', [TorrentQueueController::class, 'bulkApprove'])->setName('moderation.torrents.bulk_approve');
         $router->post('/refuser-masse', [TorrentQueueController::class, 'bulkReject'])->setName('moderation.torrents.bulk_reject');
         $router->post('/demander-correction', [CorrectionRequestController::class, 'send'])->setName('moderation.torrents.request_correction');

@@ -47,6 +47,12 @@ final class TitleSheetChecker
         'web-dl' => 'webdl', 'webdl' => 'webdl', 'webrip' => 'webrip', 'web' => 'web', 'hdtv' => 'hdtv', 'dvdrip' => 'dvdrip',
     ];
 
+    /** Famille du titre → nom de la valeur « Source » dans la fiche. */
+    private const FAMILY_SHEET_NAME = [
+        'remux' => 'BluRay Remux', 'bluray' => 'BluRay', 'bdrip' => 'BDRip', 'webdl' => 'WEB-DL',
+        'webrip' => 'WEBRip', 'web' => 'WEB (non précisé)', 'hdtv' => 'HDTV', 'dvdrip' => 'DVDRip',
+    ];
+
     private const LABELS = [
         'remux' => 'Remux', 'bluray' => 'BluRay / HDLight', 'bdrip' => 'BDRip', 'webdl' => 'WEB-DL',
         'webrip' => 'WEBRip', 'web' => 'WEB', 'hdtv' => 'HDTV', 'dvdrip' => 'DVDRip',
@@ -73,6 +79,27 @@ final class TitleSheetChecker
         }
 
         return $found;
+    }
+
+    /**
+     * Valeur de « Source » que le titre désigne, quand la fiche le contredit.
+     *
+     * Sert au geste « Aligner la fiche sur le titre » du modérateur : null
+     * quand la fiche et le titre s'accordent, ou quand le titre ne tranche pas.
+     *
+     * @param list<array{group: string, values: list<string>}> $sheet
+     */
+    public static function sourceFix(string $title, array $sheet): ?string
+    {
+        if ($sheet === [] || !self::looksVideo($title)) {
+            return null;
+        }
+        if (self::sourceMismatch($title, self::values($sheet, 'Source')) === null) {
+            return null;
+        }
+        $family = self::titleSourceFamily($title);
+
+        return $family === null ? null : self::FAMILY_SHEET_NAME[$family['family']];
     }
 
     private static function looksVideo(string $title): bool
@@ -124,6 +151,27 @@ final class TitleSheetChecker
             $families[] = self::SHEET_FAMILIES[$name];
         }
 
+        $inTitle = self::titleSourceFamily($title);
+        if ($inTitle === null) {
+            return null;
+        }
+
+        foreach ($families as $candidate) {
+            if (in_array($candidate, self::COMPATIBLE[$inTitle['family']], true)) {
+                return null;
+            }
+        }
+
+        return 'Source : le titre dit ' . $inTitle['word'] . ' (' . self::LABELS[$inTitle['family']] . '), la fiche dit ' . implode(', ', $values) . '.';
+    }
+
+    /**
+     * Source que le titre désigne sans ambiguïté, null s'il n'en dit aucune ou se contredit.
+     *
+     * @return array{family: string, word: string}|null
+     */
+    private static function titleSourceFamily(string $title): ?array
+    {
         // Le groupe suit la source après un tiret (« BluRay-GRP ») : on cherche les jetons dans le titre, sans le découper.
         $inTitle = [];
         preg_match_all('/(?<![A-Za-z0-9])(remux|hdlight|blu-ray|bluray|bdrip|web-dl|webdl|webrip|web|hdtv|dvdrip)(?![A-Za-z0-9])/i', $title, $found);
@@ -143,13 +191,8 @@ final class TitleSheetChecker
             return null;
         }
 
-        $family = array_key_first($inTitle);
-        foreach ($families as $candidate) {
-            if (in_array($candidate, self::COMPATIBLE[$family], true)) {
-                return null;
-            }
-        }
+        $family = (string) array_key_first($inTitle);
 
-        return 'Source : le titre dit ' . $inTitle[$family] . ' (' . self::LABELS[$family] . '), la fiche dit ' . implode(', ', $values) . '.';
+        return ['family' => $family, 'word' => $inTitle[$family]];
     }
 }
