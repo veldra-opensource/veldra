@@ -45,6 +45,19 @@ $view->start('content');
     <?php endif; ?>
 </form>
 
+<?php if ($authorFilter !== '' && $total > 0) : ?>
+    <form method="post" action="/moderation/fiches/prevenir" class="sheets__notify"
+          data-confirm="Envoyer à cet auteur un message qui récapitule ses torrents à vérifier ?">
+        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <input type="hidden" name="auteur" value="<?= e($authorFilter) ?>">
+        <input class="field__input sheets__notify-intro" type="text" name="intro" maxlength="500"
+               placeholder="Mot pour l’auteur (facultatif)" aria-label="Mot d’introduction du message">
+        <button class="button button--ghost button--small" type="submit">
+            Prévenir l’auteur (récapitulatif)
+        </button>
+    </form>
+<?php endif; ?>
+
 <?php if ($items === []) : ?>
     <?= $view->include('components.empty', [
         'icon' => 'inbox',

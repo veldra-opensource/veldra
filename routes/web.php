@@ -741,6 +741,7 @@ $router->group(
     static function (Router $router): void {
         $router->get('/', [PublishedSheetController::class, 'index'])->setName('moderation.sheets');
         $router->post('/aligner', [PublishedSheetController::class, 'alignMany'])->setName('moderation.sheets.align');
+        $router->post('/prevenir', [PublishedSheetController::class, 'notify'])->setName('moderation.sheets.notify');
         $router->post('/{id:\d+}/titre', [PublishedSheetController::class, 'rename'])->setName('moderation.sheets.rename');
     },
 );

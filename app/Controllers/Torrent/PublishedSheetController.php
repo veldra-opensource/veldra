@@ -72,6 +72,21 @@ final class PublishedSheetController extends Controller
         return $this->backToList($request, '/moderation/fiches');
     }
 
+    /** Récapitulatif envoyé en message privé à l'auteur du filtre en cours. */
+    public function notify(Request $request): Response
+    {
+        $auteur = mb_substr(trim((string) $request->string('auteur')), 0, 50);
+        $resultat = $this->audit->recap((int) $this->auth->id(), $auteur, mb_substr((string) $request->string('intro'), 0, 500));
+
+        match ($resultat['status']) {
+            PublishedSheetAuditService::SENT => $this->flash('success', sprintf('Message envoyé : %d torrent(s) récapitulé(s) à l’auteur.', $resultat['torrents'])),
+            PublishedSheetAuditService::BLOCKED => $this->flash('error', 'Cet auteur ne reçoit pas de messages (messagerie bloquée ou fermée) : rien n’a été envoyé.'),
+            default => $this->flash('error', 'Rien à envoyer : cet auteur n’a plus de torrent à vérifier.'),
+        };
+
+        return $this->backToList($request, '/moderation/fiches');
+    }
+
     public function alignMany(Request $request): Response
     {
         $raw = $request->input('torrent_ids');
