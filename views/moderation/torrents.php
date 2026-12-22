@@ -83,7 +83,7 @@ $SEED_LABELS = [
                     Approuver la sélection
                 </button>
                 <button class="button button--ghost button--small" type="submit"
-                        id="bulk-correction-btn" disabled
+                        id="bulk-correction-btn"
                         formaction="/moderation/torrents/demander-correction">
                     Demander une correction
                 </button>
