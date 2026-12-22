@@ -12,7 +12,6 @@
     const bulkCount = document.getElementById('bulk-count');
     const bulkApproveBtn = document.getElementById('bulk-approve-btn');
     const bulkRejectBtn = document.getElementById('bulk-reject-btn');
-    const bulkCorrectionBtn = document.getElementById('bulk-correction-btn');
     const bulkRejectForm = document.getElementById('queue-bulk-reject');
     const bulkRejectIds = document.getElementById('bulk-reject-ids');
     const bulkRejectCancel = document.getElementById('bulk-reject-cancel');
@@ -25,7 +24,6 @@
         bulkCount.textContent = count + ' sélectionné' + (count > 1 ? 's' : '');
         bulkApproveBtn.disabled = count === 0;
         bulkRejectBtn.disabled = count === 0;
-        if (bulkCorrectionBtn) bulkCorrectionBtn.disabled = count === 0;
         if (selectAll) {
             selectAll.checked = count > 0 && count === checkboxes.length;
         }
