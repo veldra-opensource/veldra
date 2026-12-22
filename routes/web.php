@@ -77,6 +77,7 @@ use AtlasTorrent\Controllers\Community\TeamRequestController;
 use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
+use AtlasTorrent\Controllers\Torrent\CorrectionRequestController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\MyUploadsController;
@@ -743,6 +744,7 @@ $router->group(
         $router->post('/{id:\d+}/titre-et-valider', [TorrentQueueController::class, 'applyTitleAndApprove'])->setName('moderation.torrents.title_approve');
         $router->post('/valider-masse', [TorrentQueueController::class, 'bulkApprove'])->setName('moderation.torrents.bulk_approve');
         $router->post('/refuser-masse', [TorrentQueueController::class, 'bulkReject'])->setName('moderation.torrents.bulk_reject');
+        $router->post('/demander-correction', [CorrectionRequestController::class, 'send'])->setName('moderation.torrents.request_correction');
 
         // Ces deux adresses ne répondent qu'en POST. Y revenir en rechargeant
         // la page, ou par l'historique, tombait sur une page « introuvable »
@@ -750,6 +752,7 @@ $router->group(
         // file, qui dit l'état réel.
         $router->get('/valider-masse', [TorrentQueueController::class, 'backToQueue']);
         $router->get('/refuser-masse', [TorrentQueueController::class, 'backToQueue']);
+        $router->get('/demander-correction', [TorrentQueueController::class, 'backToQueue']);
     },
 );
 

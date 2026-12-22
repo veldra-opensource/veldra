@@ -74,10 +74,18 @@ $SEED_LABELS = [
                 <span>Tout sélectionner</span>
             </label>
             <span class="queue__bulk-count" id="bulk-count">0 sélectionné(s)</span>
+            <input class="field__input queue__bulk-intro" type="text" name="intro" maxlength="500"
+                   placeholder="Mot pour l'auteur (facultatif, pour « Demander une correction »)"
+                   aria-label="Mot d'introduction pour la demande de correction">
             <div class="queue__bulk-actions">
                 <button class="button button--primary button--small" type="submit"
                         id="bulk-approve-btn" disabled>
                     Approuver la sélection
+                </button>
+                <button class="button button--ghost button--small" type="submit"
+                        id="bulk-correction-btn" disabled
+                        formaction="/moderation/torrents/demander-correction">
+                    Demander une correction
                 </button>
                 <button class="button button--danger button--small" type="button"
                         id="bulk-reject-btn" disabled

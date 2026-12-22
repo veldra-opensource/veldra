@@ -32,3 +32,9 @@
     font-weight: 600;
     color: var(--color-text);
 }
+
+/* Mot facultatif joint à la demande de correction groupée. */
+.queue__bulk-intro {
+    flex: 1 1 16rem;
+    min-width: 0;
+}
