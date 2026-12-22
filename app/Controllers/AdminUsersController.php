@@ -10,6 +10,7 @@ use AtlasTorrent\Core\Http\Request;
 use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
+use AtlasTorrent\Repositories\ModuleBanRepository;
 use AtlasTorrent\Services\AccountDeletionService;
 use AtlasTorrent\Services\Staff\AccessResetService;
 use AtlasTorrent\Services\AuthService;
@@ -153,7 +154,7 @@ final class AdminUsersController extends Controller
     public function banModule(Request $request): Response
     {
         $data = $this->validate($request, [
-            'module' => 'required|string|in:forum,games,messages',
+            'module' => 'required|string|in:' . implode(',', ModuleBanRepository::MODULES),
             'reason' => 'nullable|string|max:500',
         ]);
 
@@ -175,7 +176,7 @@ final class AdminUsersController extends Controller
     public function unbanModule(Request $request): Response
     {
         $data = $this->validate($request, [
-            'module' => 'required|string|in:forum,games,messages',
+            'module' => 'required|string|in:' . implode(',', ModuleBanRepository::MODULES),
         ]);
 
         $this->admin->removeModuleBan(
