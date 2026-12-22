@@ -105,6 +105,14 @@ return static function (TestRunner $test): void {
         $test->same('la fiche d\'accord reste Remux', ['BluRay Remux'], $sources($accord));
         $test->same('une publication déjà en ligne est laissée', SheetSourceAlignService::GONE, $service->align($enLigne, $auteur)['status']);
         $test->same('sa fiche reste inchangée', ['BluRay Remux'], $sources($enLigne));
+        $lot1 = $poser("Film.Lot.{$s}.2019.MULTi.VFF.1080p.HDLight.BluRay.x265-GRP");
+        $lot2 = $poser("Film.Lot2.{$s}.2019.MULTi.1080p.WEBRip.x264-GRP");
+        $bilan = $service->alignMany([$lot1, $lot2, $accord, $enLigne, $lot1], $auteur);
+        $test->same('le lot corrige les divergentes, laisse les autres', [2, 1, 1], [$bilan['aligned'], $bilan['nothing'], $bilan['gone']]);
+        $test->same('première du lot : fiche sur BluRay', ['BluRay'], $sources($lot1));
+        $test->same('seconde du lot : fiche sur WEBRip', ['WEBRip'], $sources($lot2));
+        $test->same('une publication déjà d\'accord reste intacte', ['BluRay Remux'], $sources($accord));
+
         $test->same('un second geste ne change plus rien', SheetSourceAlignService::NOTHING, $service->align($divergent, $auteur)['status']);
     } finally {
         $connection->execute("DELETE FROM `moderation_log` WHERE `target_type` = 'torrent' AND `target_id` IN (SELECT `id` FROM `torrents` WHERE `uploader_id` = :u)", ['u' => $auteur]);

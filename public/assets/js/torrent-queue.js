@@ -32,6 +32,19 @@
         }
     }
 
+    // Changer d'auteur repart d'une sélection vide : une case cochée pour un
+    // auteur ne doit jamais suivre le staff chez un autre.
+    const barre = document.querySelector('.queue__bulk-bar');
+    const portee = barre?.dataset.queueScope ?? '';
+    try {
+        if ((window.sessionStorage.getItem(CLE + '-scope') ?? '') !== portee) {
+            window.sessionStorage.removeItem(CLE);
+        }
+        window.sessionStorage.setItem(CLE + '-scope', portee);
+    } catch (e) {
+        // Stockage refusé : rien à retenir d'une page à l'autre.
+    }
+
     const selection = lire();
 
     function ecrire() {

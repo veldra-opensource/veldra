@@ -38,4 +38,30 @@ final class SheetSourceController extends Controller
 
         return $this->backToList($request, '/moderation/torrents');
     }
+
+    /** Même geste sur toute la sélection de la file. */
+    public function alignMany(Request $request): Response
+    {
+        $raw = $request->input('torrent_ids');
+        $ids = is_array($raw)
+            ? array_values(array_unique(array_filter(array_map('intval', $raw), static fn (int $id): bool => $id > 0)))
+            : [];
+
+        if ($ids === []) {
+            $this->flash('error', 'Aucun torrent sélectionné.');
+
+            return $this->backToList($request, '/moderation/torrents');
+        }
+
+        $bilan = $this->alignment->alignMany($ids, (int) $this->auth->id());
+        $texte = sprintf('%d fiche(s) corrigée(s).', $bilan['aligned']);
+
+        if ($bilan['nothing'] + $bilan['gone'] > 0) {
+            $texte .= sprintf(' %d laissée(s) telle(s) quelle(s) : titre et fiche s’accordent déjà, titre ambigu, ou publication plus en attente.', $bilan['nothing'] + $bilan['gone']);
+        }
+
+        $this->flash($bilan['aligned'] > 0 ? 'success' : 'error', $texte);
+
+        return $this->backToList($request, '/moderation/torrents');
+    }
 }

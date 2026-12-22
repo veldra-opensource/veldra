@@ -13,6 +13,8 @@ declare(strict_types=1);
  * @var array<int, array<string, mixed>> $recent
  * @var array<int, string> $seeds Statut de seed de l'auteur : seed, no_seed ou unknown.
  * @var array<int, string> $reminders Date de la dernière relance automatique, par publication.
+ * @var string $authorFilter Pseudo dont on ne voit que les publications, vide pour tous.
+ * @var list<array{username: string, total: int}> $authors Auteurs ayant des publications en attente.
  * @var string $csrfToken
  */
 
@@ -39,9 +41,38 @@ $SEED_LABELS = [
     </div>
 </header>
 
-<?php $seedFilter ??= ''; ?>
-<?php if (isset($seedCounts) && array_sum($seedCounts) > 0) : ?>
+<?php
+$seedFilter ??= '';
+$authorFilter ??= '';
+$authors ??= [];
+// Les liens des onglets gardent l'auteur choisi.
+$lienFile = static function (string $seed) use ($authorFilter): string {
+    $query = http_build_query(array_filter(['seed' => $seed, 'auteur' => $authorFilter], static fn (string $v): bool => $v !== ''));
+
+    return '/moderation/torrents' . ($query === '' ? '' : '?' . $query);
+};
+?>
+<?php if ((isset($seedCounts) && array_sum($seedCounts) > 0) || $authorFilter !== '') : ?>
     <section class="card">
+        <form class="queue__author-filter" method="get" action="/moderation/torrents">
+            <?php if ($seedFilter !== '') : ?>
+                <input type="hidden" name="seed" value="<?= e($seedFilter) ?>">
+            <?php endif; ?>
+            <label class="queue__author-label" for="queue-author">Auteur</label>
+            <input class="field__input queue__author-input" id="queue-author" type="text" name="auteur"
+                   maxlength="50" list="queue-authors" autocomplete="off"
+                   value="<?= e($authorFilter) ?>" placeholder="Voir un seul auteur">
+            <datalist id="queue-authors">
+                <?php foreach ($authors as $auteur) : ?>
+                    <option value="<?= e($auteur['username']) ?>"><?= e($auteur['total']) ?> en attente</option>
+                <?php endforeach; ?>
+            </datalist>
+            <button class="button button--ghost button--small" type="submit">Filtrer</button>
+            <?php if ($authorFilter !== '') : ?>
+                <a class="button button--ghost button--small"
+                   href="<?= e('/moderation/torrents' . ($seedFilter === '' ? '' : '?seed=' . $seedFilter)) ?>">Tous les auteurs</a>
+            <?php endif; ?>
+        </form>
         <nav class="queue__seed-counts" aria-label="Filtrer les publications par état du seed">
             <?php foreach ([
                 '' => ['Tous', array_sum($seedCounts) - ($seedCounts['correction'] ?? 0)],
@@ -51,7 +82,7 @@ $SEED_LABELS = [
                 'correction' => ['Correction demandée', $seedCounts['correction'] ?? 0],
             ] as $key => [$label, $count]) : ?>
                 <a class="button button--small <?= $seedFilter === $key ? 'button--primary' : 'button--ghost' ?>"
-                   href="/moderation/torrents<?= $key === '' ? '' : '?seed=' . e($key) ?>"
+                   href="<?= e($lienFile($key)) ?>"
                    <?= $seedFilter === $key ? 'aria-current="page"' : '' ?>>
                     <?= e($label) ?> (<?= e($count) ?>)
                 </a>
@@ -63,17 +94,19 @@ $SEED_LABELS = [
 <?php if ($items === []) : ?>
     <?= $view->include('components.empty', [
         'icon' => 'inbox',
-        'title' => $seedFilter === '' ? 'La file est vide' : 'Aucune publication dans ce filtre',
-        'text' => $seedFilter === ''
+        'title' => $authorFilter !== '' ? 'Rien en attente pour cet auteur' : ($seedFilter === '' ? 'La file est vide' : 'Aucune publication dans ce filtre'),
+        'text' => $authorFilter !== ''
+            ? 'Aucune publication de « ' . $authorFilter . ' » dans ce filtre. Choisissez « Tous les auteurs » pour revenir à la file complète.'
+            : ($seedFilter === ''
             ? (($seedCounts['correction'] ?? 0) > 0
                 ? 'Il ne reste que des publications en attente de correction : voir l’onglet « Correction demandée ».'
                 : 'Toutes les publications ont été traitées.')
-            : 'Choisissez Tous pour afficher les autres publications.',
+            : 'Choisissez Tous pour afficher les autres publications.'),
     ]) ?>
 <?php else : ?>
     <form id="queue-bulk" method="post" action="/moderation/torrents/valider-masse" class="queue__bulk">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-        <div class="queue__bulk-bar">
+        <div class="queue__bulk-bar" data-queue-scope="<?= e($authorFilter) ?>">
             <label class="queue__select-all">
                 <input type="checkbox" id="select-all" aria-label="Tout sélectionner">
                 <span>Tout sélectionner</span>
@@ -89,6 +122,12 @@ $SEED_LABELS = [
                 <button class="button button--primary button--small" type="submit"
                         id="bulk-approve-btn" disabled>
                     Approuver la sélection
+                </button>
+                <button class="button button--ghost button--small" type="submit"
+                        id="bulk-align-btn"
+                        formaction="/moderation/torrents/aligner-source-masse"
+                        title="Pour chaque publication cochée dont la source de fiche contredit le titre, met la fiche sur la source du titre">
+                    Mettre les fiches sur les titres
                 </button>
                 <button class="button button--ghost button--small" type="submit"
                         id="bulk-correction-btn"
@@ -272,7 +311,7 @@ $SEED_LABELS = [
 
     <?= $view->include('components.pagination', [
         'url' => '/moderation/torrents',
-        'query' => $seedFilter === '' ? [] : ['seed' => $seedFilter],
+        'query' => array_filter(['seed' => $seedFilter, 'auteur' => $authorFilter], static fn (string $v): bool => $v !== ''),
         'page' => $page,
         'pages' => $pages,
     ]) ?>
