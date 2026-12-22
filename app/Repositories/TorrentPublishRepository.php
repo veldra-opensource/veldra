@@ -248,7 +248,7 @@ final class TorrentPublishRepository extends Repository
     private const PENDING_SELECT = <<<'SQL'
         SELECT t.`id`, t.`title`, t.`info_hash`, t.`size_bytes`, t.`file_count`,
                t.`is_exclusive`, t.`created_at`, t.`description_rendered`,
-               t.`uploader_id`,
+               t.`uploader_id`, t.`correction_requested_at`,
                c.`name` AS `category_name`,
                u.`username` AS `uploader_name`,
                tm.`name` AS `team_name`,
@@ -287,19 +287,32 @@ final class TorrentPublishRepository extends Repository
      * Toute la file, réduite à ce qu'il faut pour la trier par preuve de
      * seed : identifiant et auteur, dans l'ordre d'ancienneté.
      *
-     * @return list<array{id: int, uploader_id: int}>
+     * @return list<array{id: int, uploader_id: int, correction: bool}>
      */
     public function pendingRefs(): array
     {
         $rows = $this->connection->select(
-            'SELECT `id`, `uploader_id` FROM `torrents`
+            'SELECT `id`, `uploader_id`, (`correction_requested_at` IS NOT NULL) AS `correction` FROM `torrents`
              WHERE `status` = \'pending\'
              ORDER BY `created_at` ASC, `id` ASC'
         );
 
         return array_map(
-            static fn (array $row): array => ['id' => (int) $row['id'], 'uploader_id' => (int) $row['uploader_id']],
+            static fn (array $row): array => [
+                'id' => (int) $row['id'],
+                'uploader_id' => (int) $row['uploader_id'],
+                'correction' => (bool) $row['correction'],
+            ],
             $rows,
+        );
+    }
+
+    /** Note qu'une correction vient d'être demandée à l'auteur de cette publication. */
+    public function markCorrectionRequested(int $torrentId): void
+    {
+        $this->connection->execute(
+            'UPDATE `torrents` SET `correction_requested_at` = NOW() WHERE `id` = :id',
+            ['id' => $torrentId],
         );
     }
 
