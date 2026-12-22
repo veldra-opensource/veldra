@@ -153,6 +153,7 @@ final class TmdbLookupService
             $exactYear = [];
             $cible = self::titleKey($query);
             $cibleJointe = self::titleKey($query, true);
+            $cibleCompacte = self::titleKey($query, true, true);
             foreach ($this->factory->results($reponse, 'results') as $resultat) {
                 if (!is_numeric($resultat['id'] ?? null)) {
                     continue;
@@ -172,7 +173,8 @@ final class TmdbLookupService
                     if ($year !== null && $sortie === $year && self::onlyLastWordDiffers($nom, $cible)) {
                         $proches[$id] = true;
                     }
-                    if ($nom === $cible || $nomJoint === $cibleJointe) {
+                    if ($nom === $cible || $nomJoint === $cibleJointe
+                        || self::titleKey((string) ($resultat[$champ] ?? ''), true, true) === $cibleCompacte) {
                         $exact[$id] = true;
                         if ($year !== null && $sortie === $year) {
                             $exactYear[$id] = max(0, (int) ($resultat['vote_count'] ?? 0));
@@ -230,7 +232,7 @@ final class TmdbLookupService
      * rejeté et la recherche concluait qu'elle n'avait rien trouvé — tous les
      * titres français accentués échouaient.
      */
-    private static function titleKey(string $title, bool $joinApostrophes = false): string
+    private static function titleKey(string $title, bool $joinApostrophes = false, bool $compact = false): string
     {
         $title = mb_strtolower(trim($title), 'UTF-8');
 
@@ -246,8 +248,14 @@ final class TmdbLookupService
             $title = mb_strtolower($ascii, 'UTF-8');
         }
 
+        // « Deadpool & Wolverine » et « Deadpool and Wolverine » : même titre.
+        $title = str_replace('&', ' and ', $title);
         $title = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $title) ?? '';
-        return trim($title);
+        $title = trim($title);
+
+        // « Spider-Man 2 » s'écrit « SpiderMan.2 » dans une release : les
+        // espaces ne comptent pas pour la comparaison.
+        return $compact ? str_replace(' ', '', $title) : $title;
     }
 
     private static function withoutArticle(string $title): string
