@@ -197,9 +197,13 @@ final class ReleaseNameParser
             $corps = preg_replace('/[\s]*\b' . preg_quote($suite, '/') . '\s*$/', '', $title, 1) ?? $title;
         }
 
+        // Un nombre en tête, suivi d'un mot, ouvre le titre (« 28 Days Later »,
+        // « 12 Years a Slave ») : le retirer donnait « Days Later ».
+        $debut = preg_match('/^(\d{1,4})\s+(?=\p{L})/u', $corps, $ouverture) === 1 ? $ouverture[1] . ' ' : '';
         $sansNombres = preg_replace('/\b\d+\b/', ' ', $corps) ?? $corps;
         $sansNombres = preg_replace('/\s+/', ' ', trim($sansNombres)) ?? $sansNombres;
         if ($sansNombres !== '') {
+            $sansNombres = $debut . $sansNombres;
             $title = $suite !== null ? $sansNombres . ' ' . $suite : $sansNombres;
         }
 

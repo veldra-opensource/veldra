@@ -51,6 +51,8 @@ return static function (TestRunner $test): void {
     $test->same('« FiNAL » d\'épisode retiré', ['South Park', null], $parseur->normalize('South.Park.S29E06.FiNAL.VOSTFR.2160p.SDR.ATV.WEB-DL.DDP5.1.H265-GRP', 120));
     $test->same('titre d\'épisode long retiré', ['Percy Jackson and the Olympians', null], $parseur->normalize('Percy.Jackson.and.the.Olympians.S03E07.FiNAL.I.Put.on.a.Show.MULTi.1080p.WEB.H264-GRP', 120));
     $test->same('saison complète : le titre seul', ['Marshals', null], $parseur->normalize('Marshals.S02E05.MULTi.VFF.2160p.DV.HDR10p.WEB.EAC3.5.1.x265-GRP', 120));
+    $test->same('nombre en tête conservé : 28 Days Later', ['28 Days Later', 2002], $parseur->normalize('28.Days.Later.2002.MULTi.1080p.WEB.H265-SUPPLY', 120));
+    $test->same('nombre en tête conservé : 12 Years a Slave', ['12 Years a Slave', 2013], $parseur->normalize('12.Years.a.Slave.2013.MULTi.1080p.BluRay.x264-GRP', 120));
     $test->same('le titre sans suite ne change pas', ['The Matrix', 1999], $parseur->normalize('The.Matrix.1999.MULTi.1080p.BluRay.x264-GRP', 120));
 
     $basePath = dirname(__DIR__, 2);
@@ -231,6 +233,19 @@ return static function (TestRunner $test): void {
         1351046,
         $service->lookup(31, 'L.offre.indecente.2025.VFF.1080p.WEB-DL.H265-GRP', 'movie')['id'] ?? null,
     );
+
+    // « & » chez TMDB, « and » dans la release ; « Spider-Man » chez TMDB,
+    // « SpiderMan » dans la release.
+    $http->routes = [
+        'search/movie' => $ok('{"results":[{"id":533535,"title":"Deadpool & Wolverine","release_date":"2024-07-24"}]}'),
+        'movie/533535' => $ok('{"id":533535,"title":"Deadpool & Wolverine","release_date":"2024-07-24"}'),
+    ];
+    $test->same('« & » reconnu comme « and »', 533535, $service->lookup(41, 'Deadpool.and.Wolverine.2024.MULTi.VF2.1080p.10bit.WEBRip-GRP', 'movie')['id'] ?? null);
+    $http->routes = [
+        'search/movie' => $ok('{"results":[{"id":558,"title":"Spider-Man 2","release_date":"2004-06-25"}]}'),
+        'movie/558' => $ok('{"id":558,"title":"Spider-Man 2","release_date":"2004-06-25"}'),
+    ];
+    $test->same('« Spider-Man » reconnu depuis « SpiderMan »', 558, $service->lookup(42, 'SpiderMan.2.2004.MULTi.BluRay.1080p.H265.AAC.NoTag', 'movie')['id'] ?? null);
 
     // Child's Play 3 : le titre français de TMDB est « Chucky 3 », le titre
     // original « Child's Play 3 » porte la correspondance.
