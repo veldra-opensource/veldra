@@ -154,6 +154,27 @@ return static function (TestRunner $test): void {
     $test->assert('nom répété : signalé', $ligne !== null && str_contains(implode(' ', $ligne['mismatches']), 'répété'));
     $test->same('le titre proposé retire la reprise', "Romeo.R.{$s}.1996.MULTi.1080p.BluRay.x265-GRP", $ligne['title_suggestion'] ?? null);
 
+    // Récapitulatif envoyé à l'auteur du filtre.
+    $messagesDe = static fn (int $auteur): array => $connection->select(
+        'SELECT m.`content` FROM `messages` m
+         JOIN `conversation_members` cm ON cm.`conversation_id` = m.`conversation_id`
+         WHERE cm.`user_id` = :u AND m.`sender_id` <> :u2',
+        ['u' => $auteur, 'u2' => $auteur],
+    );
+    $envoi = $service->recap($moderateur, "fb_{$s}", 'Coucou');
+    $test->same('récapitulatif envoyé', [PublishedSheetAuditService::SENT], [$envoi['status']]);
+    $recu = (string) ($messagesDe($auteurB)[0]['content'] ?? '');
+    $test->assert('le message liste les titres et les écarts', str_contains($recu, "Film.C.{$s}") && str_contains($recu, 'Source :') && str_starts_with($recu, 'Coucou'));
+    $test->same('l\'autre auteur ne reçoit rien', [], $messagesDe($auteurA));
+    $test->same('l\'envoi est journalisé', '1', (string) ((int) $connection->scalar(
+        'SELECT COUNT(*) FROM `moderation_log` WHERE `action` = \'torrent.sheet_recap_sent\' AND `target_id` = :u',
+        ['u' => $auteurB],
+    )));
+    $test->same('auteur sans torrent à vérifier : rien à envoyer', PublishedSheetAuditService::NOTHING, $service->recap($moderateur, "fa_{$s}", '')['status']);
+
+    $container->make(AtlasTorrent\Services\PreferenceService::class)->set($auteurB, 'privacy.messages_from', 'none');
+    $test->same('messagerie fermée : signalé, rien envoyé', PublishedSheetAuditService::BLOCKED, $service->recap($moderateur, "fb_{$s}", '')['status']);
+
     // Les torrents actifs laissés derrière rallongent les passes de normalisation
     // des titres des autres tests : on range ce qu'on a créé.
     foreach ([$auteurA, $auteurB] as $auteur) {
@@ -161,4 +182,6 @@ return static function (TestRunner $test): void {
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` = :u', ['u' => $auteur]);
     }
     $connection->execute('DELETE FROM `moderation_log` WHERE `staff_id` = :s', ['s' => $moderateur]);
+    $connection->execute('DELETE FROM `conversations` WHERE `id` IN (SELECT `conversation_id` FROM `conversation_members` WHERE `user_id` IN (:a, :b))', ['a' => $auteurA, 'b' => $auteurB]);
+    $connection->execute('DELETE FROM `notifications` WHERE `user_id` IN (:a, :b)', ['a' => $auteurA, 'b' => $auteurB]);
 };

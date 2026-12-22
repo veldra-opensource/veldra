@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Torrent;
 
+use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Repositories\PublishedTorrentRepository;
 use AtlasTorrent\Repositories\TorrentAttributeRepository;
 use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Messages\MessageService;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 
 /**
@@ -33,6 +35,7 @@ final class PublishedSheetAuditService
         private readonly TorrentReleaseTagsRepository $sheets,
         private readonly TorrentAttributeRepository $attributes,
         private readonly TorrentRepository $torrents,
+        private readonly MessageService $messages,
         private readonly ModerationLogService $log,
     ) {
     }
@@ -108,6 +111,75 @@ final class PublishedSheetAuditService
         return $bilan;
     }
 
+    public const SENT = 'sent';
+    public const NOTHING = 'nothing';
+    public const BLOCKED = 'blocked';
+
+    /** Nombre de torrents détaillés dans le message ; au-delà, on compte les autres. */
+    private const RECAP_MAX = 25;
+
+    /**
+     * Message privé qui récapitule à un auteur ses torrents en ligne à vérifier.
+     *
+     * Le modérateur l'envoie depuis la page filtrée sur cet auteur. Rien n'est
+     * modifié sur les torrents : l'auteur les reprend lui-même.
+     *
+     * @return array{status: string, torrents: int}
+     */
+    public function recap(int $staffId, string $author, string $intro): array
+    {
+        $author = UserRepository::canonicalize($author);
+
+        if ($author === '') {
+            return ['status' => self::NOTHING, 'torrents' => 0];
+        }
+
+        $liste = array_values(array_filter(
+            $this->divergent($this->published->active()),
+            static fn (array $item): bool => UserRepository::canonicalize($item['uploader_name']) === $author,
+        ));
+
+        if ($liste === []) {
+            return ['status' => self::NOTHING, 'torrents' => 0];
+        }
+
+        try {
+            $this->messages->start($staffId, [(int) $liste[0]['uploader_id']], 'Tes torrents en ligne à vérifier', $this->recapBody(trim($intro), $liste));
+        } catch (ForbiddenException) {
+            return ['status' => self::BLOCKED, 'torrents' => count($liste)];
+        }
+
+        $this->log->record($staffId, 'torrent.sheet_recap_sent', 'user', (int) $liste[0]['uploader_id'], (string) count($liste));
+
+        return ['status' => self::SENT, 'torrents' => count($liste)];
+    }
+
+    /** @param list<array<string, mixed>> $liste */
+    private function recapBody(string $intro, array $liste): string
+    {
+        $lignes = $intro === '' ? [] : [$intro, ''];
+        $lignes[] = 'Merci pour tes envois ! En relisant les torrents déjà en ligne, le site a repéré des écarts entre le titre et la fiche. Peux-tu les vérifier et les corriger (bouton « Modifier » sur le torrent) ?';
+        $lignes[] = '';
+
+        foreach (array_slice($liste, 0, self::RECAP_MAX) as $item) {
+            $lignes[] = '- ' . $item['title'] . ' (/torrents/' . $item['id'] . ')';
+
+            foreach ($item['mismatches'] as $message) {
+                $lignes[] = '    ' . $message;
+            }
+        }
+
+        if (count($liste) > self::RECAP_MAX) {
+            $lignes[] = '';
+            $lignes[] = 'Et ' . (count($liste) - self::RECAP_MAX) . ' autres : le même contrôle s\'applique, regarde la source de la fiche et le codec audio.';
+        }
+
+        $lignes[] = '';
+        $lignes[] = 'Réponds-moi ici si tu as une question.';
+
+        return implode("\n", $lignes);
+    }
+
     public const RENAMED = 'renamed';
     public const UNCHANGED = 'unchanged';
     public const STALE = 'stale';
@@ -148,7 +220,7 @@ final class PublishedSheetAuditService
     }
 
     /**
-     * @param list<array{id: int, title: string, size_bytes: int, created_at: string, uploader_name: string}> $rows
+     * @param list<array{id: int, title: string, size_bytes: int, created_at: string, uploader_id: int, uploader_name: string}> $rows
      * @return list<array<string, mixed>>
      */
     private function divergent(array $rows): array
