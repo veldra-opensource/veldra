@@ -78,6 +78,9 @@ $SEED_LABELS = [
                 <span>Tout sélectionner</span>
             </label>
             <span class="queue__bulk-count" id="bulk-count">0 sélectionné(s)</span>
+            <button class="button button--ghost button--small" type="button" id="bulk-clear-btn" hidden>
+                Vider la sélection
+            </button>
             <input class="field__input queue__bulk-intro" type="text" name="intro" maxlength="500"
                    placeholder="Mot pour l'auteur (facultatif, pour « Demander une correction »)"
                    aria-label="Mot d'introduction pour la demande de correction">

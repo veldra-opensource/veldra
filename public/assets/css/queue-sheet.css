@@ -38,3 +38,8 @@
     flex: 1 1 16rem;
     min-width: 0;
 }
+
+/* « Vider la sélection » n'apparaît que lorsqu'il y a quelque chose à vider. */
+.queue__bulk-bar [hidden] {
+    display: none;
+}

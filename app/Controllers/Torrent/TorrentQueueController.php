@@ -309,6 +309,11 @@ final class TorrentQueueController extends Controller
         $raw = $request->input('torrent_ids');
         $ids = [];
 
+        // Le formulaire de refus envoie la liste en une chaîne « 12,15,18 ».
+        if (is_string($raw)) {
+            $raw = explode(',', $raw);
+        }
+
         if (is_array($raw)) {
             foreach ($raw as $id) {
                 $id = (int) $id;
