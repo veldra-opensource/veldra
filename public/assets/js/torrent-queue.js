@@ -63,4 +63,10 @@
     }
 
     updateBulkBar();
+
+    // Le navigateur recoche seul les cases après un rechargement ou un retour
+    // en arrière, sans signal : sans ce rappel, les boutons restent grisés
+    // alors que la sélection est bien là.
+    window.addEventListener('pageshow', updateBulkBar);
+    window.addEventListener('load', updateBulkBar);
 })();
