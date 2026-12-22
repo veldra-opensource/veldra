@@ -67,4 +67,10 @@ return static function (TestRunner $test): void {
         'Nommage incomplet : il manque langue, source.',
         TitleConventionChecker::sentence('Game.of.thrones.S01.2011.2160p.H265'),
     );
+    $suite = TitleConventionChecker::trailingText('Retour.Vers.le.Futur.II.1989.MULTi.VFF.1080p.10bit.HDLight.BluRay.x265.HE-AAC.5.1-QTZ.Back.To.The.Future.Part.II');
+    $test->same('texte collé après le groupe : détecté', ['Retour.Vers.le.Futur.II.1989.MULTi.VFF.1080p.10bit.HDLight.BluRay.x265.HE-AAC.5.1-QTZ', '.Back.To.The.Future.Part.II'], $suite === null ? null : [$suite['clean'], $suite['trailing']]);
+    $test->same('titre normal : rien', null, TitleConventionChecker::trailingText('Film.2024.MULTi.1080p.WEB-DL.x264-GRP'));
+    $test->same('groupe à point (E.T) : rien', null, TitleConventionChecker::trailingText('Invictus.2009.MULTi.VFF.1080p.Bluray.HE-AAC.5.1.x265-E.T'));
+    $test->same('titre à tiret (Spider-Man) : rien', null, TitleConventionChecker::trailingText('Spider-Man.No.Way.Home.2021.MULTi.1080p.BluRay.x264-GRP'));
+    $test->same('sans résolution : rien', null, TitleConventionChecker::trailingText('Un.livre.de.cuisine-Auteur.Et.Autres.Mots'));
 };

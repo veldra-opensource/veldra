@@ -7,6 +7,7 @@ namespace AtlasTorrent\Services\Torrent;
 use AtlasTorrent\Repositories\PublishedTorrentRepository;
 use AtlasTorrent\Repositories\TorrentAttributeRepository;
 use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
+use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 
@@ -19,6 +20,9 @@ use AtlasTorrent\Services\Staff\ModerationLogService;
  * staff puisse voir la fiche. Le geste reste à l'initiative du modérateur :
  * le contrôle ne connaît pas la taille réelle du fichier, il signale.
  * L'ancienne valeur est journalisée, donc la correction se relit et se défait.
+ *
+ * Le titre se corrige à la main, ligne par ligne : le contrôle signale aussi
+ * un texte collé après le nom du groupe, mais ne devine jamais le bon titre.
  */
 final class PublishedSheetAuditService
 {
@@ -28,6 +32,7 @@ final class PublishedSheetAuditService
         private readonly PublishedTorrentRepository $published,
         private readonly TorrentReleaseTagsRepository $sheets,
         private readonly TorrentAttributeRepository $attributes,
+        private readonly TorrentRepository $torrents,
         private readonly ModerationLogService $log,
     ) {
     }
@@ -103,6 +108,44 @@ final class PublishedSheetAuditService
         return $bilan;
     }
 
+    public const RENAMED = 'renamed';
+    public const UNCHANGED = 'unchanged';
+    public const TAKEN = 'taken';
+    public const INVALID = 'invalid';
+    public const GONE = 'gone';
+
+    /**
+     * Renomme un torrent en ligne à la main. Le titre précédent est journalisé.
+     *
+     * « previous » est le titre vu par le modérateur : si quelqu'un l'a changé
+     * entre-temps, rien n'est écrasé.
+     */
+    public function rename(int $torrentId, string $previous, string $new, int $moderatorId): string
+    {
+        $new = trim(preg_replace('/\s+/u', ' ', $new) ?? '');
+        $actuel = $this->torrents->titleAndStatus($torrentId);
+
+        if ($actuel === null || $actuel['status'] !== 'active') {
+            return self::GONE;
+        }
+        if ($new === '' || mb_strlen($new) > 255) {
+            return self::INVALID;
+        }
+        if ($new === $actuel['title']) {
+            return self::UNCHANGED;
+        }
+        if ($this->torrents->titleTakenByOther($torrentId, $new)) {
+            return self::TAKEN;
+        }
+        if (!$this->torrents->correctTitle($torrentId, $previous, $new)) {
+            return self::UNCHANGED;
+        }
+
+        $this->log->record($moderatorId, 'torrent.title_renamed', 'torrent', $torrentId, $actuel['title'] . ' → ' . $new);
+
+        return self::RENAMED;
+    }
+
     /**
      * @param list<array{id: int, title: string, size_bytes: int, created_at: string, uploader_name: string}> $rows
      * @return list<array<string, mixed>>
@@ -117,6 +160,11 @@ final class PublishedSheetAuditService
             foreach ($lot as $row) {
                 $fiche = $fiches[$row['id']] ?? [];
                 $messages = TitleSheetChecker::mismatches($row['title'], $fiche);
+                $suite = TitleConventionChecker::trailingText($row['title']);
+
+                if ($suite !== null) {
+                    $messages[] = 'Titre : du texte suit le nom du groupe (« ' . ltrim($suite['trailing'], '.') . ' »).';
+                }
 
                 if ($messages === []) {
                     continue;
@@ -124,6 +172,7 @@ final class PublishedSheetAuditService
 
                 $row['mismatches'] = $messages;
                 $row['fix'] = TitleSheetChecker::sourceFix($row['title'], $fiche);
+                $row['title_suggestion'] = $suite['clean'] ?? $row['title'];
                 $found[] = $row;
             }
         }

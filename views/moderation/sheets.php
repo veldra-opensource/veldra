@@ -83,6 +83,13 @@ $view->start('content');
                     <?php foreach ($item['mismatches'] as $message) : ?>
                         <p class="sheets__mismatch"><span class="badge badge--warning">Divergence</span> <?= e($message) ?></p>
                     <?php endforeach; ?>
+                    <form method="post" action="/moderation/fiches/<?= e($item['id']) ?>/titre" class="sheets__rename">
+                        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                        <input type="hidden" name="previous" value="<?= e($item['title']) ?>">
+                        <input class="field__input sheets__rename-input" type="text" name="title" maxlength="255"
+                               value="<?= e($item['title_suggestion']) ?>" aria-label="Nouveau titre de <?= e($item['title']) ?>">
+                        <button class="button button--ghost button--small" type="submit">Renommer</button>
+                    </form>
                     <p class="muted sheets__fix">
                         <?= $item['fix'] !== null
                             ? 'Proposition : mettre la source de la fiche sur « ' . e($item['fix']) . ' ».'
