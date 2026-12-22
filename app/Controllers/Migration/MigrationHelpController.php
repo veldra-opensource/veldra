@@ -37,9 +37,13 @@ final class MigrationHelpController extends Controller
     {
         $member = $this->authorizedMember($request);
 
+        $pending = $this->helpers->pendingSheets($member);
+
         return $this->render('migration.help', [
             'title' => 'Suivi de migration',
             'member' => $member,
+            'pendingSheets' => $pending['items'],
+            'pendingTotal' => $pending['total'],
             ...$this->helpers->progress($member),
         ]);
     }
