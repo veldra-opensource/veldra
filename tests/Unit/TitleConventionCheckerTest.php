@@ -73,4 +73,10 @@ return static function (TestRunner $test): void {
     $test->same('groupe à point (E.T) : rien', null, TitleConventionChecker::trailingText('Invictus.2009.MULTi.VFF.1080p.Bluray.HE-AAC.5.1.x265-E.T'));
     $test->same('titre à tiret (Spider-Man) : rien', null, TitleConventionChecker::trailingText('Spider-Man.No.Way.Home.2021.MULTi.1080p.BluRay.x264-GRP'));
     $test->same('sans résolution : rien', null, TitleConventionChecker::trailingText('Un.livre.de.cuisine-Auteur.Et.Autres.Mots'));
+    $rep = TitleConventionChecker::repeatedName('Romeo.+Juliette.1996.MULTi.1080p.BluRay.x265.Romeo.+Juliet-VMPP');
+    $test->same('nom répété avant le groupe : détecté', ['Romeo.+Juliette.1996.MULTi.1080p.BluRay.x265-VMPP', 'Romeo.+Juliet'], $rep === null ? null : [$rep['clean'], $rep['repeated']]);
+    $test->same('titre normal : pas de reprise', null, TitleConventionChecker::repeatedName('Film.Culte.2024.MULTi.1080p.WEB-DL.x264-GRP'));
+    $test->same('nom court (Le, The) : on ne tranche pas', null, TitleConventionChecker::repeatedName('Le.Roi.2016.MULTi.1080p.BluRay.x265.Le.Roi-GRP'));
+    $test->same('mot du nom dans le groupe : rien', null, TitleConventionChecker::repeatedName('Dracula.1992.MULTi.1080p.BluRay.x265-Dracula'));
+    $test->same('mot du nom avant la résolution : rien', null, TitleConventionChecker::repeatedName('Dracula.Dracula.1992.MULTi.1080p.BluRay.x265-GRP'));
 };

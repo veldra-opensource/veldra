@@ -148,4 +148,17 @@ return static function (TestRunner $test): void {
     $test->same('titre identique : rien à faire', PublishedSheetAuditService::UNCHANGED, $service->rename($enLigneB, "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", $moderateur));
     $test->same('titre changé entre-temps : rien n\'est écrasé', PublishedSheetAuditService::STALE, $service->rename($enLigneB, 'ancien titre périmé', "Film.C2.{$s}.2019.1080p.BluRay.x265-GRP", $moderateur));
     $test->same('une publication en attente ne se renomme pas ici', PublishedSheetAuditService::GONE, $service->rename($attente, "Film.E.{$s}.2019.MULTi.VFF.1080p.BluRay.HDLight.x265-GRP", 'Autre', $moderateur));
+
+    $repete = $poser($auteurB, "Romeo.R.{$s}.1996.MULTi.1080p.BluRay.x265.Romeo.R.{$s}-GRP", 'active', $bluray);
+    $ligne = array_values(array_filter($service->page(1, 500, "fb_{$s}")['items'], static fn (array $i): bool => $i['id'] === $repete))[0] ?? null;
+    $test->assert('nom répété : signalé', $ligne !== null && str_contains(implode(' ', $ligne['mismatches']), 'répété'));
+    $test->same('le titre proposé retire la reprise', "Romeo.R.{$s}.1996.MULTi.1080p.BluRay.x265-GRP", $ligne['title_suggestion'] ?? null);
+
+    // Les torrents actifs laissés derrière rallongent les passes de normalisation
+    // des titres des autres tests : on range ce qu'on a créé.
+    foreach ([$auteurA, $auteurB] as $auteur) {
+        $connection->execute('DELETE FROM `torrent_attributes` WHERE `torrent_id` IN (SELECT `id` FROM `torrents` WHERE `uploader_id` = :u)', ['u' => $auteur]);
+        $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` = :u', ['u' => $auteur]);
+    }
+    $connection->execute('DELETE FROM `moderation_log` WHERE `staff_id` = :s', ['s' => $moderateur]);
 };

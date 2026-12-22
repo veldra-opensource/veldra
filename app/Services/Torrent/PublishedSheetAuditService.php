@@ -163,8 +163,17 @@ final class PublishedSheetAuditService
                 $messages = TitleSheetChecker::mismatches($row['title'], $fiche);
                 $suite = TitleConventionChecker::trailingText($row['title']);
 
+                $propose = $suite['clean'] ?? $row['title'];
+
                 if ($suite !== null) {
                     $messages[] = 'Titre : du texte suit le nom du groupe (« ' . ltrim($suite['trailing'], '.') . ' »).';
+                }
+
+                $repete = TitleConventionChecker::repeatedName($propose);
+
+                if ($repete !== null) {
+                    $messages[] = 'Titre : le nom du film est répété après les infos techniques (« ' . $repete['repeated'] . ' »).';
+                    $propose = $repete['clean'];
                 }
 
                 if ($messages === []) {
@@ -173,7 +182,7 @@ final class PublishedSheetAuditService
 
                 $row['mismatches'] = $messages;
                 $row['fix'] = TitleSheetChecker::sourceFix($row['title'], $fiche);
-                $row['title_suggestion'] = $suite['clean'] ?? $row['title'];
+                $row['title_suggestion'] = $propose;
                 $found[] = $row;
             }
         }
