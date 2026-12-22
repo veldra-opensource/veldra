@@ -145,6 +145,7 @@ return static function (TestRunner $test): void {
     $test->same('le torrent renommé quitte la liste', false, in_array($collee, $ids($service->page(1, 500, "fa_{$s}")), true));
     $test->same('titre vide refusé', PublishedSheetAuditService::INVALID, $service->rename($enLigneB, "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", '   ', $moderateur));
     $test->same('titre déjà pris refusé', PublishedSheetAuditService::TAKEN, $service->rename($enLigneB, "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", $propre, $moderateur));
-    $test->same('titre changé entre-temps : rien n\'est écrasé', PublishedSheetAuditService::UNCHANGED, $service->rename($enLigneB, 'ancien titre périmé', "Film.C2.{$s}.2019.1080p.BluRay.x265-GRP", $moderateur));
+    $test->same('titre identique : rien à faire', PublishedSheetAuditService::UNCHANGED, $service->rename($enLigneB, "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", "Film.C.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", $moderateur));
+    $test->same('titre changé entre-temps : rien n\'est écrasé', PublishedSheetAuditService::STALE, $service->rename($enLigneB, 'ancien titre périmé', "Film.C2.{$s}.2019.1080p.BluRay.x265-GRP", $moderateur));
     $test->same('une publication en attente ne se renomme pas ici', PublishedSheetAuditService::GONE, $service->rename($attente, "Film.E.{$s}.2019.MULTi.VFF.1080p.BluRay.HDLight.x265-GRP", 'Autre', $moderateur));
 };

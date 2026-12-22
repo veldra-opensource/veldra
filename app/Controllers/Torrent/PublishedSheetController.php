@@ -65,7 +65,8 @@ final class PublishedSheetController extends Controller
             PublishedSheetAuditService::TAKEN => $this->flash('error', 'Un autre torrent porte déjà ce titre : rien n’est changé.'),
             PublishedSheetAuditService::INVALID => $this->flash('error', 'Le titre est vide ou dépasse 255 caractères.'),
             PublishedSheetAuditService::GONE => $this->flash('error', 'Ce torrent n’est plus en ligne.'),
-            default => $this->flash('error', 'Le titre n’a pas changé, ou quelqu’un l’a modifié entre-temps : rechargez la page.'),
+            PublishedSheetAuditService::STALE => $this->flash('error', 'Quelqu’un a modifié ce titre entre-temps : rechargez la page pour voir le titre actuel.'),
+            default => $this->flash('error', 'Le titre est identique à l’actuel : modifiez-le dans le champ avant de cliquer sur « Renommer ».'),
         };
 
         return $this->backToList($request, '/moderation/fiches');
