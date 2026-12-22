@@ -14,6 +14,7 @@ use AtlasTorrent\Repositories\TorrentFavoriteRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Migration\DeferredMigrationService;
 use AtlasTorrent\Services\Migration\LegacyTorrentImporter;
+use AtlasTorrent\Services\Migration\MigrationHelperService;
 use AtlasTorrent\Services\Migration\MigrationSheetPreview;
 
 /**
@@ -190,6 +191,22 @@ return static function (TestRunner $test): void {
         $apercu = $container->make(MigrationSheetPreview::class);
         $test->same('l\'aperçu d\'Alice ne contient que ses fiches', [$pendant(101), $pendant(102)], array_column($apercu->forUser($alice), 'id'));
         $test->same('l\'aperçu de Bob ne contient que la sienne', [$pendant(201)], array_column($apercu->forUser($bob), 'id'));
+        $test->same('l\'aperçu peut se limiter aux premières fiches', [$pendant(101)], array_column($apercu->forUser($alice, [], 1), 'id'));
+        $test->same('le total ne lit aucun fichier : deux fiches pour Alice', 2, $apercu->countPending($alice));
+        $test->same('et une seule pour Bob', 1, $apercu->countPending($bob));
+
+        $suivi = $container->make(MigrationHelperService::class);
+        $attente = $suivi->pendingSheets($alice);
+        $test->same('le suivi liste les deux fiches d\'Alice', 2, count($attente['items']));
+        $test->same('avec le total du registre', 2, $attente['total']);
+        $test->same('chaque fiche a un titre', true, array_reduce($attente['items'], static fn (bool $ok, array $f): bool => $ok && $f['title'] !== '', true));
+        $test->same('et un état connu', true, array_reduce($attente['items'], static fn (bool $ok, array $f): bool => $ok && in_array($f['state'], [
+            MigrationHelperService::SHEET_READY, MigrationHelperService::SHEET_TODO,
+            MigrationHelperService::SHEET_FILE, MigrationHelperService::SHEET_EXISTS,
+        ], true), true));
+        $limite = $suivi->pendingSheets($alice, 1);
+        $test->same('la limite réduit le détail mais pas le total', [1, 2], [count($limite['items']), $limite['total']]);
+        $test->same('le suivi de Bob ne contient que sa fiche', [1, 1], [count($suivi->pendingSheets($bob)['items']), $suivi->pendingSheets($bob)['total']]);
 
         // --- Reprise interrompue puis relancée ---
         $test->suite('Reprise des fiches à compléter : interruption et reprise');

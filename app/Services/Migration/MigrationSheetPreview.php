@@ -27,13 +27,20 @@ final class MigrationSheetPreview
 
     /**
      * @param array<int|string, mixed> $answers Saisies du formulaire, par fiche.
+     * @param int|null $limit Nombre maximal de fiches lues : chacune ouvre son
+     *                        fichier .torrent, ce qui pèse sur un gros lot.
      * @return array<int, array<string, mixed>>
      */
-    public function forUser(int $userId, array $answers = []): array
+    public function forUser(int $userId, array $answers = [], ?int $limit = null): array
     {
         $items = [];
+        $entries = $this->registry->pendingForUser($userId);
 
-        foreach ($this->registry->pendingForUser($userId) as $entry) {
+        if ($limit !== null) {
+            $entries = array_slice($entries, 0, max(0, $limit));
+        }
+
+        foreach ($entries as $entry) {
             $id = (int) $entry['id'];
             $row = $this->legacy->findTorrent((int) $entry['legacy_torrent_id']);
 
@@ -59,6 +66,12 @@ final class MigrationSheetPreview
         }
 
         return $items;
+    }
+
+    /** Nombre de fiches rattachées au membre, sans lire aucun fichier. */
+    public function countPending(int $userId): int
+    {
+        return count($this->registry->pendingForUser($userId));
     }
 
     /**

@@ -22,9 +22,21 @@ final class MigrationHelperService
 
     public const INVALID = 'invalid';
 
+    /** Fiches détaillées sur la page de suivi : au-delà, seul le total est donné. */
+    public const SHEET_LIMIT = 50;
+
+    public const SHEET_READY = 'ready';
+
+    public const SHEET_TODO = 'todo';
+
+    public const SHEET_FILE = 'file';
+
+    public const SHEET_EXISTS = 'exists';
+
     public function __construct(
         private readonly DeferredMigrationBatchRepository $batches,
         private readonly UserRepository $users,
+        private readonly MigrationSheetPreview $sheets,
     ) {
     }
 
@@ -76,5 +88,38 @@ final class MigrationHelperService
             'remaining' => count($batch['queue'] ?? []),
             'failed' => count($batch['failed'] ?? []),
         ];
+    }
+
+    /**
+     * Fiches du membre encore dans le registre, avant le lancement d'un lot.
+     *
+     * Seules les premières sont détaillées (lecture de leur fichier .torrent) ;
+     * le total, lui, vient du registre seul.
+     *
+     * @return array{items: array<int, array{title: string, state: string, missing: array<int, string>}>, total: int}
+     */
+    public function pendingSheets(int $memberId, int $limit = self::SHEET_LIMIT): array
+    {
+        $items = [];
+
+        foreach ($this->sheets->forUser($memberId, [], $limit) as $sheet) {
+            $proposal = $sheet['proposal'];
+            $missing = array_map('strval', $sheet['missing']);
+
+            $state = match (true) {
+                !empty($proposal['file_issue']) => self::SHEET_FILE,
+                !empty($proposal['already_exists']) => self::SHEET_EXISTS,
+                $missing === [] => self::SHEET_READY,
+                default => self::SHEET_TODO,
+            };
+
+            $items[] = [
+                'title' => trim((string) $proposal['title']),
+                'state' => $state,
+                'missing' => $missing,
+            ];
+        }
+
+        return ['items' => $items, 'total' => $this->sheets->countPending($memberId)];
     }
 }
