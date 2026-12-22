@@ -79,4 +79,23 @@ return static function (TestRunner $test): void {
     $test->same('nom court (Le, The) : on ne tranche pas', null, TitleConventionChecker::repeatedName('Le.Roi.2016.MULTi.1080p.BluRay.x265.Le.Roi-GRP'));
     $test->same('mot du nom dans le groupe : rien', null, TitleConventionChecker::repeatedName('Dracula.1992.MULTi.1080p.BluRay.x265-Dracula'));
     $test->same('mot du nom avant la résolution : rien', null, TitleConventionChecker::repeatedName('Dracula.Dracula.1992.MULTi.1080p.BluRay.x265-GRP'));
+
+    $test->suite('Titre : corrections purement cosmétiques');
+    $test->same(
+        'MULTi mal écrit : corrigé',
+        'Film.2020.MULTi.1080p.BluRay.x264-GRP',
+        TitleConventionChecker::cosmeticFix('Film.2020.Multi.1080p.BluRay.x264-GRP'),
+    );
+    $test->same(
+        'casse avec .mkv : on ne touche pas à l\'extension',
+        null,
+        TitleConventionChecker::cosmeticFix('Stick.2025.S02E04.Multi.VFF.1080p.WEBRip.AC3.5.1.x265-JTBC.mkv'),
+    );
+    $test->same(
+        'mots déplacés : rien d\'automatique',
+        null,
+        TitleConventionChecker::cosmeticFix('Film.2020.1080p.MULTi.BluRay.x264-GRP'),
+    );
+    $test->same('titre déjà propre : rien', null, TitleConventionChecker::cosmeticFix('Film.2020.MULTi.1080p.BluRay.x264-GRP'));
+    $test->same('livre : rien', null, TitleConventionChecker::cosmeticFix('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
 };

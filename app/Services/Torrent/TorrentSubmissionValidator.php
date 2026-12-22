@@ -41,7 +41,12 @@ final class TorrentSubmissionValidator
 
         // Le nom porté par le .torrent sert de repli : un titre vide laisserait
         // une ligne du catalogue sans intitulé.
-        return mb_substr($titre !== '' ? $titre : $fallback, 0, 255);
+        $titre = $titre !== '' ? $titre : $fallback;
+
+        // Majuscules et extension se corrigent seules : rien à reprocher au membre.
+        $titre = TitleConventionChecker::cosmeticFix($titre) ?? $titre;
+
+        return mb_substr($titre, 0, 255);
     }
 
     /**

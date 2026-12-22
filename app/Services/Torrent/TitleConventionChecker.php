@@ -147,6 +147,26 @@ final class TitleConventionChecker
         return (new TitleNormalizer())->propose($title);
     }
 
+    /**
+     * Le titre corrigé quand seule la casse change.
+     *
+     * « Multi » pour « MULTi », « Bluray » pour « BluRay » : aucune information
+     * n'est touchée, il n'y a donc rien à
+     * signaler au membre. Tout ce qui déplace ou retire un mot reste une
+     * suggestion que la modération décide.
+     */
+    public static function cosmeticFix(string $title): ?string
+    {
+        $titre = trim($title);
+        $propose = self::suggestion($titre);
+
+        if ($propose === null || $propose === $titre) {
+            return null;
+        }
+
+        return strcasecmp($titre, $propose) === 0 ? $propose : null;
+    }
+
     private static function isVideo(string $title): bool
     {
         return preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::EPISODE, $title) === 1;
