@@ -72,6 +72,38 @@ trait TorrentAdmin
             $params,
         );
     }
+    /**
+     * Torrents encore marqués exclusifs dont l'exclusivité est échue.
+     *
+     * La durée se compte depuis la mise à disposition (publication, à défaut
+     * création), pas depuis un éventuel re-marquage par l'auteur.
+     *
+     * @return list<array{id: int, title: string}>
+     */
+    public function exclusivesOlderThan(int $days, int $limit): array
+    {
+        $lignes = $this->connection->select(
+            'SELECT `id`, `title` FROM `torrents`
+             WHERE `is_exclusive` = 1 AND COALESCE(`published_at`, `created_at`) < (NOW() - INTERVAL :days DAY)
+             ORDER BY `id` LIMIT ' . max(1, $limit),
+            ['days' => $days],
+        );
+
+        return array_map(
+            static fn (array $ligne): array => ['id' => (int) $ligne['id'], 'title' => (string) $ligne['title']],
+            $lignes,
+        );
+    }
+
+    /** Retire le marquage exclusif ; faux si le torrent ne l'avait déjà plus. */
+    public function endExclusive(int $id): bool
+    {
+        return $this->connection->execute(
+            'UPDATE `torrents` SET `is_exclusive` = 0 WHERE `id` = :id AND `is_exclusive` = 1',
+            ['id' => $id],
+        ) === 1;
+    }
+
     public function correctTitle(int $id, string $previous, string $title): bool
     {
         return $this->connection->execute(

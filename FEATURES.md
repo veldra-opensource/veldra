@@ -583,6 +583,7 @@ c'était la seule façon de la voir.
 - Les catégories décochées, sous-catégories comprises, disparaissent des deux vitrines
   de l'accueil (dernières sorties et exclusivités). Le catalogue, la recherche, les
   favoris et les flux ne changent pas : ce n'est qu'un confort d'affichage.
+- Une exclusivité est limitée dans le temps : la tâche `exclusive-expiry` (toutes les heures, `ExclusiveExpiryService`) retire le marquage « exclusif » des torrents mis en ligne depuis plus de `torrent.exclusive_days` jours (21 par défaut, 0 = jamais). Le torrent reste en ligne, il quitte seulement la vitrine et le filtre ; chaque fin est inscrite au journal de modération (`torrent.exclusive_ended`, titre) et se remet à la main depuis la fiche.
 - Réglage de présentation uniquement : rien n'est enregistré sur ce que le membre
   consulte (Zero Log). Valeur refusée si elle contient autre chose que des identifiants
   (60 au plus).

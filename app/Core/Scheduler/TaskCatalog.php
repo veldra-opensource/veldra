@@ -21,6 +21,7 @@ use AtlasTorrent\Tasks\SessionPurgeTask;
 use AtlasTorrent\Tasks\StaffChatPurgeTask;
 use AtlasTorrent\Tasks\SwarmHistoryTask;
 use AtlasTorrent\Tasks\SwarmRescueTask;
+use AtlasTorrent\Tasks\ExclusiveExpiryTask;
 use AtlasTorrent\Tasks\TitleNormalizationTask;
 use AtlasTorrent\Tasks\TmdbBackfillTask;
 use AtlasTorrent\Tasks\TmdbPosterTask;
@@ -67,6 +68,7 @@ final class TaskCatalog
         TmdbBackfillTask::class,
         TmdbPosterTask::class,
         TitleNormalizationTask::class,
+        ExclusiveExpiryTask::class,
         BackupTask::class,
     ];
 }
