@@ -11,6 +11,7 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Repositories\ModuleBanRepository;
+use AtlasTorrent\Services\Migration\MigrationHelperService;
 use AtlasTorrent\Services\AccountDeletionService;
 use AtlasTorrent\Services\Staff\AccessResetService;
 use AtlasTorrent\Services\AuthService;
@@ -35,6 +36,7 @@ final class AdminUsersController extends Controller
         private readonly UserNoteService $userNotes,
         private readonly AccountDeletionService $deletion,
         private readonly AccessResetService $accessReset,
+        private readonly MigrationHelperService $migrationHelpers,
     ) {
         parent::__construct($view, $session);
     }
@@ -60,6 +62,7 @@ final class AdminUsersController extends Controller
             'title' => 'Dossier utilisateur',
             'active' => 'admin-users',
             'data' => $data,
+            'migrationProgress' => $this->migrationHelpers->progress((int) $data['user']->id),
             'canResetAccess' => $this->accessReset->canReset((int) $this->auth->id(), (int) $data['user']->id),
             // Affiché une seule fois, juste après l'émission.
             'issuedCode' => $this->session->getFlash('staff_recovery_code'),
@@ -67,6 +70,20 @@ final class AdminUsersController extends Controller
             'levels' => AdminUserService::RESTRICTION_LEVELS,
             'roles' => $this->admin->roles(),
         ]);
+    }
+
+    public function migrationHelper(Request $request): Response
+    {
+        $member = (int) $request->route('id');
+        $resultat = $this->migrationHelpers->change($member, $request->string('helper'), $request->string('action'));
+
+        match ($resultat) {
+            MigrationHelperService::GRANTED => $this->flash('success', 'Accès au suivi accordé pour ce compte.'),
+            MigrationHelperService::REVOKED => $this->flash('success', 'Accès au suivi retiré.'),
+            default => $this->flash('danger', 'Choisissez un autre compte Veldra existant.'),
+        };
+
+        return $this->redirect('/administration/utilisateurs/' . $member . '#suivi-migration');
     }
 
     public function deleteAccount(Request $request): Response

@@ -254,7 +254,7 @@ return (static function (string $basePath): Application {
             $c->make(\AtlasTorrent\Services\Migration\LegacyTorrentImporter::class),
             $c->make(\AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository::class),
             $c->make(\AtlasTorrent\Repositories\TorrentFavoriteRepository::class),
-            $c->make(SessionStore::class),
+            $c->make(\AtlasTorrent\Repositories\Migration\DeferredMigrationBatchRepository::class),
             (int) $config->get('migration.batch_size', 3),
         ),
     );

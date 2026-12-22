@@ -23,6 +23,7 @@ use AtlasTorrent\Controllers\HitAndRunController;
 use AtlasTorrent\Controllers\HomeController;
 use AtlasTorrent\Controllers\MaintenanceController;
 use AtlasTorrent\Controllers\Migration\DeferredMigrationController;
+use AtlasTorrent\Controllers\Migration\MigrationHelpController;
 use AtlasTorrent\Controllers\Messages\AttachmentController as MessageAttachmentController;
 use AtlasTorrent\Controllers\Messages\GroupController;
 use AtlasTorrent\Controllers\Messages\MessageController;
@@ -576,6 +577,7 @@ $router->group(
         // Utilisateurs.
         $router->get('/utilisateurs', [AdminUsersController::class, 'index'])->setName('admin.users');
         $router->get('/utilisateurs/{id:\d+}', [AdminUsersController::class, 'show'])->setName('admin.users.show');
+        $router->post('/utilisateurs/{id:\d+}/suivi-migration', [AdminUsersController::class, 'migrationHelper'])->setName('admin.users.migration-helper');
         $router->post('/utilisateurs/{id:\d+}/supprimer', [AdminUsersController::class, 'deleteAccount'])->setName('admin.users.delete');
         $router->post('/utilisateurs/{id:\d+}/module/interdire', [AdminUsersController::class, 'banModule'])->setName('admin.users.ban-module');
         $router->post('/utilisateurs/{id:\d+}/module/lever', [AdminUsersController::class, 'unbanModule'])->setName('admin.users.unban-module');
@@ -973,6 +975,9 @@ $router->get('/annonces/{id:\d+}', [PublicAnnouncementController::class, 'show']
 //
 // Introuvable tant que migration.deferred_enabled est faux, puis réservée aux
 // administrateurs (RequireDeferredMigration) jusqu'à l'ouverture aux membres.
+
+$router->get('/migration/suivi/{id:\d+}', [MigrationHelpController::class, 'show'])->setName('migration.help');
+$router->post('/migration/suivi/{id:\d+}/reessayer', [MigrationHelpController::class, 'retry'])->setName('migration.help.retry');
 
 $router->group(
     ['prefix' => '/migration/completer', 'middleware' => [RequireDeferredMigration::class]],
