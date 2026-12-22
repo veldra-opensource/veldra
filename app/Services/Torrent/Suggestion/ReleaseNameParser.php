@@ -85,6 +85,24 @@ final class ReleaseNameParser
         // sans virgule, collés ou non. Jamais dans un titre.
         $title = preg_replace('/\d+[,.]?\d*\s?(?:khz|hz)\b/i', ' ', $title) ?? $title;
 
+        // Épisode : « Chicago.Fire.S15E01.NewBlood.2012… ». Ce qui suit le
+        // marqueur (titre de l'épisode, « FiNAL ») n'est pas le nom de la
+        // série ; collé à la requête, il fait échouer la recherche. Son année
+        // reste utile pour départager deux séries du même nom.
+        $anneeApresEpisode = null;
+
+        if (preg_match('/\bs\d{1,2}(?:e\d{1,4})?\b/i', $title, $marqueur, PREG_OFFSET_CAPTURE) === 1) {
+            $avantMarqueur = substr($title, 0, $marqueur[0][1]);
+
+            if (trim(preg_replace('/[_.,\-()\[\]{}\s]+/', ' ', $avantMarqueur) ?? '') !== '') {
+                if (preg_match_all('/\b(?:19|20)\d{2}\b/', substr($title, $marqueur[0][1]), $apres) > 0) {
+                    $anneeApresEpisode = (int) end($apres[0]);
+                }
+
+                $title = $avantMarqueur;
+            }
+        }
+
         // Balises de release — liste exhaustive. On utilise \b pour les
         // frontières de mot, ce qui fonctionne aussi bien avec les noms à
         // points (« Film.2024.1080p.BluRay ») qu'à espaces (« Film 1080p BluRay »).
@@ -116,7 +134,10 @@ final class ReleaseNameParser
             'hdlight', '4klight', 'light',
             // Marqueurs de release
             'repack', 'proper', 'internal', 'extended', 'criterion', 'imax',
-            'final', 'remaster(?:ed)?', 'uncut', 'uncensored', 'complete', 'int[eé]grale',
+            // « final » n'y figure pas : c'est aussi le premier mot de
+            // « Final Destination ». Le « FiNAL » d'un épisode suit son
+            // marqueur et part avec lui, plus haut.
+            'remaster(?:ed)?', 'uncut', 'uncensored', 'complete', 'int[eé]grale',
             // Épisode / saison
             'saison', 'season',
             // Logiciels
@@ -186,6 +207,8 @@ final class ReleaseNameParser
         $title = preg_replace('/\s+/', ' ', trim($title)) ?? $title;
 
         $title = str_replace('~', '.', $title);
+
+        $year ??= $anneeApresEpisode;
 
         // Le nombre était le titre (« 2012.MULTi.1080p ») : on le rend à la
         // requête plutôt que de chercher un texte vide.

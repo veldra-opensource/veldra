@@ -45,6 +45,12 @@ return static function (TestRunner $test): void {
     $test->same('titre numérique : 24 saison', ['24', null], $parseur->normalize('24.S01E01.MULTi.1080p.WEB.H264-GRP', 120));
     $test->same('suite : Rocky 4', ['Rocky 4', 1985], $parseur->normalize('Rocky.4.1985.MULTi.1080p.BluRay.x264-GRP', 120));
     $test->same('un nombre isolé ailleurs reste retiré', ['Green Room', 2016], $parseur->normalize('Green.07.Room.2016.MULTi.1080p-GRP', 120));
+    $test->same('« Final » dans le titre est conservé', ['Final Destination Bloodlines', 2025], $parseur->normalize('Final.Destination.Bloodlines.2025.MULTi.VF2.1080p.WEBRip.EAC3.5.1.x265-TyHD', 120));
+    $test->same('« The Final Countdown » aussi', ['The Final Countdown', 1980], $parseur->normalize('The.Final.Countdown.1980.MULTi.1080p.BluRay.x264-GRP', 120));
+    $test->same('titre d\'épisode retiré, année conservée', ['Chicago Fire', 2012], $parseur->normalize('Chicago.Fire.S15E01.NewBlood.2012.VOSTFR.1080p.WEBRIP.EAC3.x264-CAKES', 120));
+    $test->same('« FiNAL » d\'épisode retiré', ['South Park', null], $parseur->normalize('South.Park.S29E06.FiNAL.VOSTFR.2160p.SDR.ATV.WEB-DL.DDP5.1.H265-GRP', 120));
+    $test->same('titre d\'épisode long retiré', ['Percy Jackson and the Olympians', null], $parseur->normalize('Percy.Jackson.and.the.Olympians.S03E07.FiNAL.I.Put.on.a.Show.MULTi.1080p.WEB.H264-GRP', 120));
+    $test->same('saison complète : le titre seul', ['Marshals', null], $parseur->normalize('Marshals.S02E05.MULTi.VFF.2160p.DV.HDR10p.WEB.EAC3.5.1.x265-GRP', 120));
     $test->same('le titre sans suite ne change pas', ['The Matrix', 1999], $parseur->normalize('The.Matrix.1999.MULTi.1080p.BluRay.x264-GRP', 120));
 
     $basePath = dirname(__DIR__, 2);
