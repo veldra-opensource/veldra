@@ -29,16 +29,45 @@ final class MigrationSheetPreview
      * @param array<int|string, mixed> $answers Saisies du formulaire, par fiche.
      * @param int|null $limit Nombre maximal de fiches lues : chacune ouvre son
      *                        fichier .torrent, ce qui pèse sur un gros lot.
+     * @param int $offset Nombre de fiches passées avant de commencer (pagination).
      * @return array<int, array<string, mixed>>
      */
-    public function forUser(int $userId, array $answers = [], ?int $limit = null): array
+    public function forUser(int $userId, array $answers = [], ?int $limit = null, int $offset = 0): array
+    {
+        $entries = array_slice(
+            $this->registry->pendingForUser($userId),
+            max(0, $offset),
+            $limit === null ? null : max(0, $limit),
+        );
+
+        return $this->build($entries, $answers);
+    }
+
+    /**
+     * Seulement les fiches dont le formulaire a envoyé des saisies : à l'envoi,
+     * inutile de rouvrir les fichiers de toutes les fiches du membre.
+     *
+     * @param array<int|string, mixed> $answers Saisies du formulaire, par fiche.
+     * @return array<int, array<string, mixed>>
+     */
+    public function forAnswered(int $userId, array $answers): array
+    {
+        $entries = array_values(array_filter(
+            $this->registry->pendingForUser($userId),
+            static fn (array $entry): bool => array_key_exists((int) $entry['id'], $answers),
+        ));
+
+        return $this->build($entries, $answers);
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $entries Lignes du registre.
+     * @param array<int|string, mixed> $answers
+     * @return array<int, array<string, mixed>>
+     */
+    private function build(array $entries, array $answers): array
     {
         $items = [];
-        $entries = $this->registry->pendingForUser($userId);
-
-        if ($limit !== null) {
-            $entries = array_slice($entries, 0, max(0, $limit));
-        }
 
         foreach ($entries as $entry) {
             $id = (int) $entry['id'];

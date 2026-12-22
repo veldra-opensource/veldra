@@ -30,6 +30,9 @@ final class DeferredMigrationController extends Controller
 {
     private const ANSWERS = 'migration.deferred_answers';
 
+    /** Fiches affichées par page : chacune ouvre son fichier .torrent. */
+    private const PER_PAGE = 50;
+
     public function __construct(
         View $view,
         SessionStore $session,
@@ -43,7 +46,7 @@ final class DeferredMigrationController extends Controller
         parent::__construct($view, $session);
     }
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $userId = $this->userId();
 
@@ -51,7 +54,16 @@ final class DeferredMigrationController extends Controller
             return $this->redirect('/migration/completer/progression');
         }
 
-        $items = $this->sheets->forUser($userId, (array) $this->session->get(self::ANSWERS, []));
+        $total = $this->sheets->countPending($userId);
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = max(1, min($pages, (int) ($request->query('page', 1) ?? 1)));
+
+        $items = $this->sheets->forUser(
+            $userId,
+            (array) $this->session->get(self::ANSWERS, []),
+            self::PER_PAGE,
+            ($page - 1) * self::PER_PAGE,
+        );
         foreach ($items as &$item) {
             $item['legacy']['image_path'] = '';
             $item['description_html'] = $this->markdown->render((string) $item['proposal']['description']);
@@ -64,6 +76,10 @@ final class DeferredMigrationController extends Controller
             'title' => 'Fiches à compléter',
             'username' => $this->auth->user()?->username ?? '',
             'items' => $items,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'perPage' => self::PER_PAGE,
             'teams' => $options['teams'],
             'categories' => $options['categories'],
             'groups' => $options['attributes'],
@@ -96,7 +112,9 @@ final class DeferredMigrationController extends Controller
             return $this->redirect('/migration/completer');
         }
 
-        $this->session->put(self::ANSWERS, $posted);
+        // Les saisies des autres pages restent : on ne remplace que celles de la page envoyée.
+        $this->session->put(self::ANSWERS, $posted + (array) $this->session->get(self::ANSWERS, []));
+        $back = '/migration/completer' . (($page = (int) $request->input('page', 1)) > 1 ? '?page=' . $page : '');
 
         $teamId = (int) $request->input('team_id', 0);
         if ($teamId !== 0 && !$this->teams->isMember($teamId, $userId)) {
@@ -104,7 +122,7 @@ final class DeferredMigrationController extends Controller
         }
 
         $items = array_filter(
-            $this->sheets->forUser($userId, $posted),
+            $this->sheets->forAnswered($userId, $posted),
             static fn (array $item): bool => $item['include'],
         );
 
@@ -112,12 +130,12 @@ final class DeferredMigrationController extends Controller
             if ($item['missing'] !== []) {
                 $this->flash('danger', 'Complétez les champs obligatoires des fiches cochées.');
 
-                return $this->redirect('/migration/completer');
+                return $this->redirect($back);
             }
         }
 
         if ($items === []) {
-            return $this->redirect('/migration/completer');
+            return $this->redirect($back);
         }
 
         $this->migration->queue($userId, $items, $teamId);
