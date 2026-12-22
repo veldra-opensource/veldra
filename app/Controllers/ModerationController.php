@@ -58,6 +58,13 @@ final class ModerationController extends Controller
                 'icon' => 'upload',
                 'description' => 'Valider ou refuser les publications soumises.',
             ];
+            $modules[] = [
+                'id' => 'published-sheets',
+                'url' => '/moderation/fiches',
+                'label' => 'Fiches à vérifier',
+                'icon' => 'inbox',
+                'description' => 'Torrents déjà en ligne dont le titre contredit la fiche.',
+            ];
         }
 
         if ($can('moderation.view_reports')) {

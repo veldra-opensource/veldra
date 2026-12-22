@@ -1,0 +1,133 @@
+<?php
+
+declare(strict_types=1);
+
+namespace AtlasTorrent\Services\Torrent;
+
+use AtlasTorrent\Repositories\PublishedTorrentRepository;
+use AtlasTorrent\Repositories\TorrentAttributeRepository;
+use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Staff\ModerationLogService;
+
+/**
+ * Contrôle des torrents déjà en ligne : liste ceux dont le titre contredit la
+ * fiche, et permet d'aligner la Source de la fiche sur le titre.
+ *
+ * Même règle que pour la file d'attente (TitleSheetChecker), même geste que
+ * SheetSourceAlignService, mais sur des publications validées avant que le
+ * staff puisse voir la fiche. Le geste reste à l'initiative du modérateur :
+ * le contrôle ne connaît pas la taille réelle du fichier, il signale.
+ * L'ancienne valeur est journalisée, donc la correction se relit et se défait.
+ */
+final class PublishedSheetAuditService
+{
+    private const CHUNK = 300;
+
+    public function __construct(
+        private readonly PublishedTorrentRepository $published,
+        private readonly TorrentReleaseTagsRepository $sheets,
+        private readonly TorrentAttributeRepository $attributes,
+        private readonly ModerationLogService $log,
+    ) {
+    }
+
+    /**
+     * @return array{items: list<array<string, mixed>>, total: int, page: int, pages: int, author: string, authors: list<array{username: string, total: int}>, fixable: int}
+     */
+    public function page(int $page, int $perPage, string $author = ''): array
+    {
+        $author = $author === '' ? '' : UserRepository::canonicalize($author);
+        $divergent = $this->divergent($this->published->active());
+
+        $authors = [];
+        foreach ($divergent as $item) {
+            $authors[$item['uploader_name']] = ($authors[$item['uploader_name']] ?? 0) + 1;
+        }
+        arsort($authors);
+
+        if ($author !== '') {
+            $divergent = array_values(array_filter(
+                $divergent,
+                static fn (array $item): bool => UserRepository::canonicalize($item['uploader_name']) === $author,
+            ));
+        }
+
+        $total = count($divergent);
+        $pages = max(1, (int) ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+
+        return [
+            'items' => array_slice($divergent, ($page - 1) * $perPage, $perPage),
+            'total' => $total,
+            'page' => $page,
+            'pages' => $pages,
+            'author' => $author,
+            'authors' => array_map(
+                static fn (string $name, int $count): array => ['username' => $name, 'total' => $count],
+                array_keys($authors),
+                array_values($authors),
+            ),
+            'fixable' => count(array_filter($divergent, static fn (array $item): bool => $item['fix'] !== null)),
+        ];
+    }
+
+    /**
+     * Aligne la Source de la fiche sur le titre pour les torrents en ligne cochés.
+     *
+     * @param list<int> $torrentIds
+     * @return array{aligned: int, nothing: int}
+     */
+    public function alignMany(array $torrentIds, int $moderatorId): array
+    {
+        $bilan = ['aligned' => 0, 'nothing' => 0];
+        $ids = array_values(array_unique($torrentIds));
+        $lignes = array_column($this->published->byIds($ids), null, 'id');
+        $fiches = $this->sheets->sheetsFor(array_keys($lignes));
+
+        foreach ($ids as $id) {
+            $ligne = $lignes[$id] ?? null;
+            $cible = $ligne === null ? null : TitleSheetChecker::sourceFix($ligne['title'], $fiches[$id] ?? []);
+            $avant = $cible === null ? null : $this->attributes->replaceInGroup($id, 'Source', $cible);
+
+            if ($cible === null || $avant === null) {
+                ++$bilan['nothing'];
+
+                continue;
+            }
+
+            $this->log->record($moderatorId, 'torrent.sheet_source_aligned', 'torrent', $id, implode(', ', $avant) . ' → ' . $cible);
+            ++$bilan['aligned'];
+        }
+
+        return $bilan;
+    }
+
+    /**
+     * @param list<array{id: int, title: string, size_bytes: int, created_at: string, uploader_name: string}> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function divergent(array $rows): array
+    {
+        $found = [];
+
+        foreach (array_chunk($rows, self::CHUNK) as $lot) {
+            $fiches = $this->sheets->sheetsFor(array_map(static fn (array $row): int => $row['id'], $lot));
+
+            foreach ($lot as $row) {
+                $fiche = $fiches[$row['id']] ?? [];
+                $messages = TitleSheetChecker::mismatches($row['title'], $fiche);
+
+                if ($messages === []) {
+                    continue;
+                }
+
+                $row['mismatches'] = $messages;
+                $row['fix'] = TitleSheetChecker::sourceFix($row['title'], $fiche);
+                $found[] = $row;
+            }
+        }
+
+        return $found;
+    }
+}

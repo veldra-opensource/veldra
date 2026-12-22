@@ -78,6 +78,7 @@ use AtlasTorrent\Controllers\Community\TeamUpcomingController;
 use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
 use AtlasTorrent\Controllers\Torrent\CorrectionRequestController;
+use AtlasTorrent\Controllers\Torrent\PublishedSheetController;
 use AtlasTorrent\Controllers\Torrent\SheetSourceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
@@ -733,6 +734,15 @@ $router->group(
 // ─── Modération ──────────────────────────────────────────────────────
 
 $router->get('/moderation', [ModerationController::class, 'index'])->setName('moderation');
+
+// Torrents déjà en ligne dont le titre contredit la fiche.
+$router->group(
+    ['prefix' => '/moderation/fiches', 'middleware' => [RequireTorrentValidate::class]],
+    static function (Router $router): void {
+        $router->get('/', [PublishedSheetController::class, 'index'])->setName('moderation.sheets');
+        $router->post('/aligner', [PublishedSheetController::class, 'alignMany'])->setName('moderation.sheets.align');
+    },
+);
 
 // File de validation.
 $router->group(
