@@ -45,4 +45,14 @@ return static function (TestRunner $test): void {
     $test->same('titre qui dit Remux et fiche BluRay : la fiche passe à Remux', 'BluRay Remux', TitleSheetChecker::sourceFix('Film.2020.MULTi.1080p.REMUX.AVC-GRP', $fiche('WEB-DL')));
     $test->same('titre ambigu : on ne tranche pas', null, TitleSheetChecker::sourceFix('Film.2020.1080p.Remux.HDLight.x264-GRP', $fiche('WEB-DL')));
     $test->same('fiche vide : rien à corriger', null, TitleSheetChecker::sourceFix($titreHdlight, []));
+    $audio = static fn (array $codecs): array => [['group' => 'Source', 'values' => ['BluRay']], ['group' => 'Codec audio', 'values' => $codecs]];
+    $a = static fn (string $titre, array $codecs): int => count(TitleSheetChecker::mismatches($titre, $audio($codecs)));
+    $test->same('audio : le titre dit AAC, la fiche AC3 seul', 1, $a('Film.2009.MULTi.1080p.BluRay.AAC.5.1.x265-G', ['AC3 / DD']));
+    $test->same('audio : HE-AAC et fiche AAC : cohérent', 0, $a('Invictus.2009.MULTi.VFF.1080p.Bluray.HE-AAC.5.1.x265-E.T', ['AAC']));
+    $test->same('audio : la fiche en coche plus que le titre', 0, $a('Film.2009.MULTi.1080p.BluRay.AAC.x265-G', ['AAC', 'AC3 / DD']));
+    $test->same('audio : DDP5.1 et fiche AC3 : divergence', 1, $a('Film.2009.1080p.BluRay.DDP5.1.x265-G', ['AC3 / DD']));
+    $test->same('audio : DTS du titre, fiche DTS-HD MA : cohérent', 0, $a('Film.2009.1080p.BluRay.DTS.x264-G', ['DTS-HD MA']));
+    $test->same('audio : fiche sans codec audio : rien', 0, $a('Film.2009.1080p.BluRay.AAC.x265-G', []));
+    $test->same('audio : « Magnum Opus » ne compte pas', 0, $a('Magnum.Opus.2009.1080p.BluRay.x265-G', ['AAC']));
+    $test->same('audio : message nomme les deux côtés', [true, true], [str_contains(TitleSheetChecker::mismatches('Film.2009.1080p.BluRay.AAC.x265-G', $audio(['FLAC']))[0], 'AAC'), str_contains(TitleSheetChecker::mismatches('Film.2009.1080p.BluRay.AAC.x265-G', $audio(['FLAC']))[0], 'FLAC')]);
 };
