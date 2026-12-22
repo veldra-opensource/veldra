@@ -155,27 +155,35 @@ final class TitleSheetChecker
     }
 
     /**
-     * Codec audio nommé dans le titre mais absent de la fiche.
+     * Codec audio du titre en contradiction nette avec la fiche.
      *
-     * Le contraire (la fiche en coche plus que le titre n'en cite) est normal :
-     * un titre ne nomme souvent qu'une piste. Fiche vide : on ne dit rien.
+     * Une release MULTi a souvent plusieurs pistes (TrueHD d'origine, AC3 en
+     * français) et le titre comme la fiche n'en nomment que certaines : on ne
+     * signale donc que le cas sans équivoque, un seul codec dans le titre et un
+     * seul coché dans la fiche, qui ne s'accordent pas. Fiche vide : rien.
      *
      * @param list<string> $values
      */
     private static function audioMismatch(string $title, array $values): ?string
     {
-        if ($values === []) {
+        if (count($values) !== 1) {
             return null;
         }
         preg_match_all('/(?<![A-Za-z0-9])(he-aac|aac|ac-?3|e-?ac-?3|ddp|dd\+|truehd|flac|dts-x|dtsx|dts-hd(?:\.?ma)?|dtshd|dts)(?![A-Za-z])/i', $title, $m);
         $missing = [];
+        $familles = [];
         foreach ($m[1] as $word) {
             $accepted = self::AUDIO_TOKENS[strtolower($word)] ?? null;
-            if ($accepted !== null && array_intersect($accepted, $values) === []) {
+            if ($accepted === null) {
+                continue;
+            }
+            $familles[implode('|', $accepted)] = true;
+            if (array_intersect($accepted, $values) === []) {
                 $missing[strtoupper($word)] = true;
             }
         }
-        if ($missing === []) {
+        // Plusieurs codecs dans le titre : plusieurs pistes, la fiche peut n'en porter qu'une.
+        if ($missing === [] || count($familles) !== 1) {
             return null;
         }
 

@@ -49,6 +49,8 @@ return static function (TestRunner $test): void {
     $a = static fn (string $titre, array $codecs): int => count(TitleSheetChecker::mismatches($titre, $audio($codecs)));
     $test->same('audio : le titre dit AAC, la fiche AC3 seul', 1, $a('Film.2009.MULTi.1080p.BluRay.AAC.5.1.x265-G', ['AC3 / DD']));
     $test->same('audio : HE-AAC et fiche AAC : cohérent', 0, $a('Invictus.2009.MULTi.VFF.1080p.Bluray.HE-AAC.5.1.x265-E.T', ['AAC']));
+    $test->same('audio : plusieurs codecs dans le titre, fiche différente : on ne tranche pas', 0, $a('Film.2018.MULTi.2160p.BluRay.REMUX.DTS-HD.MA.AC3.HEVC-G', ['DTS']));
+    $test->same('audio : titre TrueHD, fiche à plusieurs pistes : on ne tranche pas', 0, $a('Coco.2017.MULTi.2160p.BluRay.REMUX.HEVC.TRUEHD.Atmos-G', ['DTS', 'E-AC3 / DD+', 'AC3 / DD']));
     $test->same('audio : la fiche en coche plus que le titre', 0, $a('Film.2009.MULTi.1080p.BluRay.AAC.x265-G', ['AAC', 'AC3 / DD']));
     $test->same('audio : DDP5.1 et fiche AC3 : divergence', 1, $a('Film.2009.1080p.BluRay.DDP5.1.x265-G', ['AC3 / DD']));
     $test->same('audio : DTS du titre, fiche DTS-HD MA : cohérent', 0, $a('Film.2009.1080p.BluRay.DTS.x264-G', ['DTS-HD MA']));
