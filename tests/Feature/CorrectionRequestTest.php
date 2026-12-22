@@ -105,6 +105,8 @@ return static function (TestRunner $test): void {
         $idsDe = static fn (array $page): array => array_map(static fn (array $i): int => (int) $i['id'], $page['items']);
         $correction = $file->page(1, 500, 'correction');
         $test->assert('filtre « correction » : A1 et A2, pas B1', in_array($a1, $idsDe($correction), true) && in_array($a2, $idsDe($correction), true) && !in_array($b1, $idsDe($correction), true));
+        $principale = $idsDe($file->page(1, 500, ''));
+        $test->assert('liste principale (Tous) : ni A1 ni A2, mais B1', !in_array($a1, $principale, true) && !in_array($a2, $principale, true) && in_array($b1, $principale, true));
         $test->assert('« Prêts à valider » ne contient plus A1 ni A2', array_intersect([$a1, $a2], $idsDe($file->page(1, 500, 'seed')) + $idsDe($file->page(1, 500, 'unknown')) + $idsDe($file->page(1, 500, 'no_seed'))) === []);
         $test->assert('la date de demande est donnée à la vue', ($correction['items'][0]['correction_requested_at'] ?? null) !== null);
 

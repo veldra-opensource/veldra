@@ -66,6 +66,34 @@ abstract class Controller
     }
 
     /**
+     * Retour à une liste en gardant sa page et ses filtres.
+     *
+     * `back()` ne garde que le chemin et ramène à la page 1 ; ici, quand
+     * l'action part bien de cette liste, la requête (`?page=3&seed=seed`) est
+     * conservée. Le chemin est fixé par l'appelant : un Referer d'ailleurs, ou
+     * absent, ramène simplement à la liste.
+     */
+    protected function backToList(Request $request, string $listPath): RedirectResponse
+    {
+        $referer = $request->header('Referer');
+
+        if ($referer !== null && parse_url($referer, PHP_URL_PATH) === $listPath) {
+            $host = parse_url($referer, PHP_URL_HOST);
+            $query = parse_url($referer, PHP_URL_QUERY);
+
+            // L'en-tête Host est un nom nu (« veldra.cc », parfois avec un port), pas une URL.
+            $propre = strtolower((string) preg_replace('/:\d+$/', '', (string) $request->header('Host')));
+            $memeSite = $host === null || strtolower((string) $host) === $propre;
+
+            if ($memeSite && is_string($query) && $query !== '') {
+                return $this->redirect($listPath . '?' . $query);
+            }
+        }
+
+        return $this->redirect($listPath);
+    }
+
+    /**
      * Valide les entrées de la requête et retourne les données propres.
      *
      * @param array<string, string> $rules

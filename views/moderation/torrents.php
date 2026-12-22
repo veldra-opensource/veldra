@@ -44,15 +44,12 @@ $SEED_LABELS = [
     <section class="card">
         <nav class="queue__seed-counts" aria-label="Filtrer les publications par état du seed">
             <?php foreach ([
-                '' => ['Tous', array_sum($seedCounts)],
+                '' => ['Tous', array_sum($seedCounts) - ($seedCounts['correction'] ?? 0)],
                 'seed' => ['Prêts à valider', $seedCounts['seed']],
                 'no_seed' => ['Validation bloquée : sans seed', $seedCounts['no_seed']],
                 'unknown' => ['Seed non vérifiable', $seedCounts['unknown']],
                 'correction' => ['Correction demandée', $seedCounts['correction'] ?? 0],
             ] as $key => [$label, $count]) : ?>
-                <?php if ($key === 'correction' && $count === 0 && $seedFilter !== 'correction') : ?>
-                    <?php continue; ?>
-                <?php endif; ?>
                 <a class="button button--small <?= $seedFilter === $key ? 'button--primary' : 'button--ghost' ?>"
                    href="/moderation/torrents<?= $key === '' ? '' : '?seed=' . e($key) ?>"
                    <?= $seedFilter === $key ? 'aria-current="page"' : '' ?>>
@@ -67,7 +64,11 @@ $SEED_LABELS = [
     <?= $view->include('components.empty', [
         'icon' => 'inbox',
         'title' => $seedFilter === '' ? 'La file est vide' : 'Aucune publication dans ce filtre',
-        'text' => $seedFilter === '' ? 'Toutes les publications ont été traitées.' : 'Choisissez Tous pour afficher les autres publications.',
+        'text' => $seedFilter === ''
+            ? (($seedCounts['correction'] ?? 0) > 0
+                ? 'Il ne reste que des publications en attente de correction : voir l’onglet « Correction demandée ».'
+                : 'Toutes les publications ont été traitées.')
+            : 'Choisissez Tous pour afficher les autres publications.',
     ]) ?>
 <?php else : ?>
     <form id="queue-bulk" method="post" action="/moderation/torrents/valider-masse" class="queue__bulk">
