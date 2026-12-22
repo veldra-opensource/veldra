@@ -77,6 +77,44 @@ return static function (TestRunner $test): void {
         $config->set('migration.torrents_path', $dossier);
         $config->set('migration.images_path', '');
 
+        $tracker = new class implements \AtlasTorrent\Core\Http\HttpClientInterface {
+            public bool $dropAcknowledgement = false;
+            public array $attempts = [];
+            public array $registrations = [];
+
+            public function get(string $url, array $headers = []): array
+            {
+                return ['ok' => true, 'status' => 200, 'body' => '{}'];
+            }
+
+            public function getMany(array $urls, array $headers = []): array
+            {
+                return array_map(fn (string $url): array => $this->get($url, $headers), $urls);
+            }
+
+            public function post(string $url, array $payload, array $headers = []): array
+            {
+                if (parse_url($url, PHP_URL_PATH) === '/api/internal/torrents') {
+                    $id = (int) $payload['torrent_id'];
+                    $this->attempts[] = $id;
+                    $this->registrations[$id] = $payload['info_hash'];
+
+                    if ($this->dropAcknowledgement) {
+                        return ['ok' => false, 'status' => 503, 'body' => ''];
+                    }
+                }
+
+                return ['ok' => true, 'status' => 200, 'body' => '{}'];
+            }
+
+            public function delete(string $url, array $headers = []): array
+            {
+                return ['ok' => true, 'status' => 200, 'body' => '{}'];
+            }
+        };
+        $config->set('tracker.api.url', 'https://tracker.test');
+        $config->set('tracker.api.key', 'une-cle-locale-de-test');
+        $container->instance(\AtlasTorrent\Core\Http\HttpClientInterface::class, $tracker);
         $roleId = (int) $web->scalar('SELECT `id` FROM `roles` WHERE `name` = \'member\' LIMIT 1');
         $creer = static function (string $nom) use ($web, $roleId, &$users): int {
             $web->execute(
@@ -90,6 +128,13 @@ return static function (TestRunner $test): void {
         $alice = $creer('DefAlice_' . $suffixe);
         $bob = $creer('DefBob_' . $suffixe);
 
+        $batches = new \AtlasTorrent\Repositories\Migration\DeferredMigrationBatchRepository($web);
+        $test->same('aucun accès à la migration sans délégation', false, $batches->canHelp($alice, $bob));
+        $batches->grantHelp($alice, $bob);
+        $test->same('la délégation autorise le compte ciblé', true, $batches->canHelp($alice, $bob));
+        $test->same('la délégation ne donne aucun droit réciproque', false, $batches->canHelp($bob, $alice));
+        $batches->revokeHelp($alice, $bob);
+        $test->same('la révocation retire immédiatement le droit', false, $batches->canHelp($alice, $bob));
         // Une catégorie ouverte à tous, et de quoi satisfaire ses attributs obligatoires.
         $categorie = (int) $web->scalar(
             'SELECT c.`id` FROM `torrent_categories` c WHERE c.`is_active` = 1
@@ -157,13 +202,12 @@ return static function (TestRunner $test): void {
         $items = array_filter($apercu->forUser($alice, $saisies), static fn (array $i): bool => $i['include']);
         $test->same('les deux fiches cochées sont complètes', [[], []], array_values(array_map(static fn (array $i): array => $i['missing'], $items)));
 
-        $session = new InMemorySession();
-        $service = static fn (): DeferredMigrationService => new DeferredMigrationService(
+        $service = static fn (?Connection $batchConnection = null): DeferredMigrationService => new DeferredMigrationService(
             $depot,
             $container->make(LegacyTorrentImporter::class),
             $container->make(LegacyTorrentRepository::class),
             $container->make(TorrentFavoriteRepository::class),
-            $session,
+            new \AtlasTorrent\Repositories\Migration\DeferredMigrationBatchRepository($batchConnection ?? $web),
             1,
         );
         $service()->queue($alice, $items, 0);
@@ -174,8 +218,13 @@ return static function (TestRunner $test): void {
         $test->same('un premier lot publie une fiche', [1, 2, false], [$premier['processed'], $premier['total'], $premier['done']]);
         $test->same('la fiche publiée est partie du registre', 1, (int) $registry->scalar('SELECT COUNT(*) FROM `migration_pending_torrents` WHERE `legacy_torrent_id` IN (101, 102)'));
 
-        // « Interruption » : un autre service reprend le même lot, puis rejoue la première fiche.
-        $suite = $service()->step($alice);
+        // Reconnexion après la première fiche : nouveau service et nouvelle connexion MariaDB.
+        $reconnected = new Connection(
+            (array) $config->get('database.connections.web', []),
+            $container->make(AtlasTorrent\Core\Log\Logger::class),
+        );
+        $tracker->dropAcknowledgement = true;
+        $suite = $service($reconnected)->step($alice);
         $test->same('la reprise termine le lot', [2, true], [$suite['processed'], $suite['done']]);
 
         $combien = static fn (string $hash): int => (int) $web->scalar('SELECT COUNT(*) FROM `torrents` WHERE `info_hash` = :h', ['h' => $hash]);
@@ -188,6 +237,21 @@ return static function (TestRunner $test): void {
         ]);
         $test->same('le bilan compte deux fiches', 2, (int) $registry->scalar('SELECT `torrents_migrated` FROM `account_migrations` WHERE `legacy_user_id` = 1'));
 
+        $trackerState = $container->make(\AtlasTorrent\Repositories\TrackerSyncStateRepository::class);
+        $test->same('le tracker a reçu les deux fiches avant la coupure de la réponse', $torrentIds, $tracker->attempts);
+        $test->same('seule la fiche sans accusé de réception attend le tracker', [false, true], [
+            $trackerState->unsyncedSince($torrentIds[0]) !== null,
+            $trackerState->unsyncedSince($torrentIds[1]) !== null,
+        ]);
+        $tracker->dropAcknowledgement = false;
+        $container->make(\AtlasTorrent\Services\TrackerSyncService::class)->retryUnsyncedTorrents();
+        $migrationAttempts = array_values(array_intersect($tracker->attempts, $torrentIds));
+        $test->same('la reprise tracker renvoie uniquement la deuxième fiche', [...$torrentIds, $torrentIds[1]], $migrationAttempts);
+        $test->same('une seule inscription par fiche côté tracker simulé', [$fiches[101], $fiches[102]], [
+            $tracker->registrations[$torrentIds[0]],
+            $tracker->registrations[$torrentIds[1]],
+        ]);
+        $test->same('le tracker a confirmé la seconde fiche', null, $trackerState->unsyncedSince($torrentIds[1]));
         // Plantage entre la publication et le retrait du registre : la ligne revient, la fiche existe déjà.
         $registry->execute(
             'INSERT INTO `migration_pending_torrents` (`legacy_user_id`, `user_id`, `legacy_torrent_id`, `kind`, `reason`) VALUES (1, :u, 101, \'uploads\', \'x\')',
@@ -218,7 +282,7 @@ return static function (TestRunner $test): void {
         $encore = $service()->step($bob);
         $test->same('la fiche toujours incomplète repasse en erreur, sans rien publier', [1, 0], [$encore['failed'], $combien($fiches[201])]);
         $service()->retryFailed($bob);
-        $session->put('migration.deferred_batch', ['user_id' => $bob, 'total' => 0, 'queue' => [], 'failed' => []]);
+        (new \AtlasTorrent\Repositories\Migration\DeferredMigrationBatchRepository($web))->save($bob, ['user_id' => $bob, 'total' => 0, 'queue' => [], 'failed' => []]);
         $test->same('sans erreur, le réessai ne fait rien', false, $service()->retryFailed($bob));
 
         // --- Affichage d'une fiche ---

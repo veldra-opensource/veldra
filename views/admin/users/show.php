@@ -10,6 +10,7 @@ declare(strict_types=1);
  *
  * @var AtlasTorrent\Core\View\View $view
  * @var array<string, mixed> $data
+ * @var array{total: int, remaining: int, failed: int} $migrationProgress
  * @var array<int, string> $levels
  * @var array<int, array<string, mixed>> $roles
  * @var string $csrfToken
@@ -40,6 +41,36 @@ foreach ($roles as $r) {
         </p>
     </div>
 </header>
+
+<section class="card" id="suivi-migration">
+    <h3 class="settings__section">Suivi de la reprise des fiches</h3>
+    <p class="field__hint">
+        Désigne un compte qui peut suivre l'avancement de la reprise des fiches
+        de ce membre et remettre les échecs en file. Le lien à lui donner :
+        <a href="/migration/suivi/<?= e($user->id) ?>">/migration/suivi/<?= e($user->id) ?></a>.
+    </p>
+    <dl class="stat-grid">
+        <div class="stat-mini">
+            <dt class="stat-mini__label">Fiches dans le lot</dt>
+            <dd class="stat-mini__value"><?= e((string) $migrationProgress['total']) ?></dd>
+        </div>
+        <div class="stat-mini">
+            <dt class="stat-mini__label">Restantes</dt>
+            <dd class="stat-mini__value"><?= e((string) $migrationProgress['remaining']) ?></dd>
+        </div>
+        <div class="stat-mini">
+            <dt class="stat-mini__label">En erreur</dt>
+            <dd class="stat-mini__value"><?= e((string) $migrationProgress['failed']) ?></dd>
+        </div>
+    </dl>
+    <form method="post" action="/administration/utilisateurs/<?= e($user->id) ?>/suivi-migration">
+        <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <label class="field__label" for="migration-helper">Pseudo de l'aidant</label>
+        <input class="field__input" id="migration-helper" name="helper" required maxlength="32">
+        <button type="submit" class="button button--primary" name="action" value="grant">Accorder l'accès</button>
+        <button type="submit" class="button button--ghost" name="action" value="revoke">Retirer l'accès</button>
+    </form>
+</section>
 
 <section class="card">
     <h3 class="settings__section">Compte</h3>

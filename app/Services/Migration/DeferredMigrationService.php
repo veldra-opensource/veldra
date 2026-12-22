@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Migration;
 
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
-use AtlasTorrent\Core\Session\SessionStore;
+use AtlasTorrent\Repositories\Migration\DeferredMigrationBatchRepository;
 use AtlasTorrent\Repositories\Legacy\LegacyTorrentRepository;
 use AtlasTorrent\Repositories\Migration\MigrationRegistryRepository;
 use AtlasTorrent\Repositories\TorrentFavoriteRepository;
@@ -24,14 +24,12 @@ use AtlasTorrent\Repositories\TorrentFavoriteRepository;
  */
 final class DeferredMigrationService
 {
-    private const BATCH = 'migration.deferred_batch';
-
     public function __construct(
         private readonly MigrationRegistryRepository $registry,
         private readonly LegacyTorrentImporter $importer,
         private readonly LegacyTorrentRepository $legacy,
         private readonly TorrentFavoriteRepository $favorites,
-        private readonly SessionStore $session,
+        private readonly DeferredMigrationBatchRepository $batches,
         private readonly int $batchSize = 3,
     ) {
     }
@@ -39,9 +37,7 @@ final class DeferredMigrationService
     /** @return array{user_id: int, total: int, queue: array<int, array<string, mixed>>, failed?: array<int, array<string, mixed>>}|null */
     public function batch(int $userId): ?array
     {
-        $batch = $this->session->get(self::BATCH);
-
-        return is_array($batch) && ($batch['user_id'] ?? null) === $userId ? $batch : null;
+        return $this->batches->find($userId);
     }
 
     /**
@@ -49,15 +45,21 @@ final class DeferredMigrationService
      */
     public function queue(int $userId, array $items, int $teamId): void
     {
-        $queue = [];
+        $this->batches->exclusively($userId, function () use ($userId, $items, $teamId) {
+            if (($this->batch($userId)['queue'] ?? []) !== []) {
+                return;
+            }
 
-        foreach ($items as $item) {
-            $answers = $item['proposal'];
-            $answers['team_id'] = $teamId > 0 ? $teamId : null;
-            $queue[] = ['id' => (int) $item['id'], 'answers' => $answers];
-        }
+            $queue = [];
 
-        $this->session->put(self::BATCH, ['user_id' => $userId, 'total' => count($queue), 'queue' => $queue, 'failed' => []]);
+            foreach ($items as $item) {
+                $answers = $item['proposal'];
+                $answers['team_id'] = $teamId > 0 ? $teamId : null;
+                $queue[] = ['id' => (int) $item['id'], 'answers' => $answers];
+            }
+
+            $this->batches->save($userId, ['user_id' => $userId, 'total' => count($queue), 'queue' => $queue, 'failed' => []]);
+        });
     }
 
     /**
@@ -67,18 +69,20 @@ final class DeferredMigrationService
      */
     public function retryFailed(int $userId): bool
     {
-        $batch = $this->batch($userId);
+        return $this->batches->exclusively($userId, function () use ($userId) {
+            $batch = $this->batch($userId);
 
-        if ($batch === null || $batch['queue'] !== [] || empty($batch['failed'])) {
-            return false;
-        }
+            if ($batch === null || $batch['queue'] !== [] || empty($batch['failed'])) {
+                return false;
+            }
 
-        $batch['queue'] = $batch['failed'];
-        $batch['total'] = count($batch['queue']);
-        $batch['failed'] = [];
-        $this->session->put(self::BATCH, $batch);
+            $batch['queue'] = $batch['failed'];
+            $batch['total'] = count($batch['queue']);
+            $batch['failed'] = [];
+            $this->batches->save($userId, $batch);
 
-        return true;
+            return true;
+        });
     }
 
     /**
@@ -88,41 +92,43 @@ final class DeferredMigrationService
      */
     public function step(int $userId): ?array
     {
-        $batch = $this->batch($userId);
+        return $this->batches->exclusively($userId, function () use ($userId) {
+            $batch = $this->batch($userId);
 
-        if ($batch === null) {
-            return null;
-        }
-
-        $items = [];
-
-        foreach (array_slice($batch['queue'], 0, max(1, $this->batchSize)) as $entry) {
-            try {
-                $result = $this->complete($userId, (int) $entry['id'], $entry['answers']);
-            } catch (ForbiddenException $error) {
-                $result = ['status' => LegacyTorrentImporter::SKIPPED, 'pending' => false, 'detail' => $error->getMessage()];
+            if ($batch === null) {
+                return null;
             }
 
-            $items[] = [
-                'name' => (string) $entry['answers']['title'],
-                'status' => $result['status'],
-                'pending' => $result['pending'],
-                'detail' => $result['detail'],
+            $items = [];
+
+            foreach (array_slice($batch['queue'], 0, max(1, $this->batchSize)) as $entry) {
+                try {
+                    $result = $this->complete($userId, (int) $entry['id'], $entry['answers']);
+                } catch (ForbiddenException $error) {
+                    $result = ['status' => LegacyTorrentImporter::SKIPPED, 'pending' => false, 'detail' => $error->getMessage()];
+                }
+
+                $items[] = [
+                    'name' => (string) $entry['answers']['title'],
+                    'status' => $result['status'],
+                    'pending' => $result['pending'],
+                    'detail' => $result['detail'],
+                ];
+                if (in_array($result['status'], [LegacyTorrentImporter::SKIPPED, LegacyTorrentImporter::INCOMPLETE], true)) {
+                    $batch['failed'][] = $entry;
+                }
+                array_shift($batch['queue']);
+                $this->batches->save($userId, $batch);
+            }
+
+            return [
+                'done' => $batch['queue'] === [],
+                'processed' => $batch['total'] - count($batch['queue']),
+                'total' => $batch['total'],
+                'failed' => count($batch['failed'] ?? []),
+                'items' => $items,
             ];
-            if (in_array($result['status'], [LegacyTorrentImporter::SKIPPED, LegacyTorrentImporter::INCOMPLETE], true)) {
-                $batch['failed'][] = $entry;
-            }
-            array_shift($batch['queue']);
-            $this->session->put(self::BATCH, $batch);
-        }
-
-        return [
-            'done' => $batch['queue'] === [],
-            'processed' => $batch['total'] - count($batch['queue']),
-            'total' => $batch['total'],
-            'failed' => count($batch['failed'] ?? []),
-            'items' => $items,
-        ];
+        });
     }
 
     /**
