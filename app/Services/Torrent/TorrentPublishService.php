@@ -319,6 +319,9 @@ final class TorrentPublishService
             && !$this->permissions->has($userId, 'torrent.edit_any')
             && in_array((string) $torrent['status'], ['active', 'removed'], true);
 
+        // L'auteur répond à une demande de correction du staff : celui-ci en est prévenu.
+        $correctionAttendue = $estAuteur && ($torrent['correction_requested_at'] ?? null) !== null;
+
         // Un nouveau .nfo remplace la fiche ; sans fichier, elle reste en l'état.
         $nfo = trim((string) ($data['nfo'] ?? '')) === '' ? '' : $this->nfoReader->read((string) $data['nfo']);
 
@@ -332,7 +335,14 @@ final class TorrentPublishService
             $freeleech,
             $revalidation,
             $nfo,
+            $estAuteur,
         ): void {
+            // L'auteur a repris sa publication : la correction demandée est
+            // faite (ou tentée), elle rejoint la file normale du staff.
+            if ($estAuteur) {
+                $this->publications->clearCorrectionRequest($torrentId);
+            }
+
             $this->publications->updateDetails($torrentId, [
                 'category_id' => $categoryId,
                 'team_id' => $teamId,
@@ -365,6 +375,10 @@ final class TorrentPublishService
                 );
             }
         });
+
+        if ($correctionAttendue) {
+            $this->validation->notifyCorrectionDone($userId, $torrentId, trim((string) $data['title']));
+        }
 
         if ($revalidation) {
             $this->log->record(

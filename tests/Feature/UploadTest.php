@@ -572,7 +572,24 @@ return static function (TestRunner $test): void {
         // `pending` ne dit que « vient de repasser en validation » (faux ici),
         // `status` dit où il est. Le contrôleur s'en sert pour ne pas renvoyer
         // l'auteur vers une fiche de catalogue qui répond 404.
+        $connection->execute(
+            'UPDATE `torrents` SET `correction_requested_at` = NOW() WHERE `id` = :id',
+            ['id' => $direct['id']],
+        );
         $secondeMiseAJour = $publisher->update($direct['id'], $uploader, $champs);
+        $test->same(
+            'la modification par l\'auteur lève la demande de correction',
+            null,
+            $connection->scalar('SELECT `correction_requested_at` FROM `torrents` WHERE `id` = :id', ['id' => $direct['id']]),
+        );
+        $test->assert(
+            'le staff est prévenu de la correction',
+            (int) $connection->scalar(
+                "SELECT COUNT(*) FROM `notifications` WHERE `type` = 'torrent.correction_done' AND `subject_id` = :id",
+                ['id' => $direct['id']],
+            ) > 0,
+        );
+        $connection->execute("DELETE FROM `notifications` WHERE `type` = 'torrent.correction_done' AND `subject_id` = :id", ['id' => $direct['id']]);
         $test->assert(
             'une seconde modification ne repasse pas un dépôt déjà en attente',
             !$secondeMiseAJour['pending'],

@@ -307,6 +307,15 @@ final class TorrentPublishRepository extends Repository
         );
     }
 
+    /** L'auteur a modifié sa publication : plus de correction en attente de sa part. */
+    public function clearCorrectionRequest(int $torrentId): void
+    {
+        $this->connection->execute(
+            'UPDATE `torrents` SET `correction_requested_at` = NULL WHERE `id` = :id',
+            ['id' => $torrentId],
+        );
+    }
+
     /** Note qu'une correction vient d'être demandée à l'auteur de cette publication. */
     public function markCorrectionRequested(int $torrentId): void
     {

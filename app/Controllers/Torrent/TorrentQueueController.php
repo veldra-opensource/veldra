@@ -63,6 +63,7 @@ final class TorrentQueueController extends Controller
         // qui menaient ici, sont vues.
         $this->notifications->markQueueSeen((int) $this->auth->id(), 'torrent.submitted');
         $this->notifications->markQueueSeen((int) $this->auth->id(), 'torrent.possible_duplicate');
+        $this->notifications->markQueueSeen((int) $this->auth->id(), 'torrent.correction_done');
 
         return $this->render('moderation.torrents', [
             'title' => 'Torrents en attente',

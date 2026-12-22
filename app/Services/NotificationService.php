@@ -78,6 +78,7 @@ final class NotificationService
         // Les alertes staff ne se coupent pas : une file d'attente non traitée
         // doit toujours remonter, quelles que soient les préférences.
         'torrent.submitted' => ['label' => 'torrent à valider', 'group' => 'moderation', 'preference' => null],
+        'torrent.correction_done' => ['label' => 'publication corrigée par son auteur', 'group' => 'moderation', 'preference' => null],
         'torrent.possible_duplicate' => ['label' => 'doublon possible à vérifier', 'group' => 'moderation', 'preference' => null],
         'support.submitted' => ['label' => 'demande d\'aide reçue', 'group' => 'moderation', 'preference' => null],
         'chat.staff_called' => ['label' => 'appel au staff dans le chat', 'group' => 'moderation', 'preference' => null],

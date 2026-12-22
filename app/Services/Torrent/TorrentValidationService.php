@@ -79,6 +79,25 @@ final class TorrentValidationService
         }
     }
 
+    /**
+     * Prévient le staff qu'un auteur a repris une publication pour laquelle
+     * une correction avait été demandée : elle est de nouveau à relire.
+     */
+    public function notifyCorrectionDone(int $uploaderId, int $torrentId, string $title): void
+    {
+        foreach ($this->permissions->userIdsWith('torrent.validate') as $staffId) {
+            $this->notifications->notify(
+                $staffId,
+                'torrent.correction_done',
+                sprintf('Corrigé par son auteur : « %s »', $title),
+                '/moderation/torrents',
+                $uploaderId,
+                'torrent',
+                $torrentId,
+            );
+        }
+    }
+
     /** Met en ligne les dépôts différés dont le tracker confirme le seed. */
     public function publishConfirmedSeeds(): int
     {
