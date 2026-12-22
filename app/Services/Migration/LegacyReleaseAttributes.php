@@ -57,6 +57,13 @@ final class LegacyReleaseAttributes
             }
             $grouped += $agreed ?? [];
 
+            // En dernier : la taille mesurée dans le NFO ne remplace jamais ce que
+            // le titre ou les fichiers disent déjà, elle comble seulement le vide.
+            $measured = MediaInfoReader::resolutionSlug((string) ($legacy['nfo'] ?? ''));
+            if ($measured !== null && !isset($grouped['resolution'])) {
+                $grouped['resolution'] = [$measured];
+            }
+
             if ($categorySlug === 'series') {
                 $episode = (string) ($legacy['episode'] ?? '');
                 if (preg_match('/\b(?:série complète|complete series)\b/ui', $title) === 1) {
