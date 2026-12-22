@@ -150,6 +150,16 @@ $SEED_LABELS = [
                                     </span>
                                 </p>
                             <?php endforeach; ?>
+                            <?php if (($item['sheet_source_fix'] ?? null) !== null) : ?>
+                                <form class="queue__title-fix" method="post"
+                                      action="/moderation/torrents/<?= e($item['id']) ?>/aligner-source">
+                                    <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                                    <button class="button button--ghost button--small" type="submit"
+                                            title="Remplace la source de la fiche par celle du titre ; à utiliser si le titre est le bon">
+                                        Mettre la fiche sur « <?= e($item['sheet_source_fix']) ?> »
+                                    </button>
+                                </form>
+                            <?php endif; ?>
                             <?php if (($item['naming_missing'] ?? []) !== []) : ?>
                                 <p class="queue__meta">
                                     <span class="badge badge--warning" title="Convention de nommage vidéo : voir le wiki, page Publier">

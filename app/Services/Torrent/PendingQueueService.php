@@ -91,6 +91,7 @@ final class PendingQueueService
             // Ce que l'auteur a coché à l'envoi, à comparer au titre.
             $item['sheet'] = $fiches[(int) $item['id']] ?? [];
             $item['sheet_mismatch'] = TitleSheetChecker::mismatches((string) $item['title'], $item['sheet']);
+            $item['sheet_source_fix'] = TitleSheetChecker::sourceFix((string) $item['title'], $item['sheet']);
             $item['naming_missing'] = TitleConventionChecker::missing((string) $item['title']);
             $item['naming_suggestion'] = TitleConventionChecker::suggestion((string) $item['title']);
         }

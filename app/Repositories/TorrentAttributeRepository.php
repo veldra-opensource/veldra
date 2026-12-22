@@ -376,6 +376,51 @@ final class TorrentAttributeRepository extends Repository
     }
 
     /**
+     * Remplace, pour un torrent, la valeur qu'il porte dans un groupe par une
+     * autre valeur du même groupe (ex. Source : « BluRay Remux » → « BluRay »).
+     *
+     * @return list<string>|null Anciennes valeurs, null si le torrent n'a rien
+     *                           dans ce groupe ou si la nouvelle valeur n'existe pas.
+     */
+    public function replaceInGroup(int $torrentId, string $groupName, string $valueName): ?array
+    {
+        $actuelles = $this->connection->select(
+            'SELECT v.`id`, v.`group_id`, v.`name`
+             FROM `torrent_attributes` ta
+             JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE ta.`torrent_id` = :torrent_id AND g.`name` = :group_name',
+            ['torrent_id' => $torrentId, 'group_name' => $groupName],
+        );
+
+        if ($actuelles === []) {
+            return null;
+        }
+
+        $cible = $this->connection->scalar(
+            'SELECT `id` FROM `torrent_attribute_values` WHERE `group_id` = :group_id AND `name` = :name LIMIT 1',
+            ['group_id' => (int) $actuelles[0]['group_id'], 'name' => $valueName],
+        );
+
+        if ($cible === null || $cible === false) {
+            return null;
+        }
+
+        foreach ($actuelles as $ligne) {
+            $this->connection->execute(
+                'DELETE FROM `torrent_attributes` WHERE `torrent_id` = :torrent_id AND `value_id` = :value_id',
+                ['torrent_id' => $torrentId, 'value_id' => (int) $ligne['id']],
+            );
+        }
+        $this->connection->execute(
+            'INSERT IGNORE INTO `torrent_attributes` (`torrent_id`, `value_id`) VALUES (:torrent_id, :value_id)',
+            ['torrent_id' => $torrentId, 'value_id' => (int) $cible],
+        );
+
+        return array_map(static fn (array $ligne): string => (string) $ligne['name'], $actuelles);
+    }
+
+    /**
      * @param array<int, int> $valueIds
      */
     public function attach(int $torrentId, array $valueIds): void
