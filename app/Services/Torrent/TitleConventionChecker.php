@@ -50,6 +50,26 @@ final class TitleConventionChecker
     }
 
     /**
+     * Texte collé après le nom du groupe (« …x265-QTZ.Back.To.The.Future »).
+     *
+     * Souvent un second nom recopié par un outil. Prudent : il faut une
+     * résolution avant le groupe, puis au moins trois mots commençant par une
+     * lettre jusqu'à la fin ; un titre sans suite de ce genre ne dit rien.
+     *
+     * @return array{clean: string, trailing: string}|null Titre sans la suite, et la suite.
+     */
+    public static function trailingText(string $title): ?array
+    {
+        $title = trim($title);
+
+        if (preg_match('/^(.*(?:480|576|720|1080|2160|4320)[pi]\b.*-[A-Za-z0-9]{2,})((?:\.[A-Za-z][A-Za-z0-9]*){3,})$/s', $title, $m) !== 1) {
+            return null;
+        }
+
+        return ['clean' => $m[1], 'trailing' => $m[2]];
+    }
+
+    /**
      * Le titre dans le bon ordre, quand il peut être rangé sans rien perdre.
      *
      * Null si le titre est déjà bien rangé, n'est pas une vidéo, ou ne peut pas

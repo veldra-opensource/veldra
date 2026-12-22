@@ -50,6 +50,27 @@ final class PublishedSheetController extends Controller
         ]);
     }
 
+    /** Renomme un torrent en ligne : le titre précédent est journalisé. */
+    public function rename(Request $request): Response
+    {
+        $resultat = $this->audit->rename(
+            (int) $request->route('id'),
+            (string) $request->string('previous'),
+            (string) $request->string('title'),
+            (int) $this->auth->id(),
+        );
+
+        match ($resultat) {
+            PublishedSheetAuditService::RENAMED => $this->flash('success', 'Titre corrigé.'),
+            PublishedSheetAuditService::TAKEN => $this->flash('error', 'Un autre torrent porte déjà ce titre : rien n’est changé.'),
+            PublishedSheetAuditService::INVALID => $this->flash('error', 'Le titre est vide ou dépasse 255 caractères.'),
+            PublishedSheetAuditService::GONE => $this->flash('error', 'Ce torrent n’est plus en ligne.'),
+            default => $this->flash('error', 'Le titre n’a pas changé, ou quelqu’un l’a modifié entre-temps : rechargez la page.'),
+        };
+
+        return $this->backToList($request, '/moderation/fiches');
+    }
+
     public function alignMany(Request $request): Response
     {
         $raw = $request->input('torrent_ids');

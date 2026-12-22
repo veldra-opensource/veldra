@@ -21,6 +21,8 @@ declare(strict_types=1);
 
 $libelles = [
     'torrent.approved' => 'Torrent mis en ligne',
+    'torrent.title_renamed' => 'Titre corrigé à la main',
+    'torrent.sheet_source_aligned' => 'Source de la fiche alignée sur le titre',
     'torrent.rejected' => 'Torrent refusé',
     'torrent.auto_approved_after_seed' => 'Torrent validé automatiquement après mise en seed',
     'torrent.auto_rejected' => 'Torrent refusé automatiquement (sans seed)',
