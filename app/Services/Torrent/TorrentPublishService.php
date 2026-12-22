@@ -10,6 +10,7 @@ use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
 use AtlasTorrent\Core\Exceptions\UploadException;
 use AtlasTorrent\Core\Text\Markdown;
+use AtlasTorrent\Repositories\ModuleBanRepository;
 use AtlasTorrent\Repositories\SettingRepository;
 use AtlasTorrent\Repositories\TeamRepository;
 use AtlasTorrent\Repositories\TorrentAttributeRepository;
@@ -51,7 +52,19 @@ final class TorrentPublishService
         // arguments positionnels, le stockage du dictionnaire est arrivé après.
         private readonly ?TorrentMetainfoStore $metainfoStore = null,
         private readonly ?ContentRequestService $contentRequests = null,
+        private readonly ?ModuleBanRepository $bans = null,
     ) {
+    }
+
+    /**
+     * Le staff a-t-il suspendu les envois de ce membre ?
+     *
+     * La suspension ne coupe que les nouveaux envois : le membre garde la main
+     * sur ses torrents existants, c'est ainsi qu'il corrige ce qu'on lui reproche.
+     */
+    public function uploadsSuspended(int $userId): bool
+    {
+        return $this->bans?->banned($userId, ModuleBanRepository::MODULE_UPLOADS) ?? false;
     }
 
     /**
@@ -101,6 +114,11 @@ final class TorrentPublishService
         bool $forcePending = false,
         bool $legacyImport = false,
     ): array {
+        // Garde commune au site et à l'API ; l'import de l'ancien tracker n'est pas un envoi de membre.
+        if (!$legacyImport && $this->uploadsSuspended($userId)) {
+            throw new ForbiddenException('Vos envois de torrents sont suspendus par le staff. Vous pouvez toujours modifier vos torrents existants ; écrivez au staff pour en discuter.');
+        }
+
         $metadata = $this->reader->read($torrentFile, legacyImport: $legacyImport);
 
         $duplicate = $this->publications->findDuplicate($metadata['info_hash']);

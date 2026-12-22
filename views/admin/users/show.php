@@ -216,6 +216,7 @@ foreach ($roles as $r) {
           'forum' => 'Forum',
           'games' => 'Jeux',
           'messages' => 'Messagerie privée',
+          'uploads' => 'Envoi de torrents',
       ];
       $activeBans = [];
       foreach (($data['module_bans'] ?? []) as $ban) {

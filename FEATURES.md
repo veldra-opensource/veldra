@@ -1120,10 +1120,10 @@ Outils :
   au chat (fil conversationnel, rétention 14 jours), les notes restent
   jusqu'à suppression manuelle
 
-**Interdictions par module** (forum, jeux, messagerie) : posées et levées
+**Interdictions par module** (forum, jeux, messagerie, envoi de torrents) : posées et levées
 depuis le dossier membre sous la permission `user.restrict`, elles coupent une
 seule activité sans restreindre le compte entier (ANTI_ABUSE.md —
-Interdictions par module).
+Interdictions par module). « Envoi de torrents » refuse les nouveaux envois (site : page « Envois suspendus » ; API : `envoi_suspendu`) mais laisse modifier les torrents existants.
 
 **Modération du forum** (permission `forum.moderate`) : épingler, verrouiller,
 déplacer et supprimer un sujet entier depuis la page du sujet ; la suppression
