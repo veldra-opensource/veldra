@@ -195,6 +195,11 @@ ob_start();
         sur <?= e($maxTokens) ?>.
     </p>
 
+    <p class="settings__note">
+        Pour relier Prowlarr, Sonarr ou Radarr, suivez l’<a href="/wiki/api">aide API</a> :
+        elle explique l’adresse de l’indexeur et où coller le jeton.
+    </p>
+
     <?php // FEATURES.md prévoyait ce mode d'emploi « quand des endpoints
           // publics existeront ». Ils existent. ?>
     <details class="settings__details">
@@ -202,8 +207,10 @@ ob_start();
 
         <p class="settings__note">
             Le jeton se présente dans l’en-tête <code>Authorization</code>. Il
-            ne se met jamais dans l’adresse : une URL se retrouve dans les
-            journaux de tous les intermédiaires, et le jeton avec elle.
+            ne se met pas dans l’adresse : une URL se retrouve dans les
+            journaux de tous les intermédiaires, et le jeton avec elle. Seule
+            exception, l’indexeur Torznab, dont les logiciels n’envoient pas
+            d’en-tête (voir l’<a href="/wiki/api">aide API</a>).
         </p>
 
         <pre class="nfo">curl -H "Authorization: Bearer VOTRE_JETON" \
