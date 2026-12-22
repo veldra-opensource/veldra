@@ -93,13 +93,13 @@ final class TorrentQueueController extends Controller
             // qu'aucun seed de l'auteur n'est visible sur le tracker.
             $this->flash('error', $refus->getMessage());
 
-            return $this->redirect('/moderation/torrents');
+            return $this->backToList($request, '/moderation/torrents');
         }
 
         $this->afterPublication($torrentId);
         $this->flash('success', 'Torrent mis en ligne.');
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /** Applique le titre conseillé puis met en ligne, en un seul geste. */
@@ -126,7 +126,7 @@ final class TorrentQueueController extends Controller
                 $this->flash('error', 'Le titre n’a pas pu être corrigé : il a changé ou n’a plus besoin de l’être. Rien n’est publié.');
         }
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /** Suites d'une mise en ligne : tracker et compteurs d'essaim. */
@@ -157,7 +157,7 @@ final class TorrentQueueController extends Controller
             default => $this->flash('error', 'Le titre n’a pas pu être corrigé : il a changé ou n’a plus besoin de l’être.'),
         };
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     public function reject(Request $request): Response
@@ -169,7 +169,7 @@ final class TorrentQueueController extends Controller
         );
         $this->flash('success', 'Torrent refusé.');
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /**
@@ -183,7 +183,7 @@ final class TorrentQueueController extends Controller
 
         if ($ids === []) {
             $this->flash('error', 'Aucun torrent sélectionné.');
-            return $this->redirect('/moderation/torrents');
+            return $this->backToList($request, '/moderation/torrents');
         }
 
         $approved = 0;
@@ -210,7 +210,7 @@ final class TorrentQueueController extends Controller
 
         $this->reportBulk($approved, 'mis en ligne', $skipped, 'ignoré(s) sans seed', $disparus);
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /**
@@ -225,7 +225,7 @@ final class TorrentQueueController extends Controller
 
         if ($ids === []) {
             $this->flash('error', 'Aucun torrent sélectionné.');
-            return $this->redirect('/moderation/torrents');
+            return $this->backToList($request, '/moderation/torrents');
         }
 
         $count = 0;
@@ -242,7 +242,7 @@ final class TorrentQueueController extends Controller
 
         $this->reportBulk($count, 'refusé(s)', 0, '', $disparus);
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /**

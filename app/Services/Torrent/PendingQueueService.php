@@ -65,13 +65,15 @@ final class PendingQueueService
             ++$counts[$ref['correction'] ? 'correction' : $status];
         }
 
+        // La liste principale ne montre que ce qui attend le staff : ce qui
+        // attend l'auteur est dans son propre onglet, pour ne pas s'y perdre.
         $filter = isset($counts[$filter]) ? $filter : '';
-        if ($filter !== '') {
-            $refs = array_values(array_filter(
-                $refs,
-                static fn (array $ref): bool => ($ref['correction'] ? 'correction' : $seeds[$ref['id']]) === $filter,
-            ));
-        }
+        $refs = array_values(array_filter(
+            $refs,
+            static fn (array $ref): bool => $filter === ''
+                ? !$ref['correction']
+                : ($ref['correction'] ? 'correction' : $seeds[$ref['id']]) === $filter,
+        ));
         $total = count($refs);
         $pages = max(1, (int) ceil($total / $perPage));
         $page = max(1, min($page, $pages));

@@ -41,7 +41,7 @@ final class CorrectionRequestController extends Controller
         if ($ids === []) {
             $this->flash('error', 'Aucun torrent sélectionné.');
 
-            return $this->redirect('/moderation/torrents');
+            return $this->backToList($request, '/moderation/torrents');
         }
 
         $intro = mb_substr(trim((string) $request->string('intro')), 0, self::INTRO_MAX);
@@ -52,7 +52,7 @@ final class CorrectionRequestController extends Controller
             $this->summary($bilan),
         );
 
-        return $this->redirect('/moderation/torrents');
+        return $this->backToList($request, '/moderation/torrents');
     }
 
     /** @param array{authors: int, torrents: int, skipped: int, blocked: int} $bilan */
