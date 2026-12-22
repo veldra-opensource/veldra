@@ -48,7 +48,11 @@ $SEED_LABELS = [
                 'seed' => ['Prêts à valider', $seedCounts['seed']],
                 'no_seed' => ['Validation bloquée : sans seed', $seedCounts['no_seed']],
                 'unknown' => ['Seed non vérifiable', $seedCounts['unknown']],
+                'correction' => ['Correction demandée', $seedCounts['correction'] ?? 0],
             ] as $key => [$label, $count]) : ?>
+                <?php if ($key === 'correction' && $count === 0 && $seedFilter !== 'correction') : ?>
+                    <?php continue; ?>
+                <?php endif; ?>
                 <a class="button button--small <?= $seedFilter === $key ? 'button--primary' : 'button--ghost' ?>"
                    href="/moderation/torrents<?= $key === '' ? '' : '?seed=' . e($key) ?>"
                    <?= $seedFilter === $key ? 'aria-current="page"' : '' ?>>
@@ -127,6 +131,13 @@ $SEED_LABELS = [
                                         </button>
                                     </form>
                                 <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if (($item['correction_requested_at'] ?? null) !== null) : ?>
+                                <p class="queue__meta">
+                                    <span class="badge badge--neutral" title="Un message a été envoyé à l’auteur ; la publication reste en attente de sa réponse">
+                                        Correction demandée — <?= e(relative_time((string) $item['correction_requested_at'])) ?>
+                                    </span>
+                                </p>
                             <?php endif; ?>
                             <?php foreach (($item['sheet_mismatch'] ?? []) as $divergence) : ?>
                                 <p class="queue__meta">

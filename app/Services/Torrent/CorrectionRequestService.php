@@ -77,6 +77,7 @@ final class CorrectionRequestService
             $torrents += count($liste);
 
             foreach ($liste as $ligne) {
+                $this->publications->markCorrectionRequested($ligne['id']);
                 $this->log->record($staffId, 'torrent.correction_requested', 'torrent', $ligne['id']);
             }
         }

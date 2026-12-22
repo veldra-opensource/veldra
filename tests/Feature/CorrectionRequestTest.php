@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Torrent\CorrectionRequestService;
+use AtlasTorrent\Services\Torrent\PendingQueueService;
 
 /**
  * Demande de correction groupée : un message par auteur, publications laissées
@@ -96,6 +97,16 @@ return static function (TestRunner $test): void {
             "SELECT COUNT(*) FROM `moderation_log` WHERE `action` = 'torrent.correction_requested' AND `target_id` IN (:a, :b)",
             ['a' => $a1, 'b' => $a2],
         ));
+
+        // La file distingue ce qui attend l'auteur de ce qui attend le staff.
+        $marque = static fn (int $id): bool => $connection->scalar('SELECT `correction_requested_at` FROM `torrents` WHERE `id` = :id', ['id' => $id]) !== null;
+        $test->same('A1 et A2 marqués, B1 non', [true, true, false], [$marque($a1), $marque($a2), $marque($b1)]);
+        $file = $container->make(PendingQueueService::class);
+        $idsDe = static fn (array $page): array => array_map(static fn (array $i): int => (int) $i['id'], $page['items']);
+        $correction = $file->page(1, 500, 'correction');
+        $test->assert('filtre « correction » : A1 et A2, pas B1', in_array($a1, $idsDe($correction), true) && in_array($a2, $idsDe($correction), true) && !in_array($b1, $idsDe($correction), true));
+        $test->assert('« Prêts à valider » ne contient plus A1 ni A2', array_intersect([$a1, $a2], $idsDe($file->page(1, 500, 'seed')) + $idsDe($file->page(1, 500, 'unknown')) + $idsDe($file->page(1, 500, 'no_seed'))) === []);
+        $test->assert('la date de demande est donnée à la vue', ($correction['items'][0]['correction_requested_at'] ?? null) !== null);
 
         // Avec un mot du staff, B (rien d'anormal) reçoit quand même le message.
         $bilan = $service->send($staff, [$b1], 'Peux-tu vérifier la fiche ?');

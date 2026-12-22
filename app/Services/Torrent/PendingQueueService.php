@@ -52,19 +52,25 @@ final class PendingQueueService
             $seeds += $this->seedCheck->statuses(array_column($batch, 'uploader_id', 'id'));
         }
 
-        $counts = ['seed' => 0, 'no_seed' => 0, 'unknown' => 0];
+        // Une publication dont l'auteur doit corriger quelque chose attend
+        // l'auteur, pas le staff : elle a son propre compteur et ne grossit
+        // plus « Prêts à valider ».
+        $counts = ['seed' => 0, 'no_seed' => 0, 'unknown' => 0, 'correction' => 0];
         foreach ($refs as $ref) {
             $status = $seeds[$ref['id']] ?? SeedVerificationService::INCONNU;
             if (!isset($counts[$status])) {
                 $status = SeedVerificationService::INCONNU;
             }
             $seeds[$ref['id']] = $status;
-            ++$counts[$status];
+            ++$counts[$ref['correction'] ? 'correction' : $status];
         }
 
         $filter = isset($counts[$filter]) ? $filter : '';
         if ($filter !== '') {
-            $refs = array_values(array_filter($refs, static fn (array $ref): bool => $seeds[$ref['id']] === $filter));
+            $refs = array_values(array_filter(
+                $refs,
+                static fn (array $ref): bool => ($ref['correction'] ? 'correction' : $seeds[$ref['id']]) === $filter,
+            ));
         }
         $total = count($refs);
         $pages = max(1, (int) ceil($total / $perPage));
