@@ -65,13 +65,18 @@ $view->start('content');
         'text' => 'Titres et fiches s’accordent pour tous les torrents en ligne de ce filtre.',
     ]) ?>
 <?php else : ?>
+    <?php $selectable = count(array_filter($items, static fn (array $item): bool => $item['fix'] !== null)); ?>
     <form id="sheets-bulk" method="post" action="/moderation/fiches/aligner" class="queue__bulk">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
         <div class="queue__bulk-bar">
             <label class="queue__select-all">
-                <input type="checkbox" id="sheets-select-all" aria-label="Tout sélectionner sur cette page">
+                <input type="checkbox" id="sheets-select-all" aria-label="Tout sélectionner sur cette page"
+                       <?= $selectable === 0 ? 'disabled' : '' ?>>
                 <span>Tout sélectionner sur cette page</span>
             </label>
+            <?php if ($selectable === 0) : ?>
+                <span class="muted">Aucune ligne de cette page n'a de correction automatique : reprends-les une par une (« Renommer » ou « Modifier » sur le torrent).</span>
+            <?php endif; ?>
             <span class="queue__bulk-count" id="sheets-count">0 sélectionné(s)</span>
             <div class="queue__bulk-actions">
                 <button class="button button--primary button--small" type="submit" id="sheets-align-btn" disabled
