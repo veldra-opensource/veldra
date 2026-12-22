@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Torrent\SheetSourceAlignService;
+use AtlasTorrent\Services\Torrent\TitleConventionChecker;
 
 /**
  * « Aligner la fiche sur le titre » : la Source de la fiche d'une publication
@@ -60,7 +61,7 @@ return static function (TestRunner $test): void {
     );
     $auteur = (int) $connection->scalar('SELECT `id` FROM `users` WHERE `username` = :n', ['n' => $nom]);
 
-    $poser = static function (string $titre, string $statut = 'pending') use ($connection, $auteur, $categorie, $remux, $p1080): int {
+    $poser = static function (string $titre, string $statut = 'pending', ?int $source = null, bool $corrige = false) use ($connection, $auteur, $categorie, $remux, $p1080): int {
         $connection->execute(
             'INSERT INTO `torrents`
                 (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`,
@@ -69,7 +70,10 @@ return static function (TestRunner $test): void {
             ['c' => $categorie, 'u' => $auteur, 't' => $titre, 'h' => bin2hex(random_bytes(20)), 's' => $statut],
         );
         $id = (int) $connection->scalar('SELECT MAX(`id`) FROM `torrents` WHERE `uploader_id` = :u', ['u' => $auteur]);
-        $connection->execute('INSERT INTO `torrent_attributes` (`torrent_id`, `value_id`) VALUES (:t, :v), (:t2, :w)', ['t' => $id, 'v' => $remux, 't2' => $id, 'w' => $p1080]);
+        $connection->execute('INSERT INTO `torrent_attributes` (`torrent_id`, `value_id`) VALUES (:t, :v), (:t2, :w)', ['t' => $id, 'v' => $source ?? $remux, 't2' => $id, 'w' => $p1080]);
+        if ($corrige) {
+            $connection->execute('UPDATE `torrents` SET `correction_requested_at` = NOW() WHERE `id` = :id', ['id' => $id]);
+        }
 
         return $id;
     };
@@ -112,6 +116,26 @@ return static function (TestRunner $test): void {
         $test->same('première du lot : fiche sur BluRay', ['BluRay'], $sources($lot1));
         $test->same('seconde du lot : fiche sur WEBRip', ['WEBRip'], $sources($lot2));
         $test->same('une publication déjà d\'accord reste intacte', ['BluRay Remux'], $sources($accord));
+
+        // Une demande de correction réglée par le geste sort de son onglet.
+        $marque = static fn (int $id): bool => $connection->scalar('SELECT `correction_requested_at` FROM `torrents` WHERE `id` = :id', ['id' => $id]) !== null;
+        $titreNet = "Film.Net.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP";
+        $test->same('le titre de test est complet', [], TitleConventionChecker::missing($titreNet));
+        $reglee = $poser($titreNet, 'pending', null, true);
+        $deja = $poser("Film.Net2.{$s}.2019.MULTi.VFF.1080p.BluRay.x265-GRP", 'pending', $bluray, true);
+        $incomplete = $poser("Film.Inc.{$s}.1080p.x265-GRP", 'pending', null, true);
+        $test->assert('la demande de correction est posée', $marque($reglee) && $marque($deja) && $marque($incomplete));
+
+        $resultat = $service->align($reglee, $auteur);
+        $test->same('alignée et libérée', [SheetSourceAlignService::ALIGNED, true], [$resultat['status'], $resultat['released']]);
+        $test->same('la demande de correction est levée', false, $marque($reglee));
+
+        $resultat = $service->align($deja, $auteur);
+        $test->same('déjà d\'accord mais encore marquée : libérée sans rien modifier', [SheetSourceAlignService::NOTHING, true], [$resultat['status'], $resultat['released']]);
+        $test->same('sa demande de correction est levée', false, $marque($deja));
+
+        $resultat = $service->align($incomplete, $auteur);
+        $test->same('titre incomplet : la demande reste', [false, true], [$resultat['released'], $marque($incomplete)]);
 
         $test->same('un second geste ne change plus rien', SheetSourceAlignService::NOTHING, $service->align($divergent, $auteur)['status']);
     } finally {

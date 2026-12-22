@@ -31,9 +31,11 @@ final class SheetSourceController extends Controller
         $resultat = $this->alignment->align((int) $request->route('id'), (int) $this->auth->id());
 
         match ($resultat['status']) {
-            SheetSourceAlignService::ALIGNED => $this->flash('success', 'Fiche corrigée : la source est maintenant « ' . $resultat['to'] . ' ».'),
+            SheetSourceAlignService::ALIGNED => $this->flash('success', 'Fiche corrigée : la source est maintenant « ' . $resultat['to'] . ' ».' . ($resultat['released'] ? ' La demande de correction est levée.' : '')),
             SheetSourceAlignService::GONE => $this->flash('error', 'Cette publication n’est plus en attente.'),
-            default => $this->flash('error', 'La fiche n’a pas été modifiée : le titre et la fiche s’accordent déjà, ou le titre ne tranche pas.'),
+            default => $resultat['released']
+                ? $this->flash('success', 'Titre et fiche s’accordent déjà : la demande de correction est levée.')
+                : $this->flash('error', 'La fiche n’a pas été modifiée : le titre et la fiche s’accordent déjà, ou le titre ne tranche pas.'),
         };
 
         return $this->backToList($request, '/moderation/torrents');
@@ -56,11 +58,15 @@ final class SheetSourceController extends Controller
         $bilan = $this->alignment->alignMany($ids, (int) $this->auth->id());
         $texte = sprintf('%d fiche(s) corrigée(s).', $bilan['aligned']);
 
+        if ($bilan['released'] > 0) {
+            $texte .= sprintf(' %d publication(s) quittent « Correction demandée » : plus rien à corriger.', $bilan['released']);
+        }
+
         if ($bilan['nothing'] + $bilan['gone'] > 0) {
             $texte .= sprintf(' %d laissée(s) telle(s) quelle(s) : titre et fiche s’accordent déjà, titre ambigu, ou publication plus en attente.', $bilan['nothing'] + $bilan['gone']);
         }
 
-        $this->flash($bilan['aligned'] > 0 ? 'success' : 'error', $texte);
+        $this->flash($bilan['aligned'] + $bilan['released'] > 0 ? 'success' : 'error', $texte);
 
         return $this->backToList($request, '/moderation/torrents');
     }
