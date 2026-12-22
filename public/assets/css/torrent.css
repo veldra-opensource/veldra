@@ -2457,3 +2457,29 @@ a.torrent-attrs__value:hover {
 .queue__title-fix {
     margin-top: var(--space-1);
 }
+
+/* « Fiches à vérifier » : torrents en ligne dont le titre contredit la fiche. */
+.sheets__list {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.sheets__item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-3);
+}
+
+.sheets__body {
+    min-width: 0;
+}
+
+.sheets__title {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+}
+
+.sheets__mismatch,
+.sheets__fix {
+    margin-top: var(--space-1);
+}
