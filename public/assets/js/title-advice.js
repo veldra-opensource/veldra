@@ -40,6 +40,14 @@ export function initTitleAdvice() {
         donnees.append('_token', jeton.value);
         donnees.append('title', valeur);
 
+        // Fiche cochée dans le panneau de la catégorie affichée : le serveur la
+        // compare au titre.
+        document.querySelectorAll('.upload__form input[name^="attributes["]:checked').forEach((champ) => {
+            if (champ.closest('[data-attribute-panel]')?.hidden !== true) {
+                donnees.append(champ.name, champ.value);
+            }
+        });
+
         try {
             const reponse = await fetch('/upload/titre-conseille', {
                 method: 'POST',
@@ -62,6 +70,10 @@ export function initTitleAdvice() {
             proposition = typeof charge.suggestion === 'string' ? charge.suggestion : null;
             const manque = typeof charge.missing === 'string' ? charge.missing : '';
             const lignes = [];
+
+            if (Array.isArray(charge.divergences) && charge.divergences.length > 0) {
+                lignes.push(`Titre et fiche divergent — ${charge.divergences.join(' ')} Corrige l'un ou l'autre avant d'envoyer.`);
+            }
 
             if (proposition !== null) {
                 lignes.push(`Ordre à corriger — titre conseillé : ${proposition}`);
@@ -90,6 +102,12 @@ export function initTitleAdvice() {
     };
 
     titre.addEventListener('input', planifier);
+    // Cocher une autre source ou résolution relance la comparaison.
+    document.querySelector('.upload__form')?.addEventListener('change', (evenement) => {
+        if (evenement.target instanceof HTMLInputElement && evenement.target.name.startsWith('attributes[')) {
+            planifier();
+        }
+    });
     titre.addEventListener('titre:rempli', verifier);
 
     bouton.addEventListener('click', () => {
