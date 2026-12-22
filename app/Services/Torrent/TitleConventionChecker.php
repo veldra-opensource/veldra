@@ -70,6 +70,69 @@ final class TitleConventionChecker
     }
 
     /**
+     * Nom du film recopié après les informations techniques, avant le groupe
+     * (« Romeo.+Juliette.1996.MULTi.1080p.BluRay.x265.Romeo.+Juliet-VMPP »).
+     *
+     * Prudent : on cherche, après la résolution et avant le groupe, le premier
+     * mot du nom (au moins 4 lettres, pris avant l'année). Sans année, sans
+     * résolution ou sans reprise de ce mot, on ne dit rien.
+     *
+     * @return array{clean: string, repeated: string}|null Titre sans la reprise, et la reprise.
+     */
+    public static function repeatedName(string $title): ?array
+    {
+        $title = trim($title);
+        $tiret = strrpos($title, '-');
+
+        if ($tiret === false) {
+            return null;
+        }
+
+        $mots = explode('.', substr($title, 0, $tiret));
+        $groupe = substr($title, $tiret);
+        $annee = null;
+        $resolution = null;
+
+        foreach ($mots as $i => $mot) {
+            if ($annee === null && preg_match('/^(?:19|20)\d{2}$/', $mot) === 1) {
+                $annee = $i;
+            }
+            if ($resolution === null && preg_match('/^(?:480|576|720|1080|2160|4320)[pi]$/i', $mot) === 1) {
+                $resolution = $i;
+            }
+        }
+
+        if ($annee === null || $resolution === null || $annee < 1) {
+            return null;
+        }
+
+        $cle = null;
+        foreach (array_slice($mots, 0, $annee) as $mot) {
+            $net = strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', $mot));
+            if (strlen($net) >= 4) {
+                $cle = $net;
+
+                break;
+            }
+        }
+
+        if ($cle === null) {
+            return null;
+        }
+
+        for ($i = $resolution + 1; $i < count($mots); ++$i) {
+            if (strtolower((string) preg_replace('/[^A-Za-z0-9]/', '', $mots[$i])) === $cle) {
+                return [
+                    'clean' => implode('.', array_slice($mots, 0, $i)) . $groupe,
+                    'repeated' => implode('.', array_slice($mots, $i)),
+                ];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Le titre dans le bon ordre, quand il peut être rangé sans rien perdre.
      *
      * Null si le titre est déjà bien rangé, n'est pas une vidéo, ou ne peut pas
