@@ -287,14 +287,18 @@ final class TorrentPublishRepository extends Repository
      * Toute la file, réduite à ce qu'il faut pour la trier par preuve de
      * seed : identifiant et auteur, dans l'ordre d'ancienneté.
      *
+     * @param string $author Pseudo en minuscules ; vide pour toute la file.
      * @return list<array{id: int, uploader_id: int, correction: bool}>
      */
-    public function pendingRefs(): array
+    public function pendingRefs(string $author = ''): array
     {
         $rows = $this->connection->select(
-            'SELECT `id`, `uploader_id`, (`correction_requested_at` IS NOT NULL) AS `correction` FROM `torrents`
-             WHERE `status` = \'pending\'
-             ORDER BY `created_at` ASC, `id` ASC'
+            'SELECT t.`id`, t.`uploader_id`, (t.`correction_requested_at` IS NOT NULL) AS `correction` FROM `torrents` t
+             JOIN `users` u ON u.`id` = t.`uploader_id`
+             WHERE t.`status` = \'pending\'
+               AND (:author = \'\' OR u.`username_canonical` = :author_name)
+             ORDER BY t.`created_at` ASC, t.`id` ASC',
+            ['author' => $author, 'author_name' => $author],
         );
 
         return array_map(
@@ -303,6 +307,28 @@ final class TorrentPublishRepository extends Repository
                 'uploader_id' => (int) $row['uploader_id'],
                 'correction' => (bool) $row['correction'],
             ],
+            $rows,
+        );
+    }
+
+    /**
+     * Auteurs ayant des publications en attente, avec leur nombre, pour proposer le filtre.
+     *
+     * @return list<array{username: string, total: int}>
+     */
+    public function pendingAuthors(): array
+    {
+        $rows = $this->connection->select(
+            'SELECT u.`username`, COUNT(*) AS `total` FROM `torrents` t
+             JOIN `users` u ON u.`id` = t.`uploader_id`
+             WHERE t.`status` = \'pending\'
+             GROUP BY u.`id`, u.`username`
+             ORDER BY `total` DESC, u.`username` ASC
+             LIMIT 100'
+        );
+
+        return array_map(
+            static fn (array $row): array => ['username' => (string) $row['username'], 'total' => (int) $row['total']],
             $rows,
         );
     }

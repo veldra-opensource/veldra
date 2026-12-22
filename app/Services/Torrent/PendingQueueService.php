@@ -7,6 +7,7 @@ namespace AtlasTorrent\Services\Torrent;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
 use AtlasTorrent\Repositories\TorrentSeedReminderRepository;
+use AtlasTorrent\Repositories\UserRepository;
 
 /**
  * File de validation, triée par preuve de seed.
@@ -41,11 +42,14 @@ final class PendingQueueService
      * `reminders` donne, par publication, la date de la dernière relance
      * automatique envoyée à son auteur (voir SeedReminderService).
      *
-     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int, seedCounts: array<string, int>, filter: string}
+     * @return array{items: array<int, array<string, mixed>>, seeds: array<int, string>, reminders: array<int, string>, total: int, pages: int, page: int, seedCounts: array<string, int>, filter: string, author: string, authors: list<array{username: string, total: int}>}
      */
-    public function page(int $page, int $perPage, string $filter = ''): array
+    public function page(int $page, int $perPage, string $filter = '', string $author = ''): array
     {
-        $refs = $this->publications->pendingRefs();
+        // Un seul auteur à l'écran : les onglets et leurs compteurs ne parlent
+        // plus que de lui, pour ne pas valider la publication d'un autre.
+        $author = UserRepository::canonicalize($author);
+        $refs = $this->publications->pendingRefs($author);
 
         $seeds = [];
         foreach (array_chunk($refs, self::BATCH_SIZE) as $batch) {
@@ -110,6 +114,8 @@ final class PendingQueueService
             'total' => $total,
             'seedCounts' => $counts,
             'filter' => $filter,
+            'author' => $author,
+            'authors' => $this->publications->pendingAuthors(),
             'pages' => $pages,
             'page' => $page,
         ];

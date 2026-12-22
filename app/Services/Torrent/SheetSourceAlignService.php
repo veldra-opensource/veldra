@@ -32,6 +32,24 @@ final class SheetSourceAlignService
     ) {
     }
 
+    /**
+     * Même geste sur plusieurs publications cochées.
+     *
+     * @param list<int> $torrentIds
+     * @return array{aligned: int, nothing: int, gone: int}
+     */
+    public function alignMany(array $torrentIds, int $moderatorId): array
+    {
+        $bilan = ['aligned' => 0, 'nothing' => 0, 'gone' => 0];
+
+        foreach (array_values(array_unique($torrentIds)) as $id) {
+            $statut = $this->align($id, $moderatorId)['status'];
+            ++$bilan[$statut];
+        }
+
+        return $bilan;
+    }
+
     /** @return array{status: string, to: string|null} */
     public function align(int $torrentId, int $moderatorId): array
     {

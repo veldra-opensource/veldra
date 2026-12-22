@@ -945,6 +945,23 @@ textarea[name="description"] {
     gap: var(--space-4);
 }
 
+.queue__author-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+}
+
+.queue__author-label {
+    font-weight: 600;
+    font-size: 0.875rem;
+}
+
+.queue__author-input {
+    max-width: 18rem;
+}
+
 .queue__seed-counts {
     display: flex;
     flex-wrap: wrap;
