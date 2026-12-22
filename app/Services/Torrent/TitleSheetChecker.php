@@ -6,7 +6,7 @@ namespace AtlasTorrent\Services\Torrent;
 
 /**
  * Compare ce que dit le titre d'une publication vidéo à la fiche cochée par
- * l'auteur (résolution et source) et signale les contradictions franches.
+ * l'auteur (résolution, source et codec audio) et signale les contradictions franches.
  *
  * Avertissement pour la modération, rien n'est refusé ni corrigé. Dans le doute
  * (titre ambigu, valeur de fiche vague) on ne dit rien : mieux vaut manquer une
@@ -53,6 +53,19 @@ final class TitleSheetChecker
         'webrip' => 'WEBRip', 'web' => 'WEB (non précisé)', 'hdtv' => 'HDTV', 'dvdrip' => 'DVDRip',
     ];
 
+    /**
+     * Mot du titre → valeurs de « Codec audio » qui l'acceptent.
+     * « Opus » et « MP3 » n'y sont pas : « Magnum Opus » est un titre de film.
+     */
+    private const AUDIO_TOKENS = [
+        'aac' => ['AAC'], 'he-aac' => ['AAC'], 'ac3' => ['AC3 / DD'], 'ac-3' => ['AC3 / DD'],
+        'eac3' => ['E-AC3 / DD+'], 'e-ac3' => ['E-AC3 / DD+'], 'e-ac-3' => ['E-AC3 / DD+'], 'ddp' => ['E-AC3 / DD+'], 'dd+' => ['E-AC3 / DD+'],
+        'truehd' => ['Dolby TrueHD Atmos'], 'flac' => ['FLAC'],
+        'dts-x' => ['DTS-X'], 'dtsx' => ['DTS-X'],
+        'dts-hd' => ['DTS-HD MA'], 'dts-hd.ma' => ['DTS-HD MA'], 'dts-hdma' => ['DTS-HD MA'], 'dtshd' => ['DTS-HD MA'],
+        'dts' => ['DTS', 'DTS-HD MA', 'DTS-X'],
+    ];
+
     private const LABELS = [
         'remux' => 'Remux', 'bluray' => 'BluRay / HDLight', 'bdrip' => 'BDRip', 'webdl' => 'WEB-DL',
         'webrip' => 'WEBRip', 'web' => 'WEB', 'hdtv' => 'HDTV', 'dvdrip' => 'DVDRip',
@@ -76,6 +89,10 @@ final class TitleSheetChecker
         $source = self::sourceMismatch($title, self::values($sheet, 'Source'));
         if ($source !== null) {
             $found[] = $source;
+        }
+        $audio = self::audioMismatch($title, self::values($sheet, 'Codec audio'));
+        if ($audio !== null) {
+            $found[] = $audio;
         }
 
         return $found;
@@ -135,6 +152,34 @@ final class TitleSheetChecker
         }
 
         return 'Résolution : le titre dit ' . $m[1][0] . ', la fiche dit ' . implode(', ', $values) . '.';
+    }
+
+    /**
+     * Codec audio nommé dans le titre mais absent de la fiche.
+     *
+     * Le contraire (la fiche en coche plus que le titre n'en cite) est normal :
+     * un titre ne nomme souvent qu'une piste. Fiche vide : on ne dit rien.
+     *
+     * @param list<string> $values
+     */
+    private static function audioMismatch(string $title, array $values): ?string
+    {
+        if ($values === []) {
+            return null;
+        }
+        preg_match_all('/(?<![A-Za-z0-9])(he-aac|aac|ac-?3|e-?ac-?3|ddp|dd\+|truehd|flac|dts-x|dtsx|dts-hd(?:\.?ma)?|dtshd|dts)(?![A-Za-z])/i', $title, $m);
+        $missing = [];
+        foreach ($m[1] as $word) {
+            $accepted = self::AUDIO_TOKENS[strtolower($word)] ?? null;
+            if ($accepted !== null && array_intersect($accepted, $values) === []) {
+                $missing[strtoupper($word)] = true;
+            }
+        }
+        if ($missing === []) {
+            return null;
+        }
+
+        return 'Codec audio : le titre dit ' . implode(', ', array_keys($missing)) . ', la fiche dit ' . implode(', ', $values) . '.';
     }
 
     /** @param list<string> $values */
