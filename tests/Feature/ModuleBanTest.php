@@ -368,6 +368,11 @@ return static function (TestRunner $test): void {
         );
         $admin->removeModuleBan($cibleId, ModuleBanRepository::MODULE_MESSAGES, $staffId);
         $test->assert('réponse possible après levée', $messages->reply($conversationId, $cibleId, 'Réponse après levée.') > 0);
+        // Le formulaire du dossier membre propose chaque module : le contrôleur
+        // ne doit pas en refuser un (régression « Envoi de torrents » → 405).
+        $source = (string) file_get_contents(dirname(__DIR__, 2) . '/app/Controllers/AdminUsersController.php');
+        $test->assert('contrôleur : liste des modules non codée en dur', !str_contains($source, 'in:forum,games'));
+        $test->assert('contrôleur : liste officielle des modules', substr_count($source, 'ModuleBanRepository::MODULES') >= 2);
     } finally {
         $cleanup();
     }
