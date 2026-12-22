@@ -14,6 +14,10 @@ declare(strict_types=1);
  * @var string $csrfToken
  * @var string $username
  * @var array<int, array<string, mixed>> $items
+ * @var int $page
+ * @var int $pages
+ * @var int $total
+ * @var int $perPage
  * @var array<int, array<string, mixed>> $teams
  * @var array<int, array<string, mixed>> $categories
  * @var array<int, array<int, array<string, mixed>>> $groups
@@ -45,6 +49,13 @@ foreach ($categories as $category) {
         <p class="migration__hint" data-migration-tally>
             <?= e($complete) ?> sur <?= e(count($items)) ?> torrent(s) complet(s).
         </p>
+        <?php if ($pages > 1) : ?>
+            <p class="migration__hint">
+                Fiches <?= e(($page - 1) * $perPage + 1) ?> à <?= e(($page - 1) * $perPage + count($items)) ?>
+                sur <?= e($total) ?>. Les fiches reprises quittent la liste : les suivantes
+                prennent leur place.
+            </p>
+        <?php endif; ?>
         <div class="migration__bulk">
             <button class="button button--ghost button--small" type="button" data-migration-all="1">Tout cocher</button>
             <button class="button button--ghost button--small" type="button" data-migration-all="0">Tout décocher</button>
@@ -55,6 +66,7 @@ foreach ($categories as $category) {
     <form class="form" method="post" action="/migration/completer" data-migration-preview
           data-groups="<?= e(json_encode($groups, JSON_UNESCAPED_UNICODE)) ?>">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+        <input type="hidden" name="page" value="<?= e($page) ?>">
 
         <?php if ($teams !== []) : ?>
             <div class="field">
@@ -89,5 +101,11 @@ foreach ($categories as $category) {
             <button class="button button--primary button--block" type="submit" data-migration-validate>Reprendre les fiches cochées</button>
         <?php endif; ?>
     </form>
+
+    <?= $view->include('components.pagination', [
+        'url' => '/migration/completer',
+        'page' => $page,
+        'pages' => $pages,
+    ]) ?>
 </section>
 <?php $view->stop(); ?>

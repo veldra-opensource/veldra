@@ -192,6 +192,10 @@ return static function (TestRunner $test): void {
         $test->same('l\'aperçu d\'Alice ne contient que ses fiches', [$pendant(101), $pendant(102)], array_column($apercu->forUser($alice), 'id'));
         $test->same('l\'aperçu de Bob ne contient que la sienne', [$pendant(201)], array_column($apercu->forUser($bob), 'id'));
         $test->same('l\'aperçu peut se limiter aux premières fiches', [$pendant(101)], array_column($apercu->forUser($alice, [], 1), 'id'));
+        $test->same('la page suivante reprend là où la précédente s\'arrête', [$pendant(102)], array_column($apercu->forUser($alice, [], 1, 1), 'id'));
+        $test->same('au-delà des fiches : page vide', [], $apercu->forUser($alice, [], 50, 2));
+        $test->same('à l\'envoi, seules les fiches saisies sont relues', [$pendant(102)], array_column($apercu->forAnswered($alice, [$pendant(102) => ['include' => '1']]), 'id'));
+        $test->same('une saisie sur la fiche d\'un autre membre est ignorée', [], $apercu->forAnswered($alice, [$pendant(201) => ['include' => '1']]));
         $test->same('le total ne lit aucun fichier : deux fiches pour Alice', 2, $apercu->countPending($alice));
         $test->same('et une seule pour Bob', 1, $apercu->countPending($bob));
 
