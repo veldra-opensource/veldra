@@ -210,10 +210,10 @@ Accès :
 ## Interdictions par module
 
 Entre le compte normal et les niveaux de restriction globaux, un membre qui
-détériore une seule activité (forum, jeux, messagerie privée) peut être coupé
+détériore une seule activité (forum, jeux, messagerie privée, envoi de torrents) peut être coupé
 de cette activité seulement — le reste du compte vit normalement.
 
-- modules : `forum`, `games`, `messages` (table `module_bans`, une entrée par
+- modules : `forum`, `games`, `messages`, `uploads` (table `module_bans`, une entrée par
   membre et par module) ;
 - posées et levées depuis le dossier membre (`/administration/utilisateurs`),
   sous la permission `user.restrict`, dans la hiérarchie habituelle — un
@@ -222,6 +222,10 @@ de cette activité seulement — le reste du compte vit normalement.
   **continuation** de partie refusés aux jeux (un membre interdit ne peut pas
   encaisser une partie commencée avant la sanction), envoi de messages privés
   refusé ;
+- `uploads` coupe les **nouveaux** envois de torrents (site et API, qui disent
+  « envoi_suspendu ») : le membre garde la main sur ses torrents déjà publiés,
+  ce qui lui permet de corriger ce qu'on lui reproche ; l'import de l'ancien
+  tracker n'est pas concerné ;
 - la réception des messages privés reste possible : l'interdiction coupe
   l'écriture, pas la lecture d'un échange qui concerne le membre ;
 - chaque pose ou levée est notifiée au membre et tracée au journal de

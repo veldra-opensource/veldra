@@ -9,7 +9,7 @@ use AtlasTorrent\Core\Database\Repository;
 /**
  * Interdictions par module.
  *
- * Suspension ciblée d'une activité (forum, jeux, messagerie) décidée par le
+ * Suspension ciblée d'une activité (forum, jeux, messagerie, envoi de torrents) décidée par le
  * staff, indépendante du `restriction_level` global. Chaque interdiction porte
  * un motif et un auteur ; réinterdire réécrit la ligne au lieu de l'empiler.
  */
@@ -26,11 +26,15 @@ final class ModuleBanRepository extends Repository
     /** Module : envoi de messages privés. */
     public const MODULE_MESSAGES = 'messages';
 
+    /** Module : envoi de nouveaux torrents (modifier les siens reste possible). */
+    public const MODULE_UPLOADS = 'uploads';
+
     /** Libellés d'affichage des modules. */
     public const MODULE_LABELS = [
         self::MODULE_FORUM => 'Forum',
         self::MODULE_GAMES => 'Jeux',
         self::MODULE_MESSAGES => 'Messages privés',
+        self::MODULE_UPLOADS => 'Envoi de torrents',
     ];
 
     /** Modules valides, pour la validation côté staff. */
@@ -38,6 +42,7 @@ final class ModuleBanRepository extends Repository
         self::MODULE_FORUM,
         self::MODULE_GAMES,
         self::MODULE_MESSAGES,
+        self::MODULE_UPLOADS,
     ];
 
     /**

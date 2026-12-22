@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Torrent;
 
+use AtlasTorrent\Repositories\ModuleBanRepository;
 use AtlasTorrent\Repositories\PermissionRepository;
 use AtlasTorrent\Repositories\RoleRepository;
 use AtlasTorrent\Repositories\UserRepository;
@@ -30,6 +31,7 @@ final class UploadEligibilityService
     public const NEWCOMER = 'nouveau_membre';
     public const RESTRICTED = 'compte_restreint';
     public const NO_PERMISSION = 'permission_absente';
+    public const SUSPENDED = 'envoi_suspendu';
 
     public function __construct(
         private readonly UserRepository $users,
@@ -37,6 +39,7 @@ final class UploadEligibilityService
         private readonly PermissionService $permissions,
         private readonly PermissionRepository $rolePermissions,
         private readonly PromotionService $promotion,
+        private readonly ModuleBanRepository $bans,
     ) {
     }
 
@@ -64,6 +67,10 @@ final class UploadEligibilityService
             'label' => (string) ($role['display_name'] ?? ''),
             'staff' => (int) ($role['is_staff'] ?? 0) === 1,
         ];
+
+        if ($this->bans->banned($userId, ModuleBanRepository::MODULE_UPLOADS)) {
+            return $this->result(false, self::SUSPENDED, 'Vos envois de torrents sont suspendus par le staff. Vous pouvez toujours modifier vos torrents existants.', null, $grade);
+        }
 
         if ($this->permissions->has($userId, self::PERMISSION)) {
             return $this->result(true, null, null, null, $grade);

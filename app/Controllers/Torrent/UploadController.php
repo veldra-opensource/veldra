@@ -75,6 +75,10 @@ final class UploadController extends Controller
     {
         $userId = (int) $this->auth->id();
 
+        if ($this->publisher->uploadsSuspended($userId)) {
+            return $this->render('torrents.upload-suspended', ['title' => 'Envois suspendus', 'active' => 'upload']);
+        }
+
         $unpublished = $this->publications->ownUnpublished($userId);
         $pending = [];
         foreach ($unpublished as $item) {
