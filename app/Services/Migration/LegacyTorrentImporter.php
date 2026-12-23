@@ -165,6 +165,13 @@ final class LegacyTorrentImporter
         $title = LegacyTorrentText::title((string) ($legacy['name'] ?? ''), (string) ($meta['name'] ?? ''));
         $description = LegacyTorrentText::description((string) ($legacy['description'] ?? ''));
         $grouped = $categoryId === null ? [] : LegacyReleaseAttributes::attributesFor($slug, $meta, $legacy);
+        $notes = $categoryId === null ? [] : LegacyReleaseAttributes::notesFor($slug, $meta, $legacy);
+
+        $conventional = $categoryId === null ? null : LegacyConventionTitle::build($title, $slug, $grouped);
+        if ($conventional !== null) {
+            $notes[] = sprintf('Titre mis à la convention du site d\'après la fiche (ancien titre : « %s ») : vérifiez-le.', $title);
+            $title = $conventional;
+        }
 
         return [
             'category_id' => $categoryId,
@@ -172,7 +179,7 @@ final class LegacyTorrentImporter
             'description' => $description,
             'nfo' => trim((string) ($legacy['nfo'] ?? '')),
             'attributes' => $categoryId === null ? [] : $this->catalog->valueIdsBySlugs($categoryId, $grouped),
-            'notes' => $categoryId === null ? [] : LegacyReleaseAttributes::notesFor($slug, $meta, $legacy),
+            'notes' => $notes,
         ];
     }
 
