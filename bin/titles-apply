@@ -22,6 +22,8 @@ use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
  * titre a changé depuis l'aperçu, ou dont le nouveau titre est déjà pris par un
  * autre torrent, est laissée telle quelle.
  *
+ * `--all` traite d'un coup tous les membres qui ont des fiches reprises (une seule confirmation).
+ *
  * Usage : sudo -u deploy php bin/titles-apply --member=538 --by=PSEUDO [--limit=N] [--write] [--undo]
  */
 
@@ -30,13 +32,16 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $member = 0;
+$all = false;
 $by = '';
 $limit = null;
 $write = false;
 $undo = false;
 
 foreach (array_slice($argv, 1) as $argument) {
-    if (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+    if ($argument === '--all') {
+        $all = true;
+    } elseif (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
         $member = (int) $found[1];
     } elseif (str_starts_with($argument, '--by=')) {
         $by = substr($argument, 5);
@@ -49,8 +54,8 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
-if ($member <= 0 || $by === '') {
-    fwrite(STDERR, "Usage : php bin/titles-apply --member=ID --by=PSEUDO [--limit=N] [--write] [--undo]\n");
+if (($member <= 0 && !$all) || ($member > 0 && $all) || $by === '') {
+    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo]\n");
     exit(2);
 }
 
@@ -66,11 +71,28 @@ if ($staff === null) {
 $torrents = new TorrentRepository($connection);
 $log = new ModerationLogRepository($connection);
 $apply = new MigratedTitleApplyService($torrents, $log);
-$preview = (new MigratedTitlePreviewService(new MigratedTorrentRepository($connection), new TorrentReleaseTagsRepository($connection), $log))->preview($member);
+$migrated = new MigratedTorrentRepository($connection);
+$previewService = new MigratedTitlePreviewService($migrated, new TorrentReleaseTagsRepository($connection), $log);
+$members = $all ? $migrated->memberIdsWithMigratedTorrents() : [$member];
 
-$run = static fn (bool $really): array => $undo
-    ? $apply->undo($preview['rows'], $staff->id, $really, $limit)
-    : $apply->apply($preview['rows'], $staff->id, $really, $limit);
+$run = static function (bool $really) use ($members, $previewService, $apply, $staff, $undo, $limit): array {
+    $results = [];
+
+    foreach ($members as $id) {
+        $rows = $previewService->preview($id)['rows'];
+        $left = $limit === null ? null : $limit - count($results);
+
+        if ($left !== null && $left <= 0) {
+            break;
+        }
+
+        $results = array_merge($results, $undo
+            ? $apply->undo($rows, $staff->id, $really, $left)
+            : $apply->apply($rows, $staff->id, $really, $left));
+    }
+
+    return $results;
+};
 
 $report = static function (array $results): array {
     $counts = [];
@@ -115,7 +137,7 @@ $show = static function (array $results) use ($report, $labels): void {
 $simulation = $run(false);
 $pending = count(array_filter($simulation, static fn (array $r): bool => $r['outcome'] === MigratedTitleApplyService::WOULD));
 
-echo sprintf("Membre %d : %s de %d fiche(s) — SIMULATION, rien n'est écrit.\n", $member, $undo ? 'annulation' : 'application', count($simulation));
+echo sprintf("%s : %s de %d fiche(s) — SIMULATION, rien n'est écrit.\n", $all ? count($members) . ' membre(s)' : "Membre {$member}", $undo ? 'annulation' : 'application', count($simulation));
 $show($simulation);
 
 if (!$write) {

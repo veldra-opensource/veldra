@@ -104,6 +104,10 @@ return static function (TestRunner $test): void {
     try {
         $rows = $preview->preview($skin)['rows'];
 
+        $migres = $container->make(\AtlasTorrent\Repositories\MigratedTorrentRepository::class)->memberIdsWithMigratedTorrents();
+        $test->assert('--all trouve les membres avec des fiches reprises', in_array($skin, $migres, true));
+        $test->assert('et ignore ceux qui n\'en ont pas', !in_array($autre, $migres, true) && !in_array($staff, $migres, true));
+
         $test->suite('Application des titres : simulation');
 
         $simulation = $apply->apply($rows, $staff, false);
