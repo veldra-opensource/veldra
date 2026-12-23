@@ -24,6 +24,7 @@ final class MigratedTitleCatchUp
     public const A_VERIFIER = 'a_verifier';
 
     private const RESOLUTION = '/(?<![A-Za-z0-9])(?:(?:480|576|720|1080|2160)[pi]|4K)(?![A-Za-z0-9])/i';
+    private const SOURCE = '/(?<![A-Za-z0-9])(?:WEB-DL|WEBRip|BluRay|BDRip|HDTV|DVDRip)(?![A-Za-z0-9])/i';
     private const NUMBER = '/(?<![A-Za-z0-9])S\d{1,2}(?:E\d{1,3})?(?![A-Za-z0-9])|(?<![\dx])(?:19|20)\d{2}(?![\dx])/i';
 
     /**
@@ -63,14 +64,17 @@ final class MigratedTitleCatchUp
             : self::toCheck($conflict);
     }
 
-    /** Déjà écrit à la convention : sans espace, avec une résolution et une saison, un épisode ou une année. */
+    /**
+     * Déjà écrit à la convention : sans espace, avec une résolution (ou, en SD,
+     * une source) et une saison, un épisode ou une année.
+     */
     public static function isConventional(string $title): bool
     {
         $title = trim($title);
 
         return $title !== ''
             && preg_match('/\s/u', $title) !== 1
-            && preg_match(self::RESOLUTION, $title) === 1
+            && (preg_match(self::RESOLUTION, $title) === 1 || preg_match(self::SOURCE, $title) === 1)
             && preg_match(self::NUMBER, $title) === 1;
     }
 
@@ -85,7 +89,7 @@ final class MigratedTitleCatchUp
         $resolution = preg_match(self::RESOLUTION, $proposed, $tag) === 1 ? self::normalizeResolution($tag[0]) : null;
 
         if ($fileResolutions !== [] && $fileResolutions !== [$resolution]) {
-            return sprintf('noms de fichiers : %s ; fiche : %s', implode(', ', $fileResolutions), (string) $resolution);
+            return sprintf('noms de fichiers : %s ; fiche : %s', implode(', ', $fileResolutions), $resolution ?? 'SD');
         }
 
         $paths = implode("\n", $filePaths);

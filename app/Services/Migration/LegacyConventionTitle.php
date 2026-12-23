@@ -9,6 +9,7 @@ namespace AtlasTorrent\Services\Migration;
  *
  *   « Shameless US Saison 1 »  →  Shameless.US.S01.VFF.1080p.WEB-DL
  *   « Le Parrain (1972) »      →  Le.Parrain.1972.VFF.1080p.BluRay
+ *   fiche en SD                →  Nom.S03.VFF.DVDRip (pas de résolution, la source est obligatoire)
  *
  * Prudent : seules les formes « Nom Saison N » (séries) et « Nom (année) »
  * (films) sont reconnues, et seules les étiquettes que la fiche donne sans
@@ -102,13 +103,21 @@ final class LegacyConventionTitle
         }
 
         $name = self::name($found['name']);
+        $source = self::only($grouped['source'] ?? [], self::SOURCES);
+        $standard = $resolutions === ['sd'];
         $resolution = self::only($resolutions, self::RESOLUTIONS);
 
         if ($name === '') {
             return self::refused('nom vide après nettoyage');
         }
 
-        if ($resolution === null) {
+        // Une vidéo SD ne porte pas de résolution dans son nom : c'est la source
+        // (DVDRip, HDTV…) qui la décrit, donc elle devient obligatoire.
+        if ($standard && $source === null) {
+            return self::refused('fiche en SD sans source unique pour nommer la version');
+        }
+
+        if ($resolution === null && !$standard) {
             return self::refused(match (true) {
                 $resolutions === [] => 'résolution de la fiche vide',
                 count($resolutions) > 1 => 'plusieurs résolutions cochées dans la fiche (' . implode(', ', $resolutions) . ')',
@@ -128,8 +137,9 @@ final class LegacyConventionTitle
             $parts[] = $language;
         }
 
-        $parts[] = $resolution;
-        $source = self::only($grouped['source'] ?? [], self::SOURCES);
+        if ($resolution !== null) {
+            $parts[] = $resolution;
+        }
 
         if ($source !== null) {
             $parts[] = $source;

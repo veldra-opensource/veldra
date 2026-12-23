@@ -20,7 +20,7 @@ return static function (TestRunner $test): void {
     $test->same('accents et apostrophes disparaissent', 'Fais.pas.ci.Fait.pas.ca.S02.480p.DVDRip', LegacyConventionTitle::build('Fais pas ci Fait pas ça Saison 2', 'series', ['resolution' => ['480p'], 'source' => ['dvdrip']]));
 
     $test->same('sans résolution : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['source' => ['web-dl']]));
-    $test->same('résolution sans équivalent (sd) : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['sd']]));
+    $test->same('résolution sans équivalent (variable) : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['variable']]));
     $test->same('deux langues : aucune étiquette de langue', 'Brassic.S03.1080p', LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['1080p'], 'langue-audio' => ['vff-france', 'vo']]));
     $test->same('langue sans équivalent exact : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['1080p'], 'langue-audio' => ['vfi']]));
     $test->same('source sans équivalent exact : ignorée', 'Brassic.S03.1080p', LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['1080p'], 'source' => ['bluray-remux']]));
@@ -57,6 +57,19 @@ return static function (TestRunner $test): void {
     $test->same('« Saison N » n\'est pas un titre de film', null, LegacyConventionTitle::build('Heat Saison 1', 'films', $film));
     $test->same('« (année) » n\'est pas un titre de série', null, LegacyConventionTitle::build('Heat (1995)', 'series', $film));
 
+    $test->suite('Titre à la convention : fiches en SD');
+
+    $sd = ['resolution' => ['sd'], 'source' => ['dvdrip'], 'langue-audio' => ['vff-france']];
+
+    $test->same('série SD : pas de résolution, la source reste', 'Brassic.S03.VFF.DVDRip', LegacyConventionTitle::build('Brassic Saison 3', 'series', $sd));
+    $test->same('film SD : pas de résolution, la source reste', 'Heat.1995.VFF.DVDRip', LegacyConventionTitle::build('Heat (1995)', 'films', $sd));
+    $test->same('SD sans source : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['sd']]));
+    $test->same('SD avec deux sources : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['sd'], 'source' => ['dvdrip', 'hdtv']]));
+    $test->same('SD et NFO en SD : convertie', 'Brassic.S03.DVDRip', LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['sd'], 'source' => ['dvdrip']], 'sd'));
+    $test->same('SD mais NFO en 720p : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', $sd, '720p'));
+    $test->same('SD et plusieurs résolutions : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['sd', '720p'], 'source' => ['dvdrip']]));
+    $test->same('raison : SD sans source', 'fiche en SD sans source unique pour nommer la version', LegacyConventionTitle::diagnose('Brassic Saison 3', 'series', ['resolution' => ['sd']])['reason']);
+
     $test->suite('Titre à la convention : raison du refus');
 
     $test->same('titre proposé : aucune raison', null, LegacyConventionTitle::diagnose('Heat (1995)', 'films', $film)['reason']);
@@ -64,7 +77,7 @@ return static function (TestRunner $test): void {
     $test->same('forme inconnue', 'forme du titre non reconnue', LegacyConventionTitle::diagnose('Heat', 'films', $film)['reason']);
     $test->same('résolution absente', 'résolution de la fiche vide', LegacyConventionTitle::diagnose('Heat (1995)', 'films', [])['reason']);
     $test->same('plusieurs résolutions cochées', 'plusieurs résolutions cochées dans la fiche (720p, 1080p)', LegacyConventionTitle::diagnose('Heat (1995)', 'films', ['resolution' => ['720p', '1080p']])['reason']);
-    $test->same('résolution sans équivalent', 'résolution « sd » de la fiche sans équivalent pour un titre', LegacyConventionTitle::diagnose('Heat (1995)', 'films', ['resolution' => ['sd']])['reason']);
+    $test->same('résolution sans équivalent', 'résolution « variable » de la fiche sans équivalent pour un titre', LegacyConventionTitle::diagnose('Heat (1995)', 'films', ['resolution' => ['variable']])['reason']);
     $test->same('NFO contradictoire', 'résolution du NFO (720p) différente de la fiche (1080p)', LegacyConventionTitle::diagnose('Heat (1995)', 'films', $film, '720p')['reason']);
     $test->same('découpage contradictoire', 'découpage de la fiche contradictoire avec « Saison N »', LegacyConventionTitle::diagnose('Brassic Saison 3', 'series', $film + ['decoupage' => ['episode']])['reason']);
 
