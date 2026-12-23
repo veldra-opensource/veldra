@@ -80,6 +80,7 @@ use AtlasTorrent\Controllers\Torrent\TorrentController;
 use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
 use AtlasTorrent\Controllers\Torrent\CorrectionRequestController;
 use AtlasTorrent\Controllers\Torrent\PublishedSheetController;
+use AtlasTorrent\Controllers\Torrent\UnconvertedTitleController;
 use AtlasTorrent\Controllers\Torrent\SheetSourceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
@@ -743,6 +744,8 @@ $router->group(
     ['prefix' => '/moderation/fiches', 'middleware' => [RequireTorrentValidate::class]],
     static function (Router $router): void {
         $router->get('/', [PublishedSheetController::class, 'index'])->setName('moderation.sheets');
+        $router->get('/titres', [UnconvertedTitleController::class, 'index'])->setName('moderation.sheets.titles');
+        $router->post('/titres/{id:\d+}/titre', [UnconvertedTitleController::class, 'rename'])->setName('moderation.sheets.titles.rename');
         $router->post('/aligner', [PublishedSheetController::class, 'alignMany'])->setName('moderation.sheets.align');
         $router->post('/prevenir', [PublishedSheetController::class, 'notify'])->setName('moderation.sheets.notify');
         $router->post('/{id:\d+}/titre', [PublishedSheetController::class, 'rename'])->setName('moderation.sheets.rename');

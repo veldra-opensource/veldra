@@ -30,6 +30,11 @@ $view->start('content');
     </div>
 </header>
 
+<nav class="tabs" aria-label="Contrôles des fiches">
+    <a class="tabs__link tabs__link--active" href="/moderation/fiches">Fiches à vérifier</a>
+    <a class="tabs__link" href="/moderation/fiches/titres">Titres non convertis</a>
+</nav>
+
 <form method="get" action="/moderation/fiches" class="queue__author-filter">
     <label class="queue__author-label" for="sheets-author">Auteur</label>
     <input class="field__input queue__author-input" type="text" id="sheets-author" name="auteur" list="sheets-authors"
