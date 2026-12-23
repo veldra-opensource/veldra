@@ -66,6 +66,10 @@ final class LegacyReleaseAttributes
                 $grouped['codec-audio'] = $audioCodecs;
             }
 
+            // Codec vidéo, sous-titres, genres, décennie : seulement ce qui est écrit, et
+            // jamais à la place d'une valeur déjà trouvée par le nom de release.
+            $grouped += LegacySheetAttributes::attributesFor($categorySlug, $description, $nfo);
+
             $labelled = LegacyLabelledTags::resolution($description);
             if ($labelled !== null && !isset($grouped['resolution'])) {
                 $grouped['resolution'] = [$labelled];

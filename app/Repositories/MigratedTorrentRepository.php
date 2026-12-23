@@ -150,14 +150,15 @@ final class MigratedTorrentRepository
      *
      * Lecture seule, pour le contrôle `bin/sheets-audit`.
      *
-     * @return list<array{id: int, category_id: int, tmdb: bool, groups: list<string>, nfo: string}>
+     * @return list<array{id: int, category_id: int, category_slug: string, tmdb: bool, groups: list<string>, nfo: string, description: string}>
      */
     public function sheetAuditRowsOf(int $memberId): array
     {
         $rows = $this->connection->select(
-            'SELECT t.`id`, t.`category_id`, t.`tmdb_id` IS NOT NULL AS `tmdb`, COALESCE(t.`nfo`, \'\') AS `nfo`,
+            'SELECT t.`id`, t.`category_id`, MAX(c.`slug`) AS `category_slug`, t.`tmdb_id` IS NOT NULL AS `tmdb`, COALESCE(t.`nfo`, \'\') AS `nfo`, t.`description`,
                     COALESCE(GROUP_CONCAT(DISTINCT g.`slug`), \'\') AS `groups`
              FROM `torrents` t
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
              LEFT JOIN `torrent_attributes` a ON a.`torrent_id` = t.`id`
              LEFT JOIN `torrent_attribute_values` v ON v.`id` = a.`value_id`
              LEFT JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
@@ -173,7 +174,9 @@ final class MigratedTorrentRepository
             'category_id' => (int) $row['category_id'],
             'tmdb' => (bool) $row['tmdb'],
             'groups' => $row['groups'] === '' ? [] : explode(',', (string) $row['groups']),
+            'category_slug' => (string) $row['category_slug'],
             'nfo' => (string) $row['nfo'],
+            'description' => (string) $row['description'],
         ], $rows);
     }
 
