@@ -202,6 +202,7 @@ return static function (TestRunner $test): void {
         $suivi = $container->make(MigrationHelperService::class);
         $attente = $suivi->pendingSheets($alice);
         $test->same('le suivi liste les deux fiches d\'Alice', 2, count($attente['items']));
+        $test->same('chaque fiche porte son détail et ses remarques', true, array_reduce($attente['items'], static fn (bool $ok, array $f): bool => $ok && is_array($f['details']) && is_array($f['notes']), true));
         $test->same('avec le total du registre', 2, $attente['total']);
         $test->same('chaque fiche a un titre', true, array_reduce($attente['items'], static fn (bool $ok, array $f): bool => $ok && $f['title'] !== '', true));
         $test->same('et un état connu', true, array_reduce($attente['items'], static fn (bool $ok, array $f): bool => $ok && in_array($f['state'], [

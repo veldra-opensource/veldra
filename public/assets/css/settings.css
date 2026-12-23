@@ -215,6 +215,24 @@
     border-bottom: 1px solid var(--color-border);
 }
 
+.settings__sheets li {
+    flex-wrap: wrap;
+}
+
+.settings__sheet-details {
+    flex-basis: 100%;
+    font-size: 0.875rem;
+    color: var(--color-text-muted);
+}
+
+.settings__sheet-details summary {
+    cursor: pointer;
+}
+
+.settings__sheet-details p {
+    margin: var(--space-1) 0 0;
+}
+
 .settings__breakdown li:last-child {
     border-bottom: none;
     padding-bottom: 0;

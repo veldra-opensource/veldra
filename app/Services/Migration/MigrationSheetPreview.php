@@ -97,6 +97,17 @@ final class MigrationSheetPreview
         return $items;
     }
 
+    /**
+     * Valeurs d'attributs d'une proposition, avec leurs libellés, pour un affichage en lecture seule.
+     *
+     * @param array<string, mixed> $proposal
+     * @return array<int, array{group: string, values: array<int, array{name: string}>}>
+     */
+    public function describeAttributes(array $proposal): array
+    {
+        return $this->attributes->describe(array_map('intval', (array) ($proposal['attributes'] ?? [])));
+    }
+
     /** Nombre de fiches rattachées au membre, sans lire aucun fichier. */
     public function countPending(int $userId): int
     {

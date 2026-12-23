@@ -98,7 +98,7 @@ final class MigrationHelperService
      * une vérification sont gardées : il faut alors relire tout le registre,
      * par tranches, sans garder en mémoire autre chose que titre et état.
      *
-     * @return array{items: array<int, array{title: string, state: string, missing: array<int, string>}>, total: int, matching: int, page: int, pages: int}
+     * @return array{items: array<int, array{title: string, state: string, missing: array<int, string>, details: array<int, array{group: string, values: string}>, notes: array<int, string>}>, total: int, matching: int, page: int, pages: int}
      */
     public function pendingSheets(int $memberId, int $page = 1, bool $onlyTodo = false): array
     {
@@ -136,7 +136,7 @@ final class MigrationHelperService
 
     /**
      * @param array<int, array<string, mixed>> $sheets
-     * @return array<int, array{title: string, state: string, missing: array<int, string>}>
+     * @return array<int, array{title: string, state: string, missing: array<int, string>, details: array<int, array{group: string, values: string}>, notes: array<int, string>}>
      */
     private function describe(array $sheets): array
     {
@@ -157,6 +157,14 @@ final class MigrationHelperService
                 'title' => trim((string) $proposal['title']),
                 'state' => $state,
                 'missing' => $missing,
+                'details' => array_map(
+                    static fn (array $group): array => [
+                        'group' => $group['group'],
+                        'values' => implode(', ', array_column($group['values'], 'name')),
+                    ],
+                    $this->sheets->describeAttributes($proposal),
+                ),
+                'notes' => array_map('strval', (array) ($proposal['notes'] ?? [])),
             ];
         }
 
