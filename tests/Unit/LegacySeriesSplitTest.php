@@ -35,6 +35,9 @@ return static function (TestRunner $test): void {
     $test->same('saison du titre différente de celle des fichiers : rien', null, LegacySeriesSplit::detect('Serie Saison 2', '', $episodes(1, 1, 12)));
     $test->same('titre sans numéro de saison : rien', null, LegacySeriesSplit::detect('Serie', '', $episodes(1, 1, 12)));
     $test->same('champ « épisode » de l\'ancien site', ['slug' => 'episode', 'proposed' => false], LegacySeriesSplit::detect('Serie', '4', []));
+    $test->same('champ « épisode » et un seul fichier : épisode', ['slug' => 'episode', 'proposed' => false], LegacySeriesSplit::detect('Serie', '4', ['Serie.mkv']));
+    $test->same('champ « épisode » rempli mais huit épisodes dans les fichiers : saison proposée', ['slug' => 'saison-complete', 'proposed' => true], LegacySeriesSplit::detect('Fallout Saison 1', '8', $episodes(1, 1, 8)));
+    $test->same('champ « épisode » et deux fichiers seulement : rien n\'est deviné', null, LegacySeriesSplit::detect('Serie Saison 1', '2', $episodes(1, 1, 2)));
 
     $test->suite('Séries : attributs et mention');
 
@@ -46,5 +49,9 @@ return static function (TestRunner $test): void {
     $test->same('avec la mention à vérifier', 1, count(LegacyReleaseAttributes::notesFor('series', $meta, $legacy)));
     $test->same('pas de mention quand le titre le dit', [], LegacyReleaseAttributes::notesFor('series', $meta, ['name' => 'Shameless US Saison complète']));
     $test->same('pas de mention hors séries', [], LegacyReleaseAttributes::notesFor('films', $meta, $legacy));
+    $trailer = ['name' => 'Trailer.Park.Boys.S01', 'files' => array_map(static fn (int $n): array => ['path' => sprintf('TPB/Trailer Park Boys S01E%02d.mkv', $n)], range(1, 10))];
+    $test->same('« Trailer » dans le nom de la série : les fichiers sont gardés', ['saison-complete'], LegacyReleaseAttributes::attributesFor('series', $trailer, ['name' => 'Trailer Park Boys Saison 1', 'episode' => '10'])['decoupage'] ?? null);
+    $withSample = ['name' => 'Serie.S01', 'files' => [...array_map(static fn (string $nom): array => ['path' => "D/{$nom}"], $episodes(1, 1, 7)), ['path' => 'D/Sample/serie-sample.mkv']]];
+    $test->same('un vrai sample reste écarté', ['saison-complete'], LegacyReleaseAttributes::attributesFor('series', $withSample, ['name' => 'Serie Saison 1'])['decoupage'] ?? null);
     $test->same('Kaamelott : série complète sans numéros d\'épisodes', ['serie-complete'], LegacyReleaseAttributes::attributesFor('series', ['name' => 'Kaamelott', 'files' => [['path' => 'K/Kaamelott - 001.avi']]], ['name' => 'Kaamelott L\'intégrale'])['decoupage'] ?? null);
 };
