@@ -578,6 +578,8 @@ c'était la seule façon de la voir.
 
 - **Titres déjà écrits comme une release, avec des espaces** (`Devil May Cry S02 MULTi 1080p WEBRiP x265-GROUPE Saison 2`) : le rattrapage les range sans perte avec le normaliseur de l'upload (`TitleNormalizer`), après retrait d'un « Saison N » qui répète le S0N déjà présent ; sinon la fiche reste « à vérifier ». Les noms de fichiers sont toujours recoupés (saison, résolution).
 
+- **Titres de l'ancien site avec « & », virgule ou « SaisonN » collé** : « Fais pas ci, Fait pas ca Saison 3 » → `Fais.pas.ci.Fait.pas.ca.S03…`, « Fast & Furious 6 (2013) » → `Fast.and.Furious.6.2013…`, « Supernatural Saison12 » → `Supernatural.S12…`. Un « & » ou une virgule entre deux nombres (plusieurs œuvres) laisse le titre « à vérifier ».
+
 ### Avertissement de nommage
 
 - Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé. Livres, jeux et musique ne sont pas concernés.

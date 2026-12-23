@@ -11,8 +11,8 @@ namespace AtlasTorrent\Services\Migration;
  *   « Le Parrain (1972) »      →  Le.Parrain.1972.VFF.1080p.BluRay
  *   fiche en SD                →  Nom.S03.VFF.DVDRip (pas de résolution, la source est obligatoire)
  *
- * Prudent : seules les formes « Nom Saison N » (séries) et « Nom (année) »
- * (films) sont reconnues, et seules les étiquettes que la fiche donne sans
+ * Prudent : seules les formes « Nom Saison N » (séries, « Saison12 » collé admis)
+ * et « Nom (année) » (films) sont reconnues (« & » devient « and », « , » un point), et seules les étiquettes que la fiche donne sans
  * ambiguïté sont ajoutées. La résolution est obligatoire (sans elle, le titre
  * n'est pas reconnu comme une vidéo) ; dans tous les autres cas, le titre de
  * l'ancien site est gardé tel quel, et `diagnose()` dit pourquoi.
@@ -77,10 +77,12 @@ final class LegacyConventionTitle
         }
 
         $pattern = $isSeries
-            ? '/^(?<name>[^()&,]+?)\s+Saison\s+(?<number>\d{1,2})$/iu'
-            : '/^(?<name>[^()&,]+?)\s*\((?<number>(?:19|20)\d{2})\)$/u';
+            ? '/^(?<name>[^()]+?)\s+Saison\s*(?<number>\d{1,2})$/iu'
+            : '/^(?<name>[^()]+?)\s*\((?<number>(?:19|20)\d{2})\)$/u';
 
-        if (preg_match($pattern, trim($title), $found) !== 1) {
+        // « & » et « , » sont admis dans le nom (« Fast & Furious 6 »), sauf entre
+        // deux nombres (« Saisons 1 & 2 », « Vol 1, 2 ») : plusieurs œuvres, un humain tranche.
+        if (preg_match($pattern, trim($title), $found) !== 1 || preg_match('/\d\s*[&,]\s*\d/u', $found['name']) === 1) {
             return self::refused('forme du titre non reconnue');
         }
 
@@ -164,6 +166,7 @@ final class LegacyConventionTitle
             ? (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($name, \Normalizer::FORM_D))
             : $name;
         $plain = str_replace(["'", '’'], '', $plain);
+        $plain = str_replace('&', ' and ', $plain);
 
         return trim((string) preg_replace('/[^A-Za-z0-9]+/', '.', $plain), '.');
     }
