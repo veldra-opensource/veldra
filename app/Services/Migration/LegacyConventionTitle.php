@@ -5,14 +5,16 @@ declare(strict_types=1);
 namespace AtlasTorrent\Services\Migration;
 
 /**
- * Titre à la convention du site pour une saison de série de l'ancien site.
+ * Titre à la convention du site pour une fiche vidéo de l'ancien site.
  *
  *   « Shameless US Saison 1 »  →  Shameless.US.S01.VFF.1080p.WEB-DL
+ *   « Le Parrain (1972) »      →  Le.Parrain.1972.VFF.1080p.BluRay
  *
- * Prudent : seule la forme « Nom Saison N » est reconnue, et seules les
- * étiquettes que la fiche donne sans ambiguïté sont ajoutées. La résolution
- * est obligatoire (sans elle, le titre n'est pas reconnu comme une vidéo) ;
- * dans tous les autres cas, le titre de l'ancien site est gardé tel quel.
+ * Prudent : seules les formes « Nom Saison N » (séries) et « Nom (année) »
+ * (films) sont reconnues, et seules les étiquettes que la fiche donne sans
+ * ambiguïté sont ajoutées. La résolution est obligatoire (sans elle, le titre
+ * n'est pas reconnu comme une vidéo) ; dans tous les autres cas, le titre de
+ * l'ancien site est gardé tel quel, et `diagnose()` dit pourquoi.
  * C'est une proposition : le membre la relit et peut la corriger.
  */
 final class LegacyConventionTitle
@@ -56,40 +58,67 @@ final class LegacyConventionTitle
      */
     public static function build(string $title, string $categorySlug, array $grouped, ?string $measured = null): ?string
     {
-        if ($categorySlug !== 'series') {
-            return null;
+        return self::diagnose($title, $categorySlug, $grouped, $measured)['title'];
+    }
+
+    /**
+     * Comme `build()`, mais dit aussi pourquoi le titre est gardé tel quel.
+     *
+     * @param array<string, array<int, string>> $grouped
+     * @return array{title: string|null, reason: string|null}
+     */
+    public static function diagnose(string $title, string $categorySlug, array $grouped, ?string $measured = null): array
+    {
+        $isSeries = $categorySlug === 'series';
+
+        if (!$isSeries && $categorySlug !== 'films') {
+            return self::refused('catégorie non reprise (ni série ni film)');
         }
 
-        if (preg_match('/^(?<name>[^()&,]+?)\s+Saison\s+(?<number>\d{1,2})$/iu', trim($title), $found) !== 1) {
-            return null;
+        $pattern = $isSeries
+            ? '/^(?<name>[^()&,]+?)\s+Saison\s+(?<number>\d{1,2})$/iu'
+            : '/^(?<name>[^()&,]+?)\s*\((?<number>(?:19|20)\d{2})\)$/u';
+
+        if (preg_match($pattern, trim($title), $found) !== 1) {
+            return self::refused('forme du titre non reconnue');
         }
 
-        if (array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_SPLITS) !== []) {
-            return null;
+        if ($isSeries && array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_SPLITS) !== []) {
+            return self::refused('découpage de la fiche contradictoire avec « Saison N »');
         }
 
         if (preg_match(self::RELEASE_TAG, $found['name']) === 1) {
-            return null;
+            return self::refused('le nom contient déjà des étiquettes de release');
         }
 
-        if ($measured !== null && ($grouped['resolution'] ?? []) !== [$measured]) {
-            return null;
+        $resolutions = $grouped['resolution'] ?? [];
+
+        if ($measured !== null && $resolutions !== [$measured]) {
+            return self::refused(sprintf(
+                'résolution du NFO (%s) différente de la fiche (%s)',
+                $measured,
+                $resolutions === [] ? 'vide' : implode(', ', $resolutions),
+            ));
         }
 
         $name = self::name($found['name']);
-        $resolution = self::only($grouped['resolution'] ?? [], self::RESOLUTIONS);
+        $resolution = self::only($resolutions, self::RESOLUTIONS);
 
-        if ($name === '' || $resolution === null) {
-            return null;
+        if ($name === '') {
+            return self::refused('nom vide après nettoyage');
         }
 
-        $parts = [$name, sprintf('S%02d', (int) $found['number'])];
+        if ($resolution === null) {
+            return self::refused('résolution de la fiche absente, ambiguë ou sans équivalent');
+        }
+
+        $parts = [$name, $isSeries ? sprintf('S%02d', (int) $found['number']) : $found['number']];
 
         if (count($grouped['langue-audio'] ?? []) === 1) {
             $language = self::only($grouped['langue-audio'], self::LANGUAGES);
 
             if ($language === null) {
-                return null;
+                return self::refused('langue audio de la fiche sans équivalent exact');
             }
 
             $parts[] = $language;
@@ -104,7 +133,13 @@ final class LegacyConventionTitle
 
         $built = implode('.', $parts);
 
-        return mb_strlen($built) <= 255 ? $built : null;
+        return mb_strlen($built) <= 255 ? ['title' => $built, 'reason' => null] : self::refused('titre proposé trop long');
+    }
+
+    /** @return array{title: null, reason: string} */
+    private static function refused(string $reason): array
+    {
+        return ['title' => null, 'reason' => $reason];
     }
 
     /** Nom écrit avec des points, sans accent ni signe : « Fais pas ci » → « Fais.pas.ci ». */

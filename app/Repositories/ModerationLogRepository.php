@@ -189,4 +189,51 @@ final class ModerationLogRepository extends Repository
             $bindings,
         ];
     }
+
+    /**
+     * Corrections de titre déjà journalisées pour ces torrents, de la plus ancienne
+     * à la plus récente. `detail` garde le titre d'avant la correction.
+     *
+     * @param list<int> $torrentIds
+     * @param list<string> $actions
+     * @return array<int, list<array{action: string, detail: string, created_at: string}>>
+     */
+    public function changesFor(array $torrentIds, array $actions): array
+    {
+        if ($torrentIds === [] || $actions === []) {
+            return [];
+        }
+
+        $params = [];
+        $targets = [];
+        $names = [];
+
+        foreach (array_values($torrentIds) as $index => $id) {
+            $params['t' . $index] = $id;
+            $targets[] = ':t' . $index;
+        }
+
+        foreach (array_values($actions) as $index => $action) {
+            $params['a' . $index] = $action;
+            $names[] = ':a' . $index;
+        }
+
+        $changes = [];
+
+        foreach ($this->connection->select(
+            'SELECT `target_id`, `action`, `detail`, `created_at` FROM `moderation_log`
+             WHERE `target_type` = \'torrent\' AND `target_id` IN (' . implode(',', $targets) . ')
+               AND `action` IN (' . implode(',', $names) . ')
+             ORDER BY `id`',
+            $params,
+        ) as $row) {
+            $changes[(int) $row['target_id']][] = [
+                'action' => (string) $row['action'],
+                'detail' => (string) ($row['detail'] ?? ''),
+                'created_at' => (string) $row['created_at'],
+            ];
+        }
+
+        return $changes;
+    }
 }
