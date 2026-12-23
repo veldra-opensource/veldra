@@ -1,0 +1,72 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Repositories\MigratedTorrentRepository;
+use AtlasTorrent\Services\Migration\MediaInfoReader;
+
+/**
+ * Contrôle en lecture seule des fiches reprises d'un membre : combien ont une
+ * fiche TMDB, des genres, un codec audio, et pour celles sans codec audio,
+ * combien pourraient être remplies depuis le rapport MediaInfo du NFO.
+ *
+ * Aucune écriture en base. Usage : sudo -u deploy php bin/sheets-audit --member=538 | --all
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$member = 0;
+$all = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--all') {
+        $all = true;
+    } elseif (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+        $member = (int) $found[1];
+    }
+}
+
+if (($member <= 0 && !$all) || ($member > 0 && $all)) {
+    fwrite(STDERR, "Usage : php bin/sheets-audit (--member=ID | --all)\n");
+    exit(2);
+}
+
+$connection = require __DIR__ . '/titles-boot.php';
+$repository = new MigratedTorrentRepository($connection);
+$members = $all ? $repository->memberIdsWithMigratedTorrents() : [$member];
+$rows = [];
+
+foreach ($members as $id) {
+    $rows = array_merge($rows, $repository->sheetAuditRowsOf($id));
+}
+
+$total = count($rows);
+$noTmdb = 0;
+$noGenre = 0;
+$noAudio = 0;
+$audioFromNfo = 0;
+$noNfo = 0;
+
+foreach ($rows as $row) {
+    $noTmdb += $row['tmdb'] ? 0 : 1;
+    $noGenre += in_array('genre', $row['groups'], true) ? 0 : 1;
+
+    if (in_array('codec-audio', $row['groups'], true)) {
+        continue;
+    }
+
+    ++$noAudio;
+    $noNfo += $row['nfo'] === '' ? 1 : 0;
+    $audioFromNfo += MediaInfoReader::audioCodecSlugs($row['nfo']) !== [] ? 1 : 0;
+}
+
+echo sprintf("%s : %d fiche(s) reprise(s) en ligne\n", $all ? count($members) . ' membre(s)' : "Membre {$member}", $total);
+echo sprintf("  sans fiche TMDB          %4d\n", $noTmdb);
+echo sprintf("  sans genre coché         %4d\n", $noGenre);
+echo sprintf("  sans codec audio coché   %4d\n", $noAudio);
+echo sprintf("    dont NFO vide          %4d\n", $noNfo);
+echo sprintf("    dont codec lisible NFO %4d\n", $audioFromNfo);
+echo "\nRien n'a été écrit.\n";
