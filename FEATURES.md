@@ -970,6 +970,8 @@ Créer des classements. Exemples :
 - plus ancien membre
 - meilleur contributeur
 
+« Meilleur uploader » compte l'upload envoyé sur le site **et** le crédit de migration (`credited_upload`), comme le ratio du membre (`User::effectiveUpload`). Les comptes restreints restent exclus de tous les classements.
+
 ---
 
 ## Teams

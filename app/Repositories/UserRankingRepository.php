@@ -25,6 +25,8 @@ final class UserRankingRepository extends Repository
      *
      * La colonne de tri provient d'un ensemble fermé de codes : aucune entrée
      * utilisateur n'atteint l'ORDER BY. Les comptes restreints sont exclus.
+     * « upload » compte l'envoyé réel et le crédit de migration (`credited_upload`),
+     * comme le ratio du membre (`User::effectiveUpload`).
      *
      * @return array<int, array<string, mixed>>
      */
@@ -32,7 +34,7 @@ final class UserRankingRepository extends Repository
     {
         $orderBy = match ($metric) {
             'seed' => '`seedtime_seconds` DESC',
-            'upload' => '`uploaded` DESC',
+            'upload' => '(`uploaded` + `credited_upload`) DESC',
             'reputation' => '`reputation` DESC',
             'oldest' => '`created_at` ASC',
             default => throw new \InvalidArgumentException("Classement inconnu : {$metric}"),
