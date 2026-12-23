@@ -127,6 +127,24 @@ final class MigratedTorrentRepository
     }
 
     /**
+     * Membres qui ont au moins une fiche reprise encore en ligne.
+     *
+     * Lecture seule, sert aux scripts `titles-*` en mode `--all`.
+     *
+     * @return list<int>
+     */
+    public function memberIdsWithMigratedTorrents(): array
+    {
+        $rows = $this->connection->select(
+            'SELECT DISTINCT `uploader_id` FROM `torrents`
+             WHERE `migration_seed_started_at` IS NOT NULL AND `status` <> \'removed\'
+             ORDER BY `uploader_id`',
+        );
+
+        return array_map(static fn (array $row): int => (int) $row['uploader_id'], $rows);
+    }
+
+    /**
      * Chemins des fichiers (hors remplissage) de ces torrents.
      *
      * @param list<int> $torrentIds

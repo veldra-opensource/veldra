@@ -6,6 +6,7 @@ declare(strict_types=1);
 use AtlasTorrent\Repositories\MigratedTorrentRepository;
 use AtlasTorrent\Repositories\ModerationLogRepository;
 use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
+use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Migration\MigratedTitleCatchUp;
 use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
 
@@ -26,18 +27,21 @@ if (PHP_SAPI !== 'cli') {
 }
 
 $member = 0;
+$all = false;
 $csv = '';
 
 foreach (array_slice($argv, 1) as $argument) {
-    if (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+    if ($argument === '--all') {
+        $all = true;
+    } elseif (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
         $member = (int) $found[1];
     } elseif (str_starts_with($argument, '--csv=')) {
         $csv = substr($argument, 6);
     }
 }
 
-if ($member <= 0) {
-    fwrite(STDERR, "Usage : php bin/titles-preview --member=ID [--csv=/chemin/fichier.csv]\n");
+if ($member <= 0 && !$all) {
+    fwrite(STDERR, "Usage : php bin/titles-preview --member=ID [--csv=/chemin/fichier.csv] | --all\n");
     exit(2);
 }
 
@@ -49,6 +53,36 @@ $service = new MigratedTitlePreviewService(
     new TorrentReleaseTagsRepository($connection),
     new ModerationLogRepository($connection),
 );
+
+if ($all) {
+    $users = new UserRepository($connection);
+    $totals = [MigratedTitleCatchUp::CONFORME => 0, MigratedTitleCatchUp::A_CORRIGER => 0, MigratedTitleCatchUp::A_VERIFIER => 0];
+
+    echo sprintf("%-8s %-24s %7s %9s %11s %11s\n", 'Membre', 'Pseudo', 'Fiches', 'Conformes', 'À corriger', 'À vérifier');
+
+    foreach ((new MigratedTorrentRepository($connection))->memberIdsWithMigratedTorrents() as $id) {
+        $counts = $service->preview($id)['counts'];
+        $name = $users->findById($id)?->username ?? '?';
+
+        foreach ($totals as $status => $sum) {
+            $totals[$status] = $sum + ($counts[$status] ?? 0);
+        }
+
+        echo sprintf(
+            "%-8d %-24s %7d %9d %11d %11d\n",
+            $id,
+            mb_substr($name, 0, 24),
+            array_sum($counts),
+            $counts[MigratedTitleCatchUp::CONFORME] ?? 0,
+            $counts[MigratedTitleCatchUp::A_CORRIGER] ?? 0,
+            $counts[MigratedTitleCatchUp::A_VERIFIER] ?? 0,
+        );
+    }
+
+    echo sprintf("\nTotal : %d conforme(s), %d à corriger, %d à vérifier.\n", $totals[MigratedTitleCatchUp::CONFORME], $totals[MigratedTitleCatchUp::A_CORRIGER], $totals[MigratedTitleCatchUp::A_VERIFIER]);
+    echo "Détail d'un membre : php bin/titles-preview --member=ID\n";
+    exit(0);
+}
 
 $preview = $service->preview($member);
 $labels = [
