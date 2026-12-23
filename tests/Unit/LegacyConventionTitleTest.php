@@ -32,6 +32,12 @@ return static function (TestRunner $test): void {
     $test->same('mesurée en SD pour une fiche 1080p : titre gardé', null, LegacyConventionTitle::build('South Park Saison 21', 'series', ['resolution' => ['1080p']], 'sd'));
     $test->same('un nom comme Overwatch ou Websters n\'est pas pris pour une étiquette', 'Websters.S01.720p', LegacyConventionTitle::build('Websters Saison 1', 'series', ['resolution' => ['720p']]));
 
+    $test->same('virgule dans le nom', 'Fais.pas.ci.Fait.pas.ca.S03.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Fais pas ci, Fait pas ca Saison 3', 'series', $complet));
+    $test->same('Saison12 collée', 'Supernatural.S12.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Supernatural Saison12', 'series', $complet));
+    $test->same('& devient and (film)', 'Fast.and.Furious.6.2013.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Fast & Furious 6 (2013)', 'films', $complet));
+    $test->same('& au milieu : Hobbs and Shaw', 'Fast.and.Furious.Hobbs.and.Shaw.2019.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Fast & Furious Hobbs & Shaw (2019)', 'films', $complet));
+    $test->same('& entre deux nombres : plusieurs œuvres, titre gardé', null, LegacyConventionTitle::build('Films 1 & 2 (2010)', 'films', $complet));
+
     foreach (['Drugs Inc Saison 1, 2, 3 et 4', 'Serie Saison 1 & 2', 'Kaamelott L\'integrale', 'Resident Evil Vendetta (2017)', 'Serie Saison complète', 'Serie Saison 2 (2019)'] as $titre) {
         $test->same("« {$titre} » : titre gardé", null, LegacyConventionTitle::build($titre, 'series', $complet));
     }
