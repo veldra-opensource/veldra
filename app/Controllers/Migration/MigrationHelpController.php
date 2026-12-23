@@ -37,13 +37,18 @@ final class MigrationHelpController extends Controller
     {
         $member = $this->authorizedMember($request);
 
-        $pending = $this->helpers->pendingSheets($member);
+        $onlyTodo = $request->query('filtre', '') === 'completer';
+        $pending = $this->helpers->pendingSheets($member, (int) ($request->query('page', 1) ?? 1), $onlyTodo);
 
         return $this->render('migration.help', [
             'title' => 'Suivi de migration',
             'member' => $member,
             'pendingSheets' => $pending['items'],
             'pendingTotal' => $pending['total'],
+            'pendingMatching' => $pending['matching'],
+            'page' => $pending['page'],
+            'pages' => $pending['pages'],
+            'onlyTodo' => $onlyTodo,
             ...$this->helpers->progress($member),
         ]);
     }

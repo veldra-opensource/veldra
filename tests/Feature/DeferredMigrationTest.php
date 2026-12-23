@@ -208,8 +208,12 @@ return static function (TestRunner $test): void {
             MigrationHelperService::SHEET_READY, MigrationHelperService::SHEET_TODO,
             MigrationHelperService::SHEET_FILE, MigrationHelperService::SHEET_EXISTS,
         ], true), true));
-        $limite = $suivi->pendingSheets($alice, 1);
-        $test->same('la limite réduit le détail mais pas le total', [1, 2], [count($limite['items']), $limite['total']]);
+        $test->same('une seule page tant qu\'il y a moins de 50 fiches', [1, 1], [$attente['page'], $attente['pages']]);
+        $hors = $suivi->pendingSheets($alice, 9);
+        $test->same('une page hors limites est ramenée à la dernière', [1, 2], [$hors['page'], count($hors['items'])]);
+        $aCompleter = $suivi->pendingSheets($alice, 1, true);
+        $test->same('le filtre ne garde que les fiches non prêtes', true, array_reduce($aCompleter['items'], static fn (bool $ok, array $f): bool => $ok && $f['state'] !== MigrationHelperService::SHEET_READY, true));
+        $test->same('et compte ces fiches sans toucher au total du registre', [count($aCompleter['items']), 2], [$aCompleter['matching'], $aCompleter['total']]);
         $test->same('le suivi de Bob ne contient que sa fiche', [1, 1], [count($suivi->pendingSheets($bob)['items']), $suivi->pendingSheets($bob)['total']]);
 
         // --- Reprise interrompue puis relancée ---

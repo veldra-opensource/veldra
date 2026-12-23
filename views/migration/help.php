@@ -12,6 +12,10 @@ declare(strict_types=1);
  * @var int $failed
  * @var array<int, array{title: string, state: string, missing: array<int, string>}> $pendingSheets
  * @var int $pendingTotal
+ * @var int $pendingMatching
+ * @var int $page
+ * @var int $pages
+ * @var bool $onlyTodo
  * @var string $csrfToken
  */
 
@@ -30,8 +34,17 @@ $view->start('content');
 </header>
 <section class="card">
     <h2 class="settings__section">Fiches en attente (<?= e((string) $pendingTotal) ?>)</h2>
+    <p class="settings__note">
+        <?php if ($onlyTodo) : ?>
+            <a href="/migration/suivi/<?= e((string) $member) ?>">Toutes les fiches</a>
+            · À compléter ou à vérifier seulement (<?= e((string) $pendingMatching) ?>)
+        <?php else : ?>
+            Toutes les fiches ·
+            <a href="/migration/suivi/<?= e((string) $member) ?>?filtre=completer">À compléter ou à vérifier seulement</a>
+        <?php endif; ?>
+    </p>
     <?php if ($pendingSheets === []) : ?>
-        <p class="settings__note">Aucune fiche en attente dans le registre.</p>
+        <p class="settings__note"><?= $onlyTodo ? 'Aucune fiche à compléter ni à vérifier.' : 'Aucune fiche en attente dans le registre.' ?></p>
     <?php else : ?>
         <ul class="settings__breakdown">
             <?php foreach ($pendingSheets as $sheet) : ?>
@@ -47,12 +60,12 @@ $view->start('content');
                 </li>
             <?php endforeach; ?>
         </ul>
-        <?php if ($pendingTotal > count($pendingSheets)) : ?>
-            <p class="settings__note">
-                Les <?= e((string) count($pendingSheets)) ?> premières fiches sont détaillées
-                sur <?= e((string) $pendingTotal) ?>.
-            </p>
-        <?php endif; ?>
+        <?= $view->include('components.pagination', [
+            'url' => '/migration/suivi/' . $member,
+            'page' => $page,
+            'pages' => $pages,
+            'query' => $onlyTodo ? ['filtre' => 'completer'] : [],
+        ]) ?>
     <?php endif; ?>
 </section>
 <section class="card">
