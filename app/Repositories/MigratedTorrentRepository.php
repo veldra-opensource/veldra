@@ -98,4 +98,65 @@ final class MigratedTorrentRepository
             ['team' => $teamId, 'uploader' => $memberId],
         );
     }
+
+    /**
+     * Fiches reprises du membre encore en ligne, avec ce qu'il faut pour juger leur titre.
+     *
+     * Lecture seule. Le NFO sert à mesurer la résolution réelle de la vidéo.
+     *
+     * @return list<array{id: int, title: string, category_slug: string, nfo: string}>
+     */
+    public function titleRowsOf(int $memberId): array
+    {
+        $rows = $this->connection->select(
+            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`
+             FROM `torrents` t
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`uploader_id` = :uploader AND t.`migration_seed_started_at` IS NOT NULL
+               AND t.`status` <> \'removed\'
+             ORDER BY t.`id`',
+            ['uploader' => $memberId],
+        );
+
+        return array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'title' => (string) $row['title'],
+            'category_slug' => (string) $row['category_slug'],
+            'nfo' => (string) $row['nfo'],
+        ], $rows);
+    }
+
+    /**
+     * Chemins des fichiers (hors remplissage) de ces torrents.
+     *
+     * @param list<int> $torrentIds
+     * @return array<int, list<string>>
+     */
+    public function filePathsFor(array $torrentIds): array
+    {
+        if ($torrentIds === []) {
+            return [];
+        }
+
+        $params = [];
+        $marks = [];
+
+        foreach (array_values($torrentIds) as $index => $id) {
+            $params['t' . $index] = $id;
+            $marks[] = ':t' . $index;
+        }
+
+        $paths = [];
+
+        foreach ($this->connection->select(
+            'SELECT `torrent_id`, `path` FROM `torrent_files`
+             WHERE `torrent_id` IN (' . implode(',', $marks) . ') AND `is_padding` = 0
+             ORDER BY `torrent_id`, `position`',
+            $params,
+        ) as $row) {
+            $paths[(int) $row['torrent_id']][] = (string) $row['path'];
+        }
+
+        return $paths;
+    }
 }

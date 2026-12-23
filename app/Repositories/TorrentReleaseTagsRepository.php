@@ -25,6 +25,30 @@ final class TorrentReleaseTagsRepository extends Repository
      */
     public function namesFor(array $torrentIds, array $groupSlugs): array
     {
+        return $this->valuesFor($torrentIds, $groupSlugs, 'name');
+    }
+
+    /**
+     * Slugs des valeurs de fiche, par torrent puis par groupe : la forme que
+     * comprend la reprise (« 4k-2160p », « vff-france »).
+     *
+     * @param list<int> $torrentIds
+     * @param list<string> $groupSlugs
+     * @return array<int, array<string, list<string>>>
+     */
+    public function slugsFor(array $torrentIds, array $groupSlugs): array
+    {
+        return $this->valuesFor($torrentIds, $groupSlugs, 'slug');
+    }
+
+    /**
+     * @param list<int> $torrentIds
+     * @param list<string> $groupSlugs
+     * @param 'name'|'slug' $column
+     * @return array<int, array<string, list<string>>>
+     */
+    private function valuesFor(array $torrentIds, array $groupSlugs, string $column): array
+    {
         if ($torrentIds === [] || $groupSlugs === []) {
             return [];
         }
@@ -44,7 +68,7 @@ final class TorrentReleaseTagsRepository extends Repository
         }
 
         $rows = $this->connection->select(
-            'SELECT ta.`torrent_id`, g.`slug` AS `group_slug`, v.`name`
+            'SELECT ta.`torrent_id`, g.`slug` AS `group_slug`, v.`' . $column . '` AS `value`
              FROM `torrent_attributes` ta
              JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
              JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
@@ -57,7 +81,7 @@ final class TorrentReleaseTagsRepository extends Repository
         $noms = [];
 
         foreach ($rows as $row) {
-            $noms[(int) $row['torrent_id']][(string) $row['group_slug']][] = (string) $row['name'];
+            $noms[(int) $row['torrent_id']][(string) $row['group_slug']][] = (string) $row['value'];
         }
 
         return $noms;
