@@ -20,7 +20,7 @@ $view->start('content');
 $valueFor = static function (string $rankingId, array $row): string {
     return match ($rankingId) {
         'seed' => format_duration((int) $row['seedtime_seconds']),
-        'upload' => format_bytes((int) $row['uploaded']),
+        'upload' => format_bytes((int) $row['uploaded'] + (int) ($row['credited_upload'] ?? 0)),
         'reputation' => number_format((int) $row['reputation'], 0, ',', ' ') . ' pts',
         'oldest' => short_date($row['created_at'] ?? null),
         'contributors' => e($row['uploads']) . ' torrent' . ((int) $row['uploads'] > 1 ? 's' : ''),
