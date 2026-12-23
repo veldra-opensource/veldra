@@ -90,6 +90,7 @@ return static function (TestRunner $test): void {
     $douteuse = $poser("Heat 2 {$suffixe} (1999)", 'films', $skin, true, 'active', ['source' => ['web-dl']], ['Heat.2.720p.mkv']);
     $retiree = $poser("Retiree {$suffixe} Saison 1", 'series', $skin, true, 'removed', $fiche, []);
     $ordinaire = $poser("Ordinaire {$suffixe} Saison 1", 'series', $skin, false, 'active', $fiche, []);
+    $avecCodecs = $poser("Codecs{$suffixe} Saison 1", 'series', $autre, true, 'active', $fiche + ['codec-video' => ['x265-hevc'], 'codec-audio' => ['aac']], []);
     $dAutrui = $poser("Autrui {$suffixe} Saison 1", 'series', $autre, true, 'active', $fiche, []);
 
     $connection->execute(
@@ -123,6 +124,7 @@ return static function (TestRunner $test): void {
 
         $apres = (int) $connection->scalar('SELECT COUNT(*) FROM `torrents`') . '|' . (string) $connection->scalar('SELECT MD5(GROUP_CONCAT(`title` ORDER BY `id`)) FROM `torrents`');
         $test->same('rien n\'est modifié en base', $avant, $apres);
+        $test->same('les codecs de la fiche finissent le titre proposé', "Codecs{$suffixe}.S01.VFF.1080p.WEB-DL.AAC.x265", array_column($service->preview($autre)['rows'], 'proposed', 'id')[$avecCodecs]);
         $test->same('membre sans fiche reprise : aperçu vide', 0, count($service->preview($autre + 100000)['rows']));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` = :t', ['t' => $serie]);

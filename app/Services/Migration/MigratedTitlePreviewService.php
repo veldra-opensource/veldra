@@ -35,7 +35,7 @@ final class MigratedTitlePreviewService
         MigratedTitleDetailService::UNDONE,
     ];
 
-    private const GROUPS = ['resolution', 'langue-audio', 'source', 'decoupage'];
+    private const GROUPS = ['resolution', 'langue-audio', 'source', 'decoupage', 'codec-video', 'codec-audio'];
 
     public function __construct(
         private readonly MigratedTorrentRepository $torrents,
