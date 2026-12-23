@@ -187,16 +187,24 @@ final class LegacyReleaseAttributes
     private static function videoNames(array $meta): array
     {
         $names = [];
+        $all = [];
 
         foreach ((array) ($meta['files'] ?? []) as $file) {
             $name = basename((string) ($file['path'] ?? ''));
-            if (preg_match('/\.(?:mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i', $name) === 1
-                && preg_match('/(?:^|[ ._-])(?:sample|trailer)(?:[ ._-]|$)/i', $name) !== 1) {
+            if (preg_match('/\.(?:mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i', $name) !== 1) {
+                continue;
+            }
+
+            $all[] = $name;
+
+            if (preg_match('/(?:^|[ ._-])(?:sample|trailer)(?:[ ._-]|$)/i', $name) !== 1) {
                 $names[] = $name;
             }
         }
 
-        return $names;
+        // Si « sample » ou « trailer » écarte tous les fichiers, c'est que le mot
+        // est dans le nom de la série (Trailer Park Boys) : on les garde.
+        return $names === [] ? $all : $names;
     }
 
     /**

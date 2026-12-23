@@ -32,7 +32,10 @@ final class LegacySeriesSplit
             return ['slug' => 'saison-complete', 'proposed' => false];
         }
 
-        if ((ctype_digit($episode) && (int) $episode > 0)
+        // Le champ « épisode » de l'ancien site ne vaut que pour un torrent d'un
+        // seul fichier : un pack de plusieurs vidéos le remplit aussi, et ce sont
+        // alors les fichiers qui disent ce qu'il contient.
+        if ((ctype_digit($episode) && (int) $episode > 0 && count($videoNames) < 2)
             || (count($videoNames) === 1
                 && preg_match('/\bS\d{1,2}E\d{1,3}\b(?![-_. ]?E\d)/i', $videoNames[0]) === 1)) {
             return ['slug' => 'episode', 'proposed' => false];
