@@ -92,11 +92,11 @@ final class HitAndRunStaffController extends Controller
 
             $this->flash('error', $message);
 
-            return $this->back($request, '/moderation/hit-and-run');
+            return $this->backToList($request, '/moderation/hit-and-run');
         }
 
         $this->flash('success', 'Hit & Run levé : l\'obligation ne compte plus.');
 
-        return $this->back($request, '/moderation/hit-and-run');
+        return $this->backToList($request, '/moderation/hit-and-run');
     }
 }
