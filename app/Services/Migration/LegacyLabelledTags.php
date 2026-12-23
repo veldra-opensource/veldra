@@ -6,7 +6,9 @@ namespace AtlasTorrent\Services\Migration;
 
 /**
  * Lit la source et la résolution dans les lignes étiquetées d'une description
- * de l'ancien site (« Source : WEBRip », « Qualité : 1080p »).
+ * de l'ancien site (« Source : WEBRip », « Qualité : DVDRip (480p) »). La source
+ * ne se lit que sur la ligne « Source » ; la résolution, sur « Résolution » ou
+ * « Qualité ».
  *
  * Seule une ligne qui commence par son étiquette compte : le texte libre peut
  * citer un autre support (« aussi disponible en BluRay ») sans que ce soit
@@ -16,7 +18,9 @@ final class LegacyLabelledTags
 {
     public static function source(string $description): ?string
     {
-        return self::single($description, 'source|qualit[ée]|quality|rip', 'source');
+        // « Qualité : DVDRip (480p) » décrit le niveau d'encodage, pas l'origine : à côté de
+        // « Source : WEBRip », la lire comme une source ferait croire à une contradiction.
+        return self::single($description, 'source', 'source');
     }
 
     public static function resolution(string $description): ?string

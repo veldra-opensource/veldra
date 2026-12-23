@@ -14,11 +14,13 @@ return static function (TestRunner $test): void {
 
     $test->same('« Source : WEBRip »', 'webrip', LegacyLabelledTags::source("Un résumé.\nSource : WEBRip\nAudio : français"));
     $test->same('balisage BBCode et gras ignorés', 'dvdrip', LegacyLabelledTags::source("[b]Source :[/b] DVDRip\n"));
-    $test->same('balisage HTML et Markdown ignorés', 'bluray', LegacyLabelledTags::source("<p><strong>Qualité :</strong> BluRay</p>\n**Genre :** drame"));
-    $test->same('« Qualité » vaut aussi pour la source', 'webrip', LegacyLabelledTags::source('Qualité : WEBRip'));
+    $test->same('balisage HTML et Markdown ignorés', 'bluray', LegacyLabelledTags::source("<p><strong>Source :</strong> BluRay</p>\n**Genre :** drame"));
+    $test->same('« Qualité » n\'est pas une source', null, LegacyLabelledTags::source('Qualité : WEBRip'));
+    $test->same('format réel : la ligne Source l\'emporte sur Qualité', 'webrip', LegacyLabelledTags::source("Source          : WEBRip\nQualite         : DVDRip (480p)"));
+    $test->same('format réel : la ligne Qualité donne la résolution', '480p', LegacyLabelledTags::resolution("Source          : WEBRip\nQualite         : DVDRip (480p)"));
     $test->same('texte libre : rien', null, LegacyLabelledTags::source('Un film aussi disponible en BluRay sur un autre site.'));
-    $test->same('deux lignes qui se contredisent : rien', null, LegacyLabelledTags::source("Source : WEBRip\nQualité : DVDRip"));
-    $test->same('deux lignes qui concordent', 'webrip', LegacyLabelledTags::source("Source : WEBRip\nQualité : WEBRip"));
+    $test->same('deux lignes Source qui se contredisent : rien', null, LegacyLabelledTags::source("Source : WEBRip\nSource : DVDRip"));
+    $test->same('deux lignes Source qui concordent', 'webrip', LegacyLabelledTags::source("Source : WEBRip\nSource : WEBRip"));
     $test->same('description vide', null, LegacyLabelledTags::source(''));
     $test->same('résolution étiquetée', '1080p', LegacyLabelledTags::resolution("Résolution : 1080p\n"));
     $test->same('résolution dans « Qualité »', '720p', LegacyLabelledTags::resolution('Qualité : 720p'));
@@ -40,5 +42,9 @@ return static function (TestRunner $test): void {
     $test->same('NFO et description concordent', ['web-dl'], $film(['nfo' => $nfo, 'description' => 'Source : WEB-DL'])['source'] ?? null);
     $test->same('NFO et description se contredisent : rien', null, $film(['nfo' => $nfo, 'description' => 'Source : WEBRip'])['source'] ?? null);
     $test->same('le titre garde la priorité', ['bluray'], LegacyReleaseAttributes::attributesFor('films', ['name' => 'Mon.Film.2010.BluRay'], ['name' => 'Mon Film 2010 BluRay', 'description' => 'Source : WEBRip'])['source'] ?? null);
+    $test->same('fiche au format réel : source et résolution', [['webrip'], ['480p']], [
+        $film(['description' => "Source          : WEBRip\nQualite         : DVDRip (480p)"])['source'] ?? null,
+        $film(['description' => "Source          : WEBRip\nQualite         : DVDRip (480p)"])['resolution'] ?? null,
+    ]);
     $test->same('résolution d\'une ligne étiquetée sans NFO', ['1080p'], $film(['description' => 'Résolution : 1080p'])['resolution'] ?? null);
 };
