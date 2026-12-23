@@ -93,16 +93,56 @@ final class MigrationHelperService
     /**
      * Fiches du membre encore dans le registre, avant le lancement d'un lot.
      *
-     * Seules les premières sont détaillées (lecture de leur fichier .torrent) ;
-     * le total, lui, vient du registre seul.
+     * Elles sont détaillées par pages de SHEET_LIMIT (chacune ouvre son fichier
+     * .torrent). Avec $onlyTodo, seules les fiches qui demandent une saisie ou
+     * une vérification sont gardées : il faut alors relire tout le registre,
+     * par tranches, sans garder en mémoire autre chose que titre et état.
      *
-     * @return array{items: array<int, array{title: string, state: string, missing: array<int, string>}>, total: int}
+     * @return array{items: array<int, array{title: string, state: string, missing: array<int, string>}>, total: int, matching: int, page: int, pages: int}
      */
-    public function pendingSheets(int $memberId, int $limit = self::SHEET_LIMIT): array
+    public function pendingSheets(int $memberId, int $page = 1, bool $onlyTodo = false): array
+    {
+        $total = $this->sheets->countPending($memberId);
+
+        if (!$onlyTodo) {
+            $pages = max(1, (int) ceil($total / self::SHEET_LIMIT));
+            $page = max(1, min($pages, $page));
+            $items = $this->describe($this->sheets->forUser($memberId, [], self::SHEET_LIMIT, ($page - 1) * self::SHEET_LIMIT));
+
+            return ['items' => $items, 'total' => $total, 'matching' => $total, 'page' => $page, 'pages' => $pages];
+        }
+
+        $todo = [];
+        for ($offset = 0; $offset < $total; $offset += self::SHEET_LIMIT) {
+            foreach ($this->describe($this->sheets->forUser($memberId, [], self::SHEET_LIMIT, $offset)) as $item) {
+                if ($item['state'] !== self::SHEET_READY) {
+                    $todo[] = $item;
+                }
+            }
+        }
+
+        $matching = count($todo);
+        $pages = max(1, (int) ceil($matching / self::SHEET_LIMIT));
+        $page = max(1, min($pages, $page));
+
+        return [
+            'items' => array_slice($todo, ($page - 1) * self::SHEET_LIMIT, self::SHEET_LIMIT),
+            'total' => $total,
+            'matching' => $matching,
+            'page' => $page,
+            'pages' => $pages,
+        ];
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $sheets
+     * @return array<int, array{title: string, state: string, missing: array<int, string>}>
+     */
+    private function describe(array $sheets): array
     {
         $items = [];
 
-        foreach ($this->sheets->forUser($memberId, [], $limit) as $sheet) {
+        foreach ($sheets as $sheet) {
             $proposal = $sheet['proposal'];
             $missing = array_map('strval', $sheet['missing']);
 
@@ -120,6 +160,6 @@ final class MigrationHelperService
             ];
         }
 
-        return ['items' => $items, 'total' => $this->sheets->countPending($memberId)];
+        return $items;
     }
 }
