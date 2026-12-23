@@ -43,11 +43,21 @@ return static function (TestRunner $test): void {
     $test->same('forme inconnue : à vérifier', 'forme du titre non reconnue', $etat('Kaamelott L\'integrale', 'series', $fiche)['reason']);
     $test->same('titre vide : à vérifier', 'a_verifier', $etat('', 'series', $fiche)['status']);
 
+    $test->suite('Rattrapage des titres : fiches en SD');
+
+    $sd = ['resolution' => ['sd'], 'source' => ['dvdrip'], 'langue-audio' => ['vff-france']];
+
+    $test->same('série SD : titre proposé', 'Brassic.S03.VFF.DVDRip', $etat('Brassic Saison 3', 'series', $sd)['proposed']);
+    $test->same('SD : des fichiers en 720p contredisent la fiche', 'noms de fichiers : 720p ; fiche : SD', $etat('Brassic Saison 3', 'series', $sd, null, ['Brassic.S03E01.720p.mkv'])['reason']);
+    $test->same('SD sans source : à vérifier', 'a_verifier', $etat('Brassic Saison 3', 'series', ['resolution' => ['sd']])['status']);
+    $test->same('titre SD déjà à la convention : conforme', 'conforme', $etat('Brassic.S03.VFF.DVDRip', 'series', $sd)['status']);
+
     $test->suite('Rattrapage des titres : conformité');
 
     $test->same('points, résolution et saison : conforme', true, MigratedTitleCatchUp::isConventional('Brassic.S03.720p'));
     $test->same('points, résolution et année : conforme', true, MigratedTitleCatchUp::isConventional('Heat.1995.1080p'));
     $test->same('avec un espace : pas conforme', false, MigratedTitleCatchUp::isConventional('Heat.1995.1080p BluRay'));
-    $test->same('sans résolution : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.S03'));
+    $test->same('sans résolution ni source : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.S03'));
+    $test->same('SD : la source tient lieu de résolution', true, MigratedTitleCatchUp::isConventional('Brassic.S03.VFF.DVDRip'));
     $test->same('sans saison ni année : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.1080p'));
 };
