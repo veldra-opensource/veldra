@@ -29,6 +29,8 @@ final class MigratedTitlePreviewService
         'torrent.title_auto_corrected',
         'torrent.title_corrected',
         'torrent.title_renamed',
+        MigratedTitleApplyService::APPLIED,
+        MigratedTitleApplyService::UNDONE,
     ];
 
     private const GROUPS = ['resolution', 'langue-audio', 'source', 'decoupage'];
