@@ -46,10 +46,15 @@ final class LegacyConventionTitle
     /** Découpages qui contredisent un titre « Saison N » : on ne touche à rien. */
     private const CONFLICTING_SPLITS = ['plusieurs-saisons', 'serie-complete', 'episode'];
 
+    /** Étiquette de release déjà écrite dans le nom : le titre est déjà un nom de release. */
+    private const RELEASE_TAG = '/(?<![A-Za-z0-9])(?:S\d{1,2}(?:E\d{1,3})?|(?:480|576|720|1080|2160)[pi]|4K|WEB(?:-?DL|-?Rip)?|BluRay|BDRip|HDTV|DVDRip|REMUX|x26[45]|H\.?26[45]|HEVC|MULTi|VFF|VFQ|VOSTFR|TRUEFRENCH)(?![A-Za-z0-9])/i';
+
     /**
      * @param array<string, array<int, string>> $grouped Valeurs proposées, par groupe d'attributs.
+     * @param string|null $measured Résolution mesurée dans le rapport MediaInfo du NFO, si lisible :
+     *                              quand elle contredit celle de la fiche, le titre n'est pas réécrit.
      */
-    public static function build(string $title, string $categorySlug, array $grouped): ?string
+    public static function build(string $title, string $categorySlug, array $grouped, ?string $measured = null): ?string
     {
         if ($categorySlug !== 'series') {
             return null;
@@ -60,6 +65,14 @@ final class LegacyConventionTitle
         }
 
         if (array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_SPLITS) !== []) {
+            return null;
+        }
+
+        if (preg_match(self::RELEASE_TAG, $found['name']) === 1) {
+            return null;
+        }
+
+        if ($measured !== null && ($grouped['resolution'] ?? []) !== [$measured]) {
             return null;
         }
 
