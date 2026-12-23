@@ -59,6 +59,13 @@ final class LegacyReleaseAttributes
                 $grouped['resolution'] = [$measured];
             }
 
+            // Même règle pour le codec audio : le rapport MediaInfo ne comble que le vide,
+            // et seulement si toutes les pistes sont reconnues.
+            $audioCodecs = MediaInfoReader::audioCodecSlugs($nfo);
+            if ($audioCodecs !== [] && !isset($grouped['codec-audio'])) {
+                $grouped['codec-audio'] = $audioCodecs;
+            }
+
             $labelled = LegacyLabelledTags::resolution($description);
             if ($labelled !== null && !isset($grouped['resolution'])) {
                 $grouped['resolution'] = [$labelled];

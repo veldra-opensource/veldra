@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use AtlasTorrent\Services\Migration\LegacyReleaseAttributes;
 use AtlasTorrent\Services\Migration\MediaInfoReader;
 
 /** Codec audio lu dans le rapport MediaInfo d'un NFO : sûr ou rien. */
@@ -20,4 +21,13 @@ return static function (TestRunner $test): void {
     $test->same('une piste inconnue : on ne devine pas', [], MediaInfoReader::audioCodecSlugs($nfo("Audio #1\nFormat : AC-3", "Audio #2\nFormat : Vorbis")));
     $test->same('pas de rapport : rien', [], MediaInfoReader::audioCodecSlugs('Un simple texte'));
     $test->same('NFO vide : rien', [], MediaInfoReader::audioCodecSlugs(''));
+
+    $test->suite('Reprise : codec audio depuis le NFO');
+
+    $rapport = $nfo("Audio\nFormat : AAC LC\nChannel(s) : 2 channels");
+    $legacy = static fn (string $name, string $contenu): array => ['name' => $name, 'nfo' => $contenu];
+
+    $test->same('le NFO comble un codec audio vide', ['aac'], LegacyReleaseAttributes::attributesFor('films', ['name' => 'Mon.Film.2010'], $legacy('Mon Film 2010', $rapport))['codec-audio'] ?? null);
+    $test->same('le nom de release garde la priorité', ['ac3-dd'], LegacyReleaseAttributes::attributesFor('films', ['name' => 'Mon.Film.2010.AC3'], $legacy('Mon Film 2010', $rapport))['codec-audio'] ?? null);
+    $test->same('sans rapport lisible : rien d\'inventé', null, LegacyReleaseAttributes::attributesFor('films', ['name' => 'Mon.Film.2010'], $legacy('Mon Film 2010', 'texte libre'))['codec-audio'] ?? null);
 };

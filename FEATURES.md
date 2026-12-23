@@ -570,6 +570,8 @@ c'était la seule façon de la voir.
 
 - **Contrôle des fiches reprises** (`php bin/sheets-audit --member=ID | --all`, lecture seule) : compte les fiches reprises sans fiche TMDB, sans genre coché, sans codec audio coché, et parmi ces dernières combien ont un NFO dont le rapport MediaInfo donne le codec (`MediaInfoReader::audioCodecSlugs` : un codec n'est retenu que si toutes les pistes audio sont reconnues, jamais deviné). Ne remplit rien : sert à décider d'une reprise automatique du codec audio.
 
+- **Codec audio des fiches reprises** : à la reprise, un codec audio vide est comblé depuis le rapport MediaInfo du NFO (`MediaInfoReader::audioCodecSlugs`, `LegacyReleaseAttributes`) ; le nom de release garde la priorité. Pour les fiches déjà reprises : `php bin/audio-codec-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo]` (`MigratedAudioCodecService`), simulation par défaut, confirmation `APPLIQUER <n>`, jamais de remplacement d'une valeur cochée, journal `torrent.audio_codec_filled`, `--undo` ne retire que ce qui a été posé.
+
 ### Avertissement de nommage
 
 - Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé. Livres, jeux et musique ne sont pas concernés.

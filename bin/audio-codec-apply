@@ -1,0 +1,120 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Repositories\MigratedTorrentRepository;
+use AtlasTorrent\Repositories\ModerationLogRepository;
+use AtlasTorrent\Repositories\TorrentAttributeRepository;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Migration\MigratedAudioCodecService;
+
+/**
+ * Remplit (ou retire) le « Codec audio » des fiches reprises depuis le rapport
+ * MediaInfo de leur NFO. Ne touche qu'aux fiches dont le codec audio est vide.
+ *
+ * Simulation par défaut. `--write` demande un terminal interactif et la saisie
+ * de `APPLIQUER <n>`. `--undo` retire ce que ce script a posé. Chaque fiche
+ * remplie est journalisée (`torrent.audio_codec_filled`).
+ *
+ * Usage : sudo -u deploy php bin/audio-codec-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo]
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$member = 0;
+$all = false;
+$by = '';
+$limit = null;
+$write = false;
+$undo = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if ($argument === '--all') {
+        $all = true;
+    } elseif (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+        $member = (int) $found[1];
+    } elseif (str_starts_with($argument, '--by=')) {
+        $by = substr($argument, 5);
+    } elseif (preg_match('/^--limit=(\d+)$/', $argument, $found) === 1) {
+        $limit = max(1, (int) $found[1]);
+    } elseif ($argument === '--write') {
+        $write = true;
+    } elseif ($argument === '--undo') {
+        $undo = true;
+    }
+}
+
+if (($member <= 0 && !$all) || ($member > 0 && $all) || $by === '') {
+    fwrite(STDERR, "Usage : php bin/audio-codec-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo]\n");
+    exit(2);
+}
+
+$connection = require __DIR__ . '/titles-boot.php';
+
+$staff = (new UserRepository($connection))->findByUsername($by);
+
+if ($staff === null) {
+    fwrite(STDERR, "Compte introuvable : {$by}\n");
+    exit(1);
+}
+
+$migrated = new MigratedTorrentRepository($connection);
+$service = new MigratedAudioCodecService($migrated, new TorrentAttributeRepository($connection), new ModerationLogRepository($connection));
+$members = $all ? $migrated->memberIdsWithMigratedTorrents() : [$member];
+
+$run = static fn (bool $really): array => $undo
+    ? $service->undo($members, $staff->id, $really, $limit)
+    : $service->fill($members, $staff->id, $really, $limit);
+
+$show = static function (array $results): void {
+    $byCodec = [];
+
+    foreach ($results as $result) {
+        $key = implode(' + ', $result['slugs']) ?: '(annulation)';
+        $byCodec[$key] = ($byCodec[$key] ?? 0) + 1;
+    }
+
+    arsort($byCodec);
+
+    foreach ($byCodec as $codec => $count) {
+        echo sprintf("  %4d  %s\n", $count, $codec);
+    }
+
+    foreach (array_slice($results, 0, 5) as $result) {
+        echo sprintf("  #%d\n", $result['id']);
+    }
+};
+
+$simulation = $run(false);
+$count = count($simulation);
+
+echo sprintf("%s : %s du codec audio sur %d fiche(s) — SIMULATION, rien n'est écrit.\n", $all ? count($members) . ' membre(s)' : "Membre {$member}", $undo ? 'retrait' : 'remplissage', $count);
+$show($simulation);
+
+if (!$write) {
+    echo "\nPour écrire : relancer avec --write.\n";
+    exit(0);
+}
+
+if ($count === 0) {
+    echo "\nRien à écrire.\n";
+    exit(0);
+}
+
+if (!function_exists('posix_isatty') || !posix_isatty(STDIN)) {
+    fwrite(STDERR, "\nÉcriture refusée : un terminal interactif est nécessaire pour confirmer.\n");
+    exit(1);
+}
+
+echo sprintf("\nTaper APPLIQUER %d pour écrire sur ces %d fiche(s), ou Entrée pour annuler : ", $count, $count);
+
+if (trim((string) fgets(STDIN)) !== "APPLIQUER {$count}") {
+    echo "Annulé, rien n'a été écrit.\n";
+    exit(0);
+}
+
+$done = $run(true);
+echo sprintf("\nTerminé : %d fiche(s) traitée(s). Pour revenir en arrière : --undo.\n", count($done));
