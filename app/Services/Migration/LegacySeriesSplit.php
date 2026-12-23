@@ -46,7 +46,7 @@ final class LegacySeriesSplit
             return ['slug' => 'serie-complete', 'proposed' => false];
         }
 
-        if (count($seasons) >= 2) {
+        if (count($seasons) >= 2 || self::titleListsSeveralSeasons($title)) {
             return ['slug' => 'plusieurs-saisons', 'proposed' => false];
         }
 
@@ -60,6 +60,12 @@ final class LegacySeriesSplit
         }
 
         return null;
+    }
+
+    /** « Saison 1, 2, 3 et 4 », « Saisons 1 à 3 », « Saison 1 & 2 » : au moins deux saisons nommées. */
+    private static function titleListsSeveralSeasons(string $title): bool
+    {
+        return preg_match('/\bsaisons?\s*0*\d{1,2}(?:\s*(?:,|et|&|à|-)\s*0*\d{1,2})+(?!\d)/ui', $title) === 1;
     }
 
     /**

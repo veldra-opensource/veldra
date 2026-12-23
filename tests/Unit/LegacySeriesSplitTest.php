@@ -22,6 +22,11 @@ return static function (TestRunner $test): void {
     $test->same('« L\'intégrale » sans saison, même sans SxxExx', ['slug' => 'serie-complete', 'proposed' => false], LegacySeriesSplit::detect('Kaamelott L\'intégrale', '', ['Kaamelott - 001.avi']));
     $test->same('« Saison 2 intégrale » n\'est pas la série entière', null, LegacySeriesSplit::detect('Serie Saison 2 intégrale', '', $episodes(2, 1, 3)));
     $test->same('deux saisons dans les fichiers', ['slug' => 'plusieurs-saisons', 'proposed' => false], LegacySeriesSplit::detect('Serie Saisons 1 et 2', '', [...$episodes(1, 1, 3), ...$episodes(2, 1, 3)]));
+    foreach (['Drugs Inc Saison 1, 2, 3 et 4', 'Soda Saison 1, 2 et 3', 'Serie Saisons 1 à 3', 'Serie Saison 1 & 2', 'Serie Saison 1 - 2'] as $titre) {
+        $test->same("« {$titre} » : plusieurs saisons d'après le titre", ['slug' => 'plusieurs-saisons', 'proposed' => false], LegacySeriesSplit::detect($titre, '', ['x.mkv', 'y.mkv']));
+    }
+    $test->same('une seule saison nommée dans le titre : pas plusieurs', null, LegacySeriesSplit::detect('Serie Saison 4', '', ['x.mkv', 'y.mkv']));
+    $test->same('un nombre qui n\'est pas une saison : rien', null, LegacySeriesSplit::detect('Serie Saison 4 (2018) 1080p', '', ['x.mkv', 'y.mkv']));
     $test->same('douze épisodes contigus de la saison du titre : proposée', ['slug' => 'saison-complete', 'proposed' => true], LegacySeriesSplit::detect('Shameless US Saison 1', '', $episodes(1, 1, 12)));
     $test->same('épisodes doubles (E01E02) comptés', ['slug' => 'saison-complete', 'proposed' => true], LegacySeriesSplit::detect('Serie Saison 3', '', [...array_map(static fn (int $n): string => sprintf('Serie.S03E%02dE%02d.mkv', $n, $n + 1), [1, 3, 5]), ...$episodes(3, 7, 8)]));
     $test->same('un trou dans les épisodes : rien', null, LegacySeriesSplit::detect('Serie Saison 1', '', [...$episodes(1, 1, 5), ...$episodes(1, 7, 9)]));
