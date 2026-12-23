@@ -178,6 +178,44 @@ final class MigratedTorrentRepository
     }
 
     /**
+     * Slugs des codecs vidéo et audio cochés sur ces fiches.
+     *
+     * @param list<int> $torrentIds
+     * @return array<int, array{video: list<string>, audio: list<string>}>
+     */
+    public function codecSlugsFor(array $torrentIds): array
+    {
+        if ($torrentIds === []) {
+            return [];
+        }
+
+        $params = [];
+        $marks = [];
+
+        foreach (array_values($torrentIds) as $index => $id) {
+            $params['t' . $index] = $id;
+            $marks[] = ':t' . $index;
+        }
+
+        $codecs = [];
+
+        foreach ($this->connection->select(
+            'SELECT a.`torrent_id`, g.`slug` AS `group_slug`, v.`slug`
+             FROM `torrent_attributes` a
+             JOIN `torrent_attribute_values` v ON v.`id` = a.`value_id`
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE a.`torrent_id` IN (' . implode(',', $marks) . ') AND g.`slug` IN (\'codec-video\', \'codec-audio\')
+             ORDER BY v.`slug`',
+            $params,
+        ) as $row) {
+            $key = $row['group_slug'] === 'codec-video' ? 'video' : 'audio';
+            $codecs[(int) $row['torrent_id']][$key][] = (string) $row['slug'];
+        }
+
+        return array_map(static fn (array $c): array => ['video' => $c['video'] ?? [], 'audio' => $c['audio'] ?? []], $codecs);
+    }
+
+    /**
      * Chemins des fichiers (hors remplissage) de ces torrents.
      *
      * @param list<int> $torrentIds

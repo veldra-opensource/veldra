@@ -85,6 +85,8 @@ return static function (TestRunner $test): void {
     $test->same('sans extension ni rangement possible : rien', null, $n->propose('Titre.Bizarre.Sans.Annee-GRP'));
     $test->same('titre reduit a une extension : rien', null, $n->propose('.mkv'));
 
+    $test->same('XviD et MP3 reconnus, audio avant video', 'Shameless.US.S01.VFF.WEBRip.MP3.XviD', $n->propose('Shameless US S01 VFF WEBRip XviD MP3'));
+
     // --- La regle de sûreté, prise isolement -------------------------------
     $test->same('rien perdu, rien invente', true, $n->safe('Film.2020.1080p-GRP', 'Film.2020.1080p-GRP'));
     $test->same('une etiquette perdue disqualifie', false, $n->safe('Film.2020.1080p.VOSTFR-GRP', 'Film.2020.1080p-GRP'));
