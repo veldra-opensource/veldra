@@ -32,14 +32,7 @@ final class LegacyReleaseAttributes
             $reusable = array_fill_keys(['resolution', 'source', 'langue-audio'], true);
             $grouped += array_intersect_key($detector->detect($legacyTags), $reusable);
             $grouped += array_intersect_key($detector->detect($title), $reusable);
-            $videoNames = [];
-            foreach ((array) ($meta['files'] ?? []) as $file) {
-                $name = basename((string) ($file['path'] ?? ''));
-                if (preg_match('/\.(?:mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i', $name) === 1
-                    && preg_match('/(?:^|[ ._-])(?:sample|trailer)(?:[ ._-]|$)/i', $name) !== 1) {
-                    $videoNames[] = $name;
-                }
-            }
+            $videoNames = self::videoNames($meta);
 
             // Cette source complète les fiches seulement si les vidéos concordent.
             $agreed = null;
@@ -59,21 +52,39 @@ final class LegacyReleaseAttributes
 
             // En dernier : la taille mesurée dans le NFO ne remplace jamais ce que
             // le titre ou les fichiers disent déjà, elle comble seulement le vide.
-            $measured = MediaInfoReader::resolutionSlug((string) ($legacy['nfo'] ?? ''));
+            $nfo = (string) ($legacy['nfo'] ?? '');
+            $description = (string) ($legacy['description'] ?? '');
+            $measured = MediaInfoReader::resolutionSlug($nfo);
             if ($measured !== null && !isset($grouped['resolution'])) {
                 $grouped['resolution'] = [$measured];
             }
 
+            $labelled = LegacyLabelledTags::resolution($description);
+            if ($labelled !== null && !isset($grouped['resolution'])) {
+                $grouped['resolution'] = [$labelled];
+            }
+
+            // La source vient du nom d'origine dans le NFO, ou d'une ligne
+            // « Source : … » de la description. Si les deux se contredisent,
+            // on ne propose rien : c'est au membre de choisir.
+            if (!isset($grouped['source'])) {
+                $fromNfo = $detector->detect(implode(' ', MediaInfoReader::releaseNames($nfo)))['source'][0] ?? null;
+                $fromText = LegacyLabelledTags::source($description);
+
+                if ($fromNfo !== null && $fromText !== null && $fromNfo !== $fromText) {
+                    $fromNfo = $fromText = null;
+                }
+
+                $source = $fromNfo ?? $fromText;
+                if ($source !== null) {
+                    $grouped['source'] = [$source];
+                }
+            }
+
             if ($categorySlug === 'series') {
-                $episode = (string) ($legacy['episode'] ?? '');
-                if (preg_match('/\b(?:série complète|complete series)\b/ui', $title) === 1) {
-                    $grouped['decoupage'] = ['serie-complete'];
-                } elseif (preg_match('/\b(?:saison complète|complete season)\b/ui', $title) === 1) {
-                    $grouped['decoupage'] = ['saison-complete'];
-                } elseif ((ctype_digit($episode) && (int) $episode > 0)
-                    || (count($videoNames) === 1
-                        && preg_match('/\bS\d{1,2}E\d{1,3}\b(?![-_. ]?E\d)/i', $videoNames[0]) === 1)) {
-                    $grouped['decoupage'] = ['episode'];
+                $split = LegacySeriesSplit::detect($title, (string) ($legacy['episode'] ?? ''), $videoNames);
+                if ($split !== null) {
+                    $grouped['decoupage'] = [$split['slug']];
                 }
             }
 
@@ -118,6 +129,48 @@ final class LegacyReleaseAttributes
         }
 
         return $grouped;
+    }
+
+    /**
+     * Remarques à afficher sur la fiche : ce qui a été proposé sans preuve et que
+     * le membre doit vérifier.
+     *
+     * @param array<string, mixed> $meta
+     * @param array<string, mixed> $legacy
+     * @return array<int, string>
+     */
+    public static function notesFor(string $categorySlug, array $meta, array $legacy): array
+    {
+        if ($categorySlug !== 'series') {
+            return [];
+        }
+
+        $split = LegacySeriesSplit::detect((string) ($legacy['name'] ?? ''), (string) ($legacy['episode'] ?? ''), self::videoNames($meta));
+
+        return $split !== null && $split['proposed']
+            ? ['Découpage proposé d\'après les fichiers : vérifiez qu\'il ne manque aucun épisode de la saison.']
+            : [];
+    }
+
+    /**
+     * Fichiers vidéo du torrent, sans sample ni trailer.
+     *
+     * @param array<string, mixed> $meta
+     * @return array<int, string>
+     */
+    private static function videoNames(array $meta): array
+    {
+        $names = [];
+
+        foreach ((array) ($meta['files'] ?? []) as $file) {
+            $name = basename((string) ($file['path'] ?? ''));
+            if (preg_match('/\.(?:mkv|mp4|avi|m4v|mov|wmv|ts|m2ts|webm)$/i', $name) === 1
+                && preg_match('/(?:^|[ ._-])(?:sample|trailer)(?:[ ._-]|$)/i', $name) !== 1) {
+                $names[] = $name;
+            }
+        }
+
+        return $names;
     }
 
     /**

@@ -43,6 +43,26 @@ final class MediaInfoReader
     }
 
     /**
+     * Noms inscrits dans le bloc « General » du rapport (« Complete name »,
+     * « Movie name », « Title ») : c'est le nom de la release d'origine, qui
+     * porte souvent sa source (WEB-DL, HDTV…).
+     *
+     * @return array<int, string>
+     */
+    public static function releaseNames(string $nfo): array
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $nfo);
+
+        if (preg_match('/^(?:General|Général)[ \t]*\n((?:[^\n]+\n?)+)/mu', $text, $block) !== 1) {
+            return [];
+        }
+
+        preg_match_all('/^\s*(?:Complete name|Movie name|Title|Nom complet|Titre)\s*:\s*(\S.*)$/imu', $block[1], $names);
+
+        return array_map('trim', $names[1]);
+    }
+
+    /**
      * Un bloc par piste vidéo : de la ligne « Video » (ou « Video #2 ») à la
      * ligne vide qui la suit.
      *

@@ -244,6 +244,14 @@
     color: var(--color-warning);
 }
 
+.migration-sheet__note {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-muted);
+}
+
 .migration-sheet__block {
     margin: 0;
 }
