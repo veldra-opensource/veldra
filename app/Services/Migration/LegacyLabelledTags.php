@@ -28,6 +28,25 @@ final class LegacyLabelledTags
         return self::single($description, 'r[ée]solution|qualit[ée]|quality', 'resolution');
     }
 
+    /**
+     * Valeur brute d'une ligne étiquetée (« Genre : Drame, Comédie »), ou null si
+     * l'étiquette est absente, vide ou répétée avec des valeurs différentes.
+     *
+     * @param string $labels Alternatives d'étiquettes, en expression régulière.
+     */
+    public static function value(string $description, string $labels): ?string
+    {
+        $found = [];
+
+        foreach (self::lines($description) as $line) {
+            if (preg_match('/^\s*(?:' . $labels . ')\s*:\s*(\S.*)$/iu', $line, $parts) === 1) {
+                $found[trim($parts[1])] = true;
+            }
+        }
+
+        return count($found) === 1 ? (string) array_key_first($found) : null;
+    }
+
     private static function single(string $description, string $labels, string $group): ?string
     {
         $detector = new ReleaseAttributeDetector();

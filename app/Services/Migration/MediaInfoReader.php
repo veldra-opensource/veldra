@@ -43,6 +43,41 @@ final class MediaInfoReader
     }
 
     /**
+     * Slug du codec vidéo lu dans le rapport (un seul, toutes pistes vidéo
+     * d'accord), ou null si le NFO ne permet pas de trancher.
+     *
+     * Un « MPEG-4 Visual » n'est lu comme XviD que si le rapport le dit
+     * (Codec ID ou bibliothèque d'encodage) : DivX et autres restent au membre.
+     */
+    public static function videoCodecSlug(string $nfo): ?string
+    {
+        $slugs = [];
+
+        foreach (self::videoBlocks($nfo) as $block) {
+            $format = preg_match('/^\s*Format\s*:\s*(\S.*)$/imu', $block, $found) === 1 ? trim($found[1]) : '';
+
+            $slug = match (true) {
+                preg_match('/^HEVC\b/i', $format) === 1 => 'x265-hevc',
+                preg_match('/^AVC\b/i', $format) === 1 => 'x264-h-264',
+                preg_match('/^AV1\b/i', $format) === 1 => 'av1',
+                preg_match('/^VP9\b/i', $format) === 1 => 'vp9',
+                preg_match('/^VC-1\b/i', $format) === 1 => 'vc-1',
+                preg_match('/^MPEG Video\b/i', $format) === 1 && preg_match('/Format version\s*:\s*Version 2/i', $block) === 1 => 'mpeg-2',
+                preg_match('/^MPEG-4 Visual\b/i', $format) === 1 && preg_match('/xvid/i', $block) === 1 => 'xvid',
+                default => null,
+            };
+
+            if ($slug === null) {
+                return null;
+            }
+
+            $slugs[$slug] = true;
+        }
+
+        return count($slugs) === 1 ? (string) array_key_first($slugs) : null;
+    }
+
+    /**
      * Slugs de codec audio lus dans les blocs « Audio » du rapport (un par codec
      * reconnu), ou un tableau vide si le NFO n'en donne aucun de sûr.
      *
