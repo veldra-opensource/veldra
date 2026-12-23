@@ -10,7 +10,7 @@ declare(strict_types=1);
  * @var int $total
  * @var int $remaining
  * @var int $failed
- * @var array<int, array{title: string, state: string, missing: array<int, string>}> $pendingSheets
+ * @var array<int, array{title: string, state: string, missing: array<int, string>, details: array<int, array{group: string, values: string}>, notes: array<int, string>}> $pendingSheets
  * @var int $pendingTotal
  * @var int $pendingMatching
  * @var int $page
@@ -46,7 +46,7 @@ $view->start('content');
     <?php if ($pendingSheets === []) : ?>
         <p class="settings__note"><?= $onlyTodo ? 'Aucune fiche à compléter ni à vérifier.' : 'Aucune fiche en attente dans le registre.' ?></p>
     <?php else : ?>
-        <ul class="settings__breakdown">
+        <ul class="settings__breakdown settings__sheets">
             <?php foreach ($pendingSheets as $sheet) : ?>
                 <?php [$label, $tone] = $states[$sheet['state']] ?? $states['todo']; ?>
                 <li>
@@ -57,6 +57,17 @@ $view->start('content');
                             <?= e(implode(', ', $sheet['missing'])) ?>
                         <?php endif; ?>
                     </span>
+                    <?php if ($sheet['details'] !== [] || $sheet['notes'] !== []) : ?>
+                        <details class="settings__sheet-details">
+                            <summary>Détail de la fiche proposée</summary>
+                            <?php foreach ($sheet['details'] as $detail) : ?>
+                                <p><strong><?= e($detail['group']) ?></strong> : <?= e($detail['values']) ?></p>
+                            <?php endforeach; ?>
+                            <?php foreach ($sheet['notes'] as $note) : ?>
+                                <p><em><?= e($note) ?></em></p>
+                            <?php endforeach; ?>
+                        </details>
+                    <?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>
