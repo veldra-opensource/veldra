@@ -109,7 +109,11 @@ final class LegacyConventionTitle
         }
 
         if ($resolution === null) {
-            return self::refused('résolution de la fiche absente, ambiguë ou sans équivalent');
+            return self::refused(match (true) {
+                $resolutions === [] => 'résolution de la fiche vide',
+                count($resolutions) > 1 => 'plusieurs résolutions cochées dans la fiche (' . implode(', ', $resolutions) . ')',
+                default => 'résolution « ' . $resolutions[0] . ' » de la fiche sans équivalent pour un titre',
+            });
         }
 
         $parts = [$name, $isSeries ? sprintf('S%02d', (int) $found['number']) : $found['number']];

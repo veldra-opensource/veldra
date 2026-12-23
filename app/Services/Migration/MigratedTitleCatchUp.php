@@ -49,7 +49,7 @@ final class MigratedTitleCatchUp
         if ($proposed === null) {
             $reason = (string) $diagnosis['reason'];
 
-            if (str_starts_with($reason, 'résolution de la fiche') && $fileResolutions !== []) {
+            if (preg_match('/^(?:résolution de la fiche|plusieurs résolutions|résolution « )/u', $reason) === 1 && $fileResolutions !== []) {
                 $reason .= ' (fichiers : ' . implode(', ', $fileResolutions) . ')';
             }
 
@@ -114,10 +114,12 @@ final class MigratedTitleCatchUp
     }
 
     /**
+     * Résolutions écrites dans les noms de fichiers (4K lu comme 2160p), sans doublon.
+     *
      * @param list<string> $filePaths
      * @return list<string>
      */
-    private static function fileResolutions(array $filePaths): array
+    public static function fileResolutions(array $filePaths): array
     {
         preg_match_all(self::RESOLUTION, implode("\n", $filePaths), $found);
         $resolutions = array_unique(array_map(self::normalizeResolution(...), $found[0]));
