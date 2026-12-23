@@ -86,7 +86,7 @@ return static function (TestRunner $test): void {
     $connection->execute(
         'INSERT INTO `torrents` (`category_id`, `uploader_id`, `title`, `info_hash`, `description`, `description_rendered`, `size_bytes`, `file_count`, `status`)
          VALUES ((SELECT `id` FROM `torrent_categories` WHERE `slug` = \'series\'), :u, :t, :h, \'x\', \'<p>x</p>\', 1, 1, \'active\')',
-        ['u' => $staff, 't' => "Detail{$suffixe}.S05.VFF.WEBRip.XviD.MP3", 'h' => bin2hex(random_bytes(20))],
+        ['u' => $staff, 't' => "Detail{$suffixe}.S05.VFF.WEBRip.MP3.XviD", 'h' => bin2hex(random_bytes(20))],
     );
 
     $titre = static fn (int $id): string => (string) $connection->scalar('SELECT `title` FROM `torrents` WHERE `id` = :i', ['i' => $id]);
@@ -115,7 +115,7 @@ return static function (TestRunner $test): void {
         $test->suite('Titres détaillés : écriture');
 
         $service->apply([$skin], $staff, true);
-        $test->same('codecs ajoutés', "Detail{$suffixe}.S01.VFF.WEBRip.XviD.MP3", $titre($a));
+        $test->same('codecs ajoutés', "Detail{$suffixe}.S01.VFF.WEBRip.MP3.XviD", $titre($a));
         $test->same('codec déjà dans le titre : intact', "Detail{$suffixe}.S02.VFF.WEBRip.x264", $titre($b));
         $test->same('sans codec vidéo : intact', "Detail{$suffixe}.S03.VFF.WEBRip", $titre($c));
         $test->same('titre non conforme : intact', "Detail {$suffixe} Saison 4", $titre($d));

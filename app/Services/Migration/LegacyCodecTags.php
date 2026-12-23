@@ -6,10 +6,11 @@ namespace AtlasTorrent\Services\Migration;
 
 /**
  * Étiquettes de codec ajoutées en fin de titre d'une fiche reprise
- * (`Steak.2007.VFF.WEBRip.XviD.MP3`) : codec vidéo, puis codec audio.
+ * (`Steak.2007.VFF.WEBRip.MP3.XviD`) : codec audio commun, puis codec vidéo,
+ * dans l'ordre du wiki « Publier un torrent ».
  *
  * Elles viennent des valeurs de la fiche. Un codec vidéo inconnu ou multiple
- * fait taire l'ensemble ; plusieurs codecs audio ne donnent que le codec vidéo.
+ * fait taire l'ensemble ; plusieurs codecs audio : on omet l'audio et on ne garde que le codec vidéo.
  */
 final class LegacyCodecTags
 {
@@ -50,11 +51,13 @@ final class LegacyCodecTags
             return [];
         }
 
-        $tokens = [self::VIDEO[$video[0]]];
+        $tokens = [];
 
         if (count($audio) === 1 && isset(self::AUDIO[$audio[0]])) {
             $tokens[] = self::AUDIO[$audio[0]];
         }
+
+        $tokens[] = self::VIDEO[$video[0]];
 
         return $tokens;
     }

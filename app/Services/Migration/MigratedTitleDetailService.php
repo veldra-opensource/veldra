@@ -8,7 +8,7 @@ use AtlasTorrent\Repositories\MigratedTorrentRepository;
 
 /**
  * Ajoute les codecs au titre des fiches reprises déjà au bon format
- * (`Steak.2007.VFF.WEBRip` → `Steak.2007.VFF.WEBRip.XviD.MP3`), d'après les
+ * (`Steak.2007.VFF.WEBRip` → `Steak.2007.VFF.WEBRip.MP3.XviD`), d'après les
  * codecs cochés sur la fiche (`LegacyCodecTags`).
  *
  * Ne touche qu'aux titres conformes sans espace et sans codec déjà nommé.
