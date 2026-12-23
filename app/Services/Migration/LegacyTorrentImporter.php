@@ -149,13 +149,14 @@ final class LegacyTorrentImporter
             'title' => $data['title'],
             'description' => $data['description'],
             'attributes' => $data['attributes'],
+            'notes' => $data['notes'] ?? [],
         ];
     }
 
     /**
      * @param array<string, mixed> $legacy
      * @param array<string, mixed> $meta
-     * @return array{category_id: int|null, title: string, description: string, nfo: string, attributes: array<int, int>}
+     * @return array{category_id: int|null, title: string, description: string, nfo: string, attributes: array<int, int>, notes: array<int, string>}
      */
     private function guess(array $legacy, array $meta): array
     {
@@ -171,6 +172,7 @@ final class LegacyTorrentImporter
             'description' => $description,
             'nfo' => trim((string) ($legacy['nfo'] ?? '')),
             'attributes' => $categoryId === null ? [] : $this->catalog->valueIdsBySlugs($categoryId, $grouped),
+            'notes' => $categoryId === null ? [] : LegacyReleaseAttributes::notesFor($slug, $meta, $legacy),
         ];
     }
 

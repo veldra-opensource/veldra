@@ -63,6 +63,10 @@ $field = static fn (string $name): string => 't[' . $id . '][' . $name . ']';
                     <p class="migration-sheet__missing" data-sheet-missing hidden></p>
                 <?php endif; ?>
 
+                <?php foreach (($p['notes'] ?? []) as $note) : ?>
+                    <p class="migration-sheet__note"><?= e($note) ?></p>
+                <?php endforeach; ?>
+
                 <section class="card migration-sheet__block">
                     <h3 class="card__title">Caractéristiques</h3>
                     <div class="torrent-attrs" data-sheet-attributes>
