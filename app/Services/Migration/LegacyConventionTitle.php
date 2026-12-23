@@ -146,6 +146,7 @@ final class LegacyConventionTitle
         }
 
         $built = implode('.', $parts);
+        $built = LegacyCodecTags::append($built, $grouped['codec-video'] ?? [], $grouped['codec-audio'] ?? []) ?? $built;
 
         return mb_strlen($built) <= 255 ? ['title' => $built, 'reason' => null] : self::refused('titre proposé trop long');
     }

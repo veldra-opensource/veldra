@@ -73,7 +73,7 @@ final class MigratedTitleApplyService
      * @param list<array{id: int, title: string}> $rows
      * @return list<array{id: int, title: string, proposed: string, outcome: string}>
      */
-    public function undo(array $rows, int $staffId, bool $write, ?int $limit = null): array
+    public function undo(array $rows, int $staffId, bool $write, ?int $limit = null, string $applied = self::APPLIED, string $undone = self::UNDONE): array
     {
         $current = [];
 
@@ -84,11 +84,11 @@ final class MigratedTitleApplyService
         $results = [];
 
         foreach (array_chunk(array_keys($current), 100) as $ids) {
-            foreach ($this->log->changesFor($ids, [self::APPLIED, self::UNDONE]) as $id => $changes) {
+            foreach ($this->log->changesFor($ids, [$applied, $undone]) as $id => $changes) {
                 $last = $changes[array_key_last($changes)];
                 $parts = explode(self::ARROW, $last['detail'], 2);
 
-                if ($last['action'] !== self::APPLIED || count($parts) !== 2 || $parts[1] !== $current[$id]) {
+                if ($last['action'] !== $applied || count($parts) !== 2 || $parts[1] !== $current[$id]) {
                     continue;
                 }
 
@@ -100,7 +100,7 @@ final class MigratedTitleApplyService
                     'id' => $id,
                     'title' => $current[$id],
                     'proposed' => $parts[0],
-                    'outcome' => $this->change($id, $current[$id], $parts[0], $staffId, $write, self::UNDONE),
+                    'outcome' => $this->change($id, $current[$id], $parts[0], $staffId, $write, $undone),
                 ];
             }
         }
@@ -108,7 +108,7 @@ final class MigratedTitleApplyService
         return $results;
     }
 
-    private function change(int $id, string $from, string $to, int $staffId, bool $write, string $action): string
+    public function change(int $id, string $from, string $to, int $staffId, bool $write, string $action): string
     {
         $now = $this->torrents->titleAndStatus($id);
         $detail = $from . self::ARROW . $to;

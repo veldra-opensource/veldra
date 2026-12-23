@@ -9,6 +9,7 @@ use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
 use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Migration\MigratedTitleApplyService;
+use AtlasTorrent\Services\Migration\MigratedTitleDetailService;
 use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
 
 /**
@@ -24,6 +25,8 @@ use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
  *
  * `--all` traite d'un coup tous les membres qui ont des fiches reprises (une seule confirmation).
  *
+ * `--details` ajoute les codecs (vidéo, audio) aux titres déjà conformes, d'après la fiche.
+ *
  * Usage : sudo -u deploy php bin/titles-apply --member=538 --by=PSEUDO [--limit=N] [--write] [--undo]
  */
 
@@ -37,6 +40,7 @@ $by = '';
 $limit = null;
 $write = false;
 $undo = false;
+$details = false;
 
 foreach (array_slice($argv, 1) as $argument) {
     if ($argument === '--all') {
@@ -51,11 +55,13 @@ foreach (array_slice($argv, 1) as $argument) {
         $write = true;
     } elseif ($argument === '--undo') {
         $undo = true;
+    } elseif ($argument === '--details') {
+        $details = true;
     }
 }
 
 if (($member <= 0 && !$all) || ($member > 0 && $all) || $by === '') {
-    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo]\n");
+    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --all) --by=PSEUDO [--limit=N] [--write] [--undo] [--details]\n");
     exit(2);
 }
 
@@ -75,7 +81,13 @@ $migrated = new MigratedTorrentRepository($connection);
 $previewService = new MigratedTitlePreviewService($migrated, new TorrentReleaseTagsRepository($connection), $log);
 $members = $all ? $migrated->memberIdsWithMigratedTorrents() : [$member];
 
-$run = static function (bool $really) use ($members, $previewService, $apply, $staff, $undo, $limit): array {
+$detailService = new MigratedTitleDetailService($migrated, $apply);
+
+$run = static function (bool $really) use ($details, $detailService, $members, $previewService, $apply, $staff, $undo, $limit): array {
+    if ($details) {
+        return $undo ? $detailService->undo($members, $staff->id, $really, $limit) : $detailService->apply($members, $staff->id, $really, $limit);
+    }
+
     $results = [];
 
     foreach ($members as $id) {
