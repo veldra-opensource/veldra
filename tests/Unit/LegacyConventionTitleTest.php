@@ -24,6 +24,13 @@ return static function (TestRunner $test): void {
     $test->same('langue sans équivalent exact : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['1080p'], 'langue-audio' => ['vfi']]));
     $test->same('source sans équivalent exact : ignorée', 'Brassic.S03.1080p', LegacyConventionTitle::build('Brassic Saison 3', 'series', ['resolution' => ['1080p'], 'source' => ['bluray-remux']]));
 
+    $test->same('nom déjà en release (Devil May Cry) : titre gardé', null, LegacyConventionTitle::build('Devil May Cry S01 MULTi 1080p WEBRiP x265-BATGirl Saison 1', 'series', $complet));
+    $test->same('un nom qui contient S1 ou 720 à part entière : titre gardé', null, LegacyConventionTitle::build('Serie 720p Saison 1', 'series', $complet));
+    $test->same('résolution mesurée identique : convertie', 'Brassic.S03.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Brassic Saison 3', 'series', $complet, '1080p'));
+    $test->same('résolution mesurée différente (Simpson 2160p / 480p) : titre gardé', null, LegacyConventionTitle::build('Les Simpson Saison 4', 'series', ['resolution' => ['4k-2160p']], '480p'));
+    $test->same('mesurée en SD pour une fiche 1080p : titre gardé', null, LegacyConventionTitle::build('South Park Saison 21', 'series', ['resolution' => ['1080p']], 'sd'));
+    $test->same('un nom comme Overwatch ou Websters n\'est pas pris pour une étiquette', 'Websters.S01.720p', LegacyConventionTitle::build('Websters Saison 1', 'series', ['resolution' => ['720p']]));
+
     foreach (['Drugs Inc Saison 1, 2, 3 et 4', 'Serie Saison 1 & 2', 'Kaamelott L\'integrale', 'Resident Evil Vendetta (2017)', 'Serie Saison complète', 'Serie Saison 2 (2019)'] as $titre) {
         $test->same("« {$titre} » : titre gardé", null, LegacyConventionTitle::build($titre, 'series', $complet));
     }
