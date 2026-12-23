@@ -60,4 +60,13 @@ return static function (TestRunner $test): void {
     $test->same('sans résolution ni source : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.S03'));
     $test->same('SD : la source tient lieu de résolution', true, MigratedTitleCatchUp::isConventional('Brassic.S03.VFF.DVDRip'));
     $test->same('sans saison ni année : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.1080p'));
+
+    $test->suite('Rattrapage des titres : nom de release avec espaces');
+    $dmc = 'Devil May Cry S02 MULTi 1080p WEBRiP x265-BATGirl';
+    $test->same('rangé sans perte', 'Devil.May.Cry.S02.MULTi.1080p.WEBRip.x265-BATGirl', $etat($dmc, 'series', [])['proposed']);
+    $test->same('« Saison 2 » redondant retiré', 'Devil.May.Cry.S02.MULTi.1080p.WEBRip.x265-BATGirl', $etat($dmc . ' Saison 2', 'series', [])['proposed']);
+    $test->same('à corriger', 'a_corriger', $etat($dmc . ' Saison 2', 'series', [])['status']);
+    $test->same('« Saison 3 » qui contredit S02 : à vérifier', 'a_verifier', $etat($dmc . ' Saison 3', 'series', [])['status']);
+    $test->same('titre inconnu : à vérifier', 'a_verifier', $etat('Un titre sans rien', 'series', [])['status']);
+    $test->same('noms de fichiers d\'une autre saison : à vérifier', 'a_verifier', $etat($dmc . ' Saison 2', 'series', [], null, ['Devil.May.Cry.S03E01.mkv'])['status']);
 };

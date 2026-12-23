@@ -576,6 +576,8 @@ c'était la seule façon de la voir.
 
 - **Codecs dans le titre des fiches reprises** : le titre proposé à la reprise se termine par le codec audio commun puis le codec vidéo de la fiche, comme le wiki (`Shameless.US.S01.VFF.WEBRip.MP3.XviD`, `LegacyCodecTags`) ; plusieurs codecs audio : seul le codec vidéo est ajouté, un codec vidéo absent ou multiple ne change rien au titre. Pour les titres déjà conformes : `php bin/titles-apply (--member=ID | --all) --by=PSEUDO --details [--limit=N] [--write] [--undo]` (`MigratedTitleDetailService`) ajoute ces codecs, avec les mêmes garde-fous (titre pris, modifié, retiré) que l'application des titres ; un titre qui nomme déjà un codec n'est pas touché. Journal `torrent.title_detailed`, annulation `--undo`.
 
+- **Titres déjà écrits comme une release, avec des espaces** (`Devil May Cry S02 MULTi 1080p WEBRiP x265-GROUPE Saison 2`) : le rattrapage les range sans perte avec le normaliseur de l'upload (`TitleNormalizer`), après retrait d'un « Saison N » qui répète le S0N déjà présent ; sinon la fiche reste « à vérifier ». Les noms de fichiers sont toujours recoupés (saison, résolution).
+
 ### Avertissement de nommage
 
 - Un titre vidéo (résolution ou épisode reconnus) auquel il manque la langue, la source ou l'année d'un film (le groupe est facultatif) déclenche un simple avertissement : message après l'envoi (« Nommage incomplet : il manque langue, groupe. »), badge orange dans la file de modération. Quand le titre peut être remis dans le bon ordre sans rien perdre, le titre conseillé est affiché (message d'envoi et file de modération). Rien n'est refusé. Livres, jeux et musique ne sont pas concernés.

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Migration;
 
+use AtlasTorrent\Services\Torrent\TitleNormalizer;
+
 /**
  * Range une fiche déjà publiée dans l'un de trois états, pour rattraper les
  * titres des fiches reprises avant la mise à la convention.
@@ -16,6 +18,11 @@ namespace AtlasTorrent\Services\Migration;
  * Les noms de fichiers ne servent qu'à recouper : s'ils disent autre chose que
  * la fiche (autre résolution, autre saison, autre année), la fiche passe en
  * « à vérifier » plutôt que de recevoir un titre faux. Rien n'est écrit ici.
+ *
+ * Un titre qui est déjà un nom de release écrit avec des espaces
+ * (« Devil May Cry S02 MULTi 1080p WEBRiP x265-GROUPE Saison 2 ») passe par
+ * le même rangement sans perte que la proposition de titre de l'upload
+ * (`TitleNormalizer`), après retrait d'un « Saison N » redondant.
  */
 final class MigratedTitleCatchUp
 {
@@ -44,7 +51,7 @@ final class MigratedTitleCatchUp
         }
 
         $diagnosis = LegacyConventionTitle::diagnose($title, $categorySlug, $grouped, $measured);
-        $proposed = $diagnosis['title'];
+        $proposed = $diagnosis['title'] ?? self::fromReleaseName($title);
         $fileResolutions = self::fileResolutions($filePaths);
 
         if ($proposed === null) {
@@ -62,6 +69,26 @@ final class MigratedTitleCatchUp
         return $conflict === null
             ? ['status' => self::A_CORRIGER, 'proposed' => $proposed, 'reason' => null]
             : self::toCheck($conflict);
+    }
+
+    /**
+     * Titre déjà écrit comme un nom de release (avec des espaces) : rangé sans
+     * perte par le normaliseur de l'upload, ou rien. Un « Saison N » final n'est
+     * retiré que s'il répète le S0N déjà présent.
+     */
+    private static function fromReleaseName(string $title): ?string
+    {
+        $title = trim($title);
+
+        if (preg_match('/(?<![A-Za-z0-9])S(\d{1,2})(?:E\d{1,3})?(?![A-Za-z0-9])/i', $title, $tag) === 1) {
+            $title = (string) preg_replace('/\s+(?:Saison|Season)\s+0*' . (int) $tag[1] . '$/iu', '', $title);
+        }
+
+        $proposed = (new TitleNormalizer())->propose($title);
+
+        return $proposed !== null && $proposed !== trim($title) && self::isConventional($proposed) && mb_strlen($proposed) <= 255
+            ? $proposed
+            : null;
     }
 
     /**
