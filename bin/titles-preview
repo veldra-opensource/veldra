@@ -85,10 +85,10 @@ if ($file === false) {
 }
 
 fwrite($file, "\xEF\xBB\xBF");
-fputcsv($file, ['id', 'statut', 'titre actuel', 'titre proposé', 'raison'], ';', '"', '');
+fputcsv($file, ['id', 'statut', 'catégorie', 'titre actuel', 'titre proposé', 'raison', 'résolution fiche', 'résolution fichiers', 'résolution NFO'], ';', '"', '');
 
 foreach ($preview['rows'] as $row) {
-    fputcsv($file, [$row['id'], $labels[$row['status']], $row['title'], $row['proposed'] ?? '', $row['reason'] ?? ''], ';', '"', '');
+    fputcsv($file, [$row['id'], $labels[$row['status']], $row['category'], $row['title'], $row['proposed'] ?? '', $row['reason'] ?? '', $row['sheet'], $row['files'], $row['nfo']], ';', '"', '');
 }
 
 fclose($file);
@@ -106,6 +106,8 @@ if ($preview['reasons'] !== []) {
     foreach ($preview['reasons'] as $reason => $count) {
         echo sprintf("  %4d  %s\n", $count, $reason);
     }
+
+    echo sprintf("\nDont %d fiche(s) dont les noms de fichiers donnent une résolution lisible.\n", $preview['readable']);
 }
 
 echo "\nExemples de titres proposés :\n";

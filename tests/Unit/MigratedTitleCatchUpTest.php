@@ -23,7 +23,7 @@ return static function (TestRunner $test): void {
 
     $sansResolution = $etat('Brassic Saison 3', 'series', ['source' => ['web-dl']], null, ['Brassic.S03E01.720p.mkv', 'Brassic.S03E02.720p.mkv']);
     $test->same('résolution absente de la fiche : à vérifier', 'a_verifier', $sansResolution['status']);
-    $test->same('la raison cite les fichiers', 'résolution de la fiche absente, ambiguë ou sans équivalent (fichiers : 720p)', $sansResolution['reason']);
+    $test->same('la raison cite les fichiers', 'résolution de la fiche vide (fichiers : 720p)', $sansResolution['reason']);
     $test->same('aucun titre proposé dans ce cas', null, $sansResolution['proposed']);
 
     $autreResolution = $etat('Brassic Saison 3', 'series', $fiche, null, ['Brassic.S03E01.720p.mkv']);

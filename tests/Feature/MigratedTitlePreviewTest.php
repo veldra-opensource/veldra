@@ -113,7 +113,10 @@ return static function (TestRunner $test): void {
         $test->same('série : le titre proposé suit la convention', "Brassic.{$suffixe}.S03.VFF.1080p.WEB-DL", $parId[$serie]['proposed']);
         $test->same('film : nom à parenthèses, titre proposé', 'a_corriger', $parId[$film]['status']);
         $test->same('fiche douteuse : à vérifier', 'a_verifier', $parId[$douteuse]['status']);
-        $test->same('la raison est donnée', 'résolution de la fiche absente, ambiguë ou sans équivalent (fichiers : 720p)', $parId[$douteuse]['reason']);
+        $test->same('la raison est donnée', 'résolution de la fiche vide (fichiers : 720p)', $parId[$douteuse]['reason']);
+        $test->same('colonnes du CSV : catégorie, fiche, fichiers', ['films', '', '720p'], [$parId[$douteuse]['category'], $parId[$douteuse]['sheet'], $parId[$douteuse]['files']]);
+        $test->same('une fiche lisible par ses fichiers est comptée à part', 1, $apercu['readable']);
+        $test->same('et la raison ne porte pas l\'indice', [1], array_values($apercu['reasons']));
         $test->same('les compteurs suivent', [1, 2, 1], array_values($apercu['counts']));
         $test->same('le journal repère la fiche déjà corrigée', 1, $apercu['changed']);
         $test->same('et donne l\'avant / après', [$serie, 'Ancien titre de la serie', "Brassic {$suffixe} Saison 3"], [$apercu['examples'][0]['id'], $apercu['examples'][0]['before'], $apercu['examples'][0]['after']]);

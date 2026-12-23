@@ -42,9 +42,10 @@ final class MigratedTitlePreviewService
 
     /**
      * @return array{
-     *     rows: list<array{id: int, title: string, status: string, proposed: string|null, reason: string|null}>,
+     *     rows: list<array{id: int, title: string, category: string, sheet: string, files: string, nfo: string, status: string, proposed: string|null, reason: string|null}>,
      *     counts: array<string, int>,
      *     reasons: array<string, int>,
+     *     readable: int,
      *     changed: int,
      *     examples: list<array{id: int, before: string, after: string, action: string}>
      * }
@@ -55,6 +56,7 @@ final class MigratedTitlePreviewService
         $rows = [];
         $counts = [MigratedTitleCatchUp::CONFORME => 0, MigratedTitleCatchUp::A_CORRIGER => 0, MigratedTitleCatchUp::A_VERIFIER => 0];
         $reasons = [];
+        $readable = 0;
 
         foreach (array_chunk($sheets, self::CHUNK) as $chunk) {
             $ids = array_map(static fn (array $sheet): int => $sheet['id'], $chunk);
@@ -62,33 +64,45 @@ final class MigratedTitlePreviewService
             $files = $this->torrents->filePathsFor($ids);
 
             foreach ($chunk as $sheet) {
+                $sheetValues = $grouped[$sheet['id']] ?? [];
+                $measured = $sheet['nfo'] === '' ? null : MediaInfoReader::resolutionSlug($sheet['nfo']);
                 $verdict = MigratedTitleCatchUp::classify(
                     $sheet['title'],
                     $sheet['category_slug'],
-                    $grouped[$sheet['id']] ?? [],
-                    $sheet['nfo'] === '' ? null : MediaInfoReader::resolutionSlug($sheet['nfo']),
+                    $sheetValues,
+                    $measured,
                     $files[$sheet['id']] ?? [],
                 );
 
                 $counts[$verdict['status']]++;
 
                 if ($verdict['reason'] !== null) {
-                    $reasons[$verdict['reason']] = ($reasons[$verdict['reason']] ?? 0) + 1;
+                    // L'indice « (fichiers : …) » ne fait pas une raison de plus : on le compte à part.
+                    $reason = (string) preg_replace('/ \(fichiers : [^)]*\)$/u', '', $verdict['reason']);
+                    $reasons[$reason] = ($reasons[$reason] ?? 0) + 1;
+                    $readable += $reason !== $verdict['reason'] ? 1 : 0;
                 }
 
-                $rows[] = ['id' => $sheet['id'], 'title' => $sheet['title']] + $verdict;
+                $rows[] = [
+                    'id' => $sheet['id'],
+                    'title' => $sheet['title'],
+                    'category' => $sheet['category_slug'],
+                    'sheet' => implode(', ', $sheetValues['resolution'] ?? []),
+                    'files' => implode(', ', MigratedTitleCatchUp::fileResolutions($files[$sheet['id']] ?? [])),
+                    'nfo' => $measured ?? '',
+                ] + $verdict;
             }
         }
 
         arsort($reasons);
 
-        return ['rows' => $rows, 'counts' => $counts, 'reasons' => $reasons] + $this->history($rows);
+        return ['rows' => $rows, 'counts' => $counts, 'reasons' => $reasons, 'readable' => $readable] + $this->history($rows);
     }
 
     /**
      * Fiches dont le titre a déjà été corrigé depuis la publication, d'après le journal.
      *
-     * @param list<array{id: int, title: string, status: string, proposed: string|null, reason: string|null}> $rows
+     * @param list<array{id: int, title: string, category: string, sheet: string, files: string, nfo: string, status: string, proposed: string|null, reason: string|null}> $rows
      * @return array{changed: int, examples: list<array{id: int, before: string, after: string, action: string}>}
      */
     private function history(array $rows): array
