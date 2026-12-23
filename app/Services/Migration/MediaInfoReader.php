@@ -43,6 +43,58 @@ final class MediaInfoReader
     }
 
     /**
+     * Slugs de codec audio lus dans les blocs « Audio » du rapport (un par codec
+     * reconnu), ou un tableau vide si le NFO n'en donne aucun de sûr.
+     *
+     * Les formats ambigus (DTS sans précision, « MLP FBA » sans Atmos…) ne sont
+     * pas devinés : mieux vaut laisser le membre cocher que cocher faux.
+     *
+     * @return list<string>
+     */
+    public static function audioCodecSlugs(string $nfo): array
+    {
+        $text = str_replace(["\r\n", "\r"], "\n", $nfo);
+
+        if (preg_match_all('/^Audio(?: #\d+)?[ \t]*\n((?:[^\n]+\n?)+)/mu', $text, $blocks) < 1) {
+            return [];
+        }
+
+        $slugs = [];
+
+        foreach ($blocks[1] as $block) {
+            $slug = self::audioSlugFor($block);
+
+            if ($slug === null) {
+                return [];
+            }
+
+            $slugs[$slug] = true;
+        }
+
+        return array_keys($slugs);
+    }
+
+    private static function audioSlugFor(string $block): ?string
+    {
+        $format = preg_match('/^\s*Format\s*:\s*(\S.*)$/imu', $block, $found) === 1 ? trim($found[1]) : '';
+        $commercial = preg_match('/^\s*(?:Commercial name|Nom commercial)\s*:\s*(\S.*)$/imu', $block, $found) === 1 ? trim($found[1]) : '';
+        $haystack = $format . ' ' . $commercial;
+
+        return match (true) {
+            preg_match('/atmos/i', $haystack) === 1 => 'dolby-truehd-atmos',
+            preg_match('/^E-AC-3\b/i', $format) === 1 => 'e-ac3-dd',
+            preg_match('/^AC-3\b/i', $format) === 1 => 'ac3-dd',
+            preg_match('/^AAC\b/i', $format) === 1 => 'aac',
+            preg_match('/^FLAC\b/i', $format) === 1 => 'flac',
+            preg_match('/^Opus\b/i', $format) === 1 => 'opus',
+            preg_match('/^MPEG Audio\b/i', $format) === 1 && preg_match('/Layer 3/i', $block) === 1 => 'mp3',
+            preg_match('/^DTS\b/i', $format) === 1 && preg_match('/\bMA\b|HD Master/i', $haystack . ' ' . $block) === 1 => 'dts-hd-ma',
+            preg_match('/^DTS\b/i', $format) === 1 && preg_match('/\bXLL\b|\bX\b|HRA|ES/i', $block) !== 1 => 'dts',
+            default => null,
+        };
+    }
+
+    /**
      * Noms inscrits dans le bloc « General » du rapport (« Complete name »,
      * « Movie name », « Title ») : c'est le nom de la release d'origine, qui
      * porte souvent sa source (WEB-DL, HDTV…).

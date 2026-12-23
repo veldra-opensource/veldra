@@ -145,6 +145,38 @@ final class MigratedTorrentRepository
     }
 
     /**
+     * Fiches reprises du membre avec ce qu'elles ont de renseigné : fiche TMDB,
+     * groupes d'attributs cochés (genre, codec audio…) et NFO.
+     *
+     * Lecture seule, pour le contrôle `bin/sheets-audit`.
+     *
+     * @return list<array{id: int, tmdb: bool, groups: list<string>, nfo: string}>
+     */
+    public function sheetAuditRowsOf(int $memberId): array
+    {
+        $rows = $this->connection->select(
+            'SELECT t.`id`, t.`tmdb_id` IS NOT NULL AS `tmdb`, COALESCE(t.`nfo`, \'\') AS `nfo`,
+                    COALESCE(GROUP_CONCAT(DISTINCT g.`slug`), \'\') AS `groups`
+             FROM `torrents` t
+             LEFT JOIN `torrent_attributes` a ON a.`torrent_id` = t.`id`
+             LEFT JOIN `torrent_attribute_values` v ON v.`id` = a.`value_id`
+             LEFT JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE t.`uploader_id` = :uploader AND t.`migration_seed_started_at` IS NOT NULL
+               AND t.`status` <> \'removed\'
+             GROUP BY t.`id`
+             ORDER BY t.`id`',
+            ['uploader' => $memberId],
+        );
+
+        return array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'tmdb' => (bool) $row['tmdb'],
+            'groups' => $row['groups'] === '' ? [] : explode(',', (string) $row['groups']),
+            'nfo' => (string) $row['nfo'],
+        ], $rows);
+    }
+
+    /**
      * Chemins des fichiers (hors remplissage) de ces torrents.
      *
      * @param list<int> $torrentIds
