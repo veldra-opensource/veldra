@@ -11,6 +11,7 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Repositories\ModuleBanRepository;
+use AtlasTorrent\Services\Migration\MigratedTorrentTeamService;
 use AtlasTorrent\Services\Migration\MigrationHelperService;
 use AtlasTorrent\Services\AccountDeletionService;
 use AtlasTorrent\Services\Staff\AccessResetService;
@@ -37,6 +38,7 @@ final class AdminUsersController extends Controller
         private readonly AccountDeletionService $deletion,
         private readonly AccessResetService $accessReset,
         private readonly MigrationHelperService $migrationHelpers,
+        private readonly MigratedTorrentTeamService $migratedTeams,
     ) {
         parent::__construct($view, $session);
     }
@@ -63,6 +65,8 @@ final class AdminUsersController extends Controller
             'active' => 'admin-users',
             'data' => $data,
             'migrationProgress' => $this->migrationHelpers->progress((int) $data['user']->id),
+            'migratedWithoutTeam' => $this->migratedTeams->countWithoutTeam((int) $data['user']->id),
+            'memberTeams' => $this->migratedTeams->teamsOf((int) $data['user']->id),
             'canResetAccess' => $this->accessReset->canReset((int) $this->auth->id(), (int) $data['user']->id),
             // Affiché une seule fois, juste après l'émission.
             'issuedCode' => $this->session->getFlash('staff_recovery_code'),
@@ -84,6 +88,20 @@ final class AdminUsersController extends Controller
         };
 
         return $this->redirect('/administration/utilisateurs/' . $member . '#suivi-migration');
+    }
+
+    public function migrationTeam(Request $request): Response
+    {
+        $member = (int) $request->route('id');
+        $outcome = $this->migratedTeams->attach($member, (int) $request->input('team_id', 0));
+
+        match ($outcome['result']) {
+            MigratedTorrentTeamService::ATTACHED => $this->flash('success', $outcome['count'] . ' fiche(s) reprise(s) rattachée(s) à la team.'),
+            MigratedTorrentTeamService::NOTHING => $this->flash('info', 'Aucune fiche reprise sans team à rattacher.'),
+            default => $this->flash('danger', 'Choisissez une team dont ce membre fait partie.'),
+        };
+
+        return $this->redirect('/administration/utilisateurs/' . $member . '#rattacher-team');
     }
 
     public function deleteAccount(Request $request): Response
