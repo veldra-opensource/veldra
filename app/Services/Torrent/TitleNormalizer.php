@@ -127,7 +127,7 @@ final class TitleNormalizer
 
         $suffixe = '';
         if (preg_match('/(?<![ ._-])-([A-Za-z0-9][A-Za-z0-9_]*)$/', $base, $groupe) === 1
-            && preg_match('/^(?:DL|Rip|HD|MA|REMUX|480p|576p|720p|1080[pi]|1440p|2160p|x26[45]|h26[45]|HEVC|AV1|AAC|AC3|EAC3|DDP|DTS|FLAC|HDR10|(?:8|10|12)bits?)$/i', $groupe[1]) !== 1) {
+            && preg_match('/^(?:DL|Rip|HD|MA|REMUX|480p|576p|720p|1080[pi]|1440p|2160p|x26[45]|XviD|h26[45]|HEVC|AV1|AAC|MP3|AC3|EAC3|DDP|DTS|FLAC|HDR10|(?:8|10|12)bits?)$/i', $groupe[1]) !== 1) {
             $suffixe = '-' . $groupe[1];
         }
 
@@ -227,7 +227,7 @@ final class TitleNormalizer
     {
         $trouve = $this->first(
             $base,
-            '(?<![A-Za-z0-9])((?:DDP?|E-?AC-?3|AC-?3|DTS(?:[ ._-]?HD)?(?:[ ._-]?MA)?|TrueHD|FLAC|AAC|Opus|Atmos)'
+            '(?<![A-Za-z0-9])((?:DDP?|E-?AC-?3|AC-?3|DTS(?:[ ._-]?HD)?(?:[ ._-]?MA)?|TrueHD|FLAC|AAC|MP3|Opus|Atmos)'
             . '(?:[ ._-]?\d(?:[ ._]\d)?)?)(?![A-Za-z0-9])',
         );
 
@@ -242,7 +242,7 @@ final class TitleNormalizer
 
     private function codec(string $base): string
     {
-        $trouve = $this->first($base, '(?<![A-Za-z0-9])(x264|x265|H[ ._-]?264|H[ ._-]?265|HEVC|AV1)(?![A-Za-z0-9])');
+        $trouve = $this->first($base, '(?<![A-Za-z0-9])(x264|x265|XviD|H[ ._-]?264|H[ ._-]?265|HEVC|AV1)(?![A-Za-z0-9])');
 
         return preg_replace('/[ ._-]/', '', $trouve) ?? $trouve;
     }
