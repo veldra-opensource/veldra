@@ -73,4 +73,29 @@ final class MigratedTorrentRepository
             ['created_at' => $createdAt, 'id' => $torrentId],
         );
     }
+
+    /**
+     * Torrents repris de l'ancien site, publiés par le membre sans team.
+     *
+     * Une reprise porte `migration_seed_started_at` (posé par backdate) : c'est
+     * ce qui la distingue d'un upload ordinaire.
+     */
+    public function countWithoutTeam(int $memberId): int
+    {
+        return (int) $this->connection->scalar(
+            'SELECT COUNT(*) FROM `torrents`
+             WHERE `uploader_id` = :uploader AND `team_id` IS NULL AND `migration_seed_started_at` IS NOT NULL',
+            ['uploader' => $memberId],
+        );
+    }
+
+    /** Rattache ces torrents à la team et rend le nombre de lignes changées. */
+    public function attachTeam(int $memberId, int $teamId): int
+    {
+        return $this->connection->execute(
+            'UPDATE `torrents` SET `team_id` = :team
+             WHERE `uploader_id` = :uploader AND `team_id` IS NULL AND `migration_seed_started_at` IS NOT NULL',
+            ['team' => $teamId, 'uploader' => $memberId],
+        );
+    }
 }

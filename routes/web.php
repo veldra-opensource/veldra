@@ -578,6 +578,7 @@ $router->group(
         $router->get('/utilisateurs', [AdminUsersController::class, 'index'])->setName('admin.users');
         $router->get('/utilisateurs/{id:\d+}', [AdminUsersController::class, 'show'])->setName('admin.users.show');
         $router->post('/utilisateurs/{id:\d+}/suivi-migration', [AdminUsersController::class, 'migrationHelper'])->setName('admin.users.migration-helper');
+        $router->post('/utilisateurs/{id:\d+}/rattacher-team', [AdminUsersController::class, 'migrationTeam'])->setName('admin.users.migration-team');
         $router->post('/utilisateurs/{id:\d+}/supprimer', [AdminUsersController::class, 'deleteAccount'])->setName('admin.users.delete');
         $router->post('/utilisateurs/{id:\d+}/module/interdire', [AdminUsersController::class, 'banModule'])->setName('admin.users.ban-module');
         $router->post('/utilisateurs/{id:\d+}/module/lever', [AdminUsersController::class, 'unbanModule'])->setName('admin.users.unban-module');

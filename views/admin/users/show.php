@@ -11,6 +11,8 @@ declare(strict_types=1);
  * @var AtlasTorrent\Core\View\View $view
  * @var array<string, mixed> $data
  * @var array{total: int, remaining: int, failed: int} $migrationProgress
+ * @var int $migratedWithoutTeam
+ * @var array<int, array<string, mixed>> $memberTeams
  * @var array<int, string> $levels
  * @var array<int, array<string, mixed>> $roles
  * @var string $csrfToken
@@ -71,6 +73,28 @@ foreach ($roles as $r) {
         <button type="submit" class="button button--ghost" name="action" value="revoke">Retirer l'accès</button>
     </form>
 </section>
+
+<?php if ($migratedWithoutTeam > 0 && $memberTeams !== []) : ?>
+    <section class="card" id="rattacher-team">
+        <h3 class="settings__section">Rattacher les fiches reprises à une team</h3>
+        <p class="field__hint">
+            <?= e((string) $migratedWithoutTeam) ?> fiche<?= $migratedWithoutTeam > 1 ? 's' : '' ?> reprise<?= $migratedWithoutTeam > 1 ? 's' : '' ?>
+            de ce membre n'ont pas de team. Elles seront rattachées à la team choisie, sans changer
+            leur statut ni leur validation. Seules les teams du membre sont proposées.
+        </p>
+        <form method="post" action="/administration/utilisateurs/<?= e($user->id) ?>/rattacher-team">
+            <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+            <label class="field__label" for="migration-team">Team</label>
+            <select class="field__input" id="migration-team" name="team_id" required>
+                <option value="">Choisir une team</option>
+                <?php foreach ($memberTeams as $team) : ?>
+                    <option value="<?= e($team['id']) ?>"><?= e($team['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+            <button type="submit" class="button button--primary">Rattacher <?= e((string) $migratedWithoutTeam) ?> fiche<?= $migratedWithoutTeam > 1 ? 's' : '' ?></button>
+        </form>
+    </section>
+<?php endif; ?>
 
 <section class="card">
     <h3 class="settings__section">Compte</h3>
