@@ -167,7 +167,13 @@ final class LegacyTorrentImporter
         $grouped = $categoryId === null ? [] : LegacyReleaseAttributes::attributesFor($slug, $meta, $legacy);
         $notes = $categoryId === null ? [] : LegacyReleaseAttributes::notesFor($slug, $meta, $legacy);
 
-        $conventional = $categoryId === null ? null : LegacyConventionTitle::build($title, $slug, $grouped, MediaInfoReader::resolutionSlug((string) ($legacy['nfo'] ?? '')));
+        $measured = MediaInfoReader::resolutionSlug((string) ($legacy['nfo'] ?? ''));
+        $mismatch = $categoryId === null ? null : LegacyReleaseAttributes::resolutionNote($grouped, $measured);
+        if ($mismatch !== null) {
+            $notes[] = $mismatch;
+        }
+
+        $conventional = $categoryId === null ? null : LegacyConventionTitle::build($title, $slug, $grouped, $measured);
         if ($conventional !== null) {
             $notes[] = sprintf('Titre mis à la convention du site d\'après la fiche (ancien titre : « %s ») : vérifiez-le.', $title);
             $title = $conventional;

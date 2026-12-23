@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use AtlasTorrent\Services\Migration\LegacyConventionTitle;
+use AtlasTorrent\Services\Migration\LegacyReleaseAttributes;
 
 /**
  * Titre à la convention pour une saison de série de l'ancien site.
@@ -41,4 +42,12 @@ return static function (TestRunner $test): void {
 
     $test->same('saison complète : convertie', 'Brassic.S03.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Brassic Saison 3', 'series', $complet + ['decoupage' => ['saison-complete']]));
     $test->same('hors séries : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'films', $complet));
+
+    $test->suite('Remarque : résolution de la fiche contre NFO');
+
+    $test->same('même résolution : aucune remarque', null, LegacyReleaseAttributes::resolutionNote(['resolution' => ['1080p']], '1080p'));
+    $test->same('NFO illisible : aucune remarque', null, LegacyReleaseAttributes::resolutionNote(['resolution' => ['1080p']], null));
+    $test->same('fiche sans résolution : aucune remarque', null, LegacyReleaseAttributes::resolutionNote([], '1080p'));
+    $test->same('écart : la remarque cite les deux valeurs', true, str_contains((string) LegacyReleaseAttributes::resolutionNote(['resolution' => ['4k-2160p']], '1080p'), '4K / 2160p ; mesurée dans le NFO : 1080p'));
+    $test->same('SD est nommée proprement', true, str_contains((string) LegacyReleaseAttributes::resolutionNote(['resolution' => ['1080p']], 'sd'), 'NFO : SD'));
 };

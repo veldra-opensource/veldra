@@ -132,6 +132,32 @@ final class LegacyReleaseAttributes
     }
 
     /**
+     * Remarque quand la résolution de la fiche n'est pas celle mesurée dans le NFO.
+     *
+     * Un NFO de lot peut ne décrire qu'une vidéo : c'est un signal à vérifier,
+     * pas une certitude. Rien n'est corrigé.
+     *
+     * @param array<string, array<int, string>> $grouped
+     */
+    public static function resolutionNote(array $grouped, ?string $measured): ?string
+    {
+        $retained = $grouped['resolution'] ?? [];
+
+        if ($measured === null || count($retained) !== 1 || $retained[0] === $measured) {
+            return null;
+        }
+
+        $labels = ['4k-2160p' => '4K / 2160p', 'sd' => 'SD'];
+        $label = static fn (string $slug): string => $labels[$slug] ?? $slug;
+
+        return sprintf(
+            'Résolution de la fiche : %s ; mesurée dans le NFO : %s. Vérifiez laquelle est la bonne.',
+            $label($retained[0]),
+            $label($measured),
+        );
+    }
+
+    /**
      * Remarques à afficher sur la fiche : ce qui a été proposé sans preuve et que
      * le membre doit vérifier.
      *
