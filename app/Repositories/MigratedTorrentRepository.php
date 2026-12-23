@@ -150,12 +150,12 @@ final class MigratedTorrentRepository
      *
      * Lecture seule, pour le contrôle `bin/sheets-audit`.
      *
-     * @return list<array{id: int, tmdb: bool, groups: list<string>, nfo: string}>
+     * @return list<array{id: int, category_id: int, tmdb: bool, groups: list<string>, nfo: string}>
      */
     public function sheetAuditRowsOf(int $memberId): array
     {
         $rows = $this->connection->select(
-            'SELECT t.`id`, t.`tmdb_id` IS NOT NULL AS `tmdb`, COALESCE(t.`nfo`, \'\') AS `nfo`,
+            'SELECT t.`id`, t.`category_id`, t.`tmdb_id` IS NOT NULL AS `tmdb`, COALESCE(t.`nfo`, \'\') AS `nfo`,
                     COALESCE(GROUP_CONCAT(DISTINCT g.`slug`), \'\') AS `groups`
              FROM `torrents` t
              LEFT JOIN `torrent_attributes` a ON a.`torrent_id` = t.`id`
@@ -170,6 +170,7 @@ final class MigratedTorrentRepository
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
+            'category_id' => (int) $row['category_id'],
             'tmdb' => (bool) $row['tmdb'],
             'groups' => $row['groups'] === '' ? [] : explode(',', (string) $row['groups']),
             'nfo' => (string) $row['nfo'],
