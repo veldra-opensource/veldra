@@ -29,6 +29,8 @@ final class MigratedTitleApplyService
     public const TAKEN = 'taken';
     public const INVALID = 'invalid';
     public const GONE = 'gone';
+    public const NOT_FOUND = 'not_found';
+    public const MISMATCH = 'mismatch';
 
     private const ARROW = ' → ';
 
@@ -64,6 +66,71 @@ final class MigratedTitleApplyService
         }
 
         return $results;
+    }
+
+    /**
+     * Prépare l'application d'une liste de titres voulus (`TitleList`) : ne garde que
+     * ceux qui suivent la convention et dont la résolution ne contredit ni les noms
+     * de fichiers ni la fiche. Les autres sont rendus avec la raison du refus.
+     *
+     * @param list<array{id: int, title: string, status: string, proposed: string|null, sheet: string, files: string}> $rows Lignes de l'aperçu des fiches visées.
+     * @param array<int, string> $wanted Titre voulu, par identifiant de fiche.
+     * @return array{ready: list<array<string, mixed>>, refused: list<array{id: int, title: string, proposed: string, outcome: string}>}
+     */
+    public function fromList(array $rows, array $wanted): array
+    {
+        $byId = [];
+
+        foreach ($rows as $row) {
+            $byId[$row['id']] = $row;
+        }
+
+        $ready = [];
+        $refused = [];
+
+        foreach ($wanted as $id => $title) {
+            $row = $byId[$id] ?? null;
+            $outcome = match (true) {
+                $row === null => self::NOT_FOUND,
+                !MigratedTitleCatchUp::isConventional($title) || mb_strlen($title) > 255 => self::INVALID,
+                self::contradictsResolution($row, $title) => self::MISMATCH,
+                default => null,
+            };
+
+            if ($outcome !== null || $row === null) {
+                $refused[] = ['id' => $id, 'title' => $row['title'] ?? '', 'proposed' => $title, 'outcome' => (string) $outcome];
+
+                continue;
+            }
+
+            $ready[] = ['status' => MigratedTitleCatchUp::A_CORRIGER, 'proposed' => $title] + $row;
+        }
+
+        return ['ready' => $ready, 'refused' => $refused];
+    }
+
+    /**
+     * Les noms de fichiers font foi, à défaut la fiche. Une fiche SD, ou sans
+     * information de résolution, ne contredit rien.
+     *
+     * @param array{sheet: string, files: string} $row
+     */
+    private function contradictsResolution(array $row, string $title): bool
+    {
+        $known = $row['files'] !== '' ? $row['files'] : $row['sheet'];
+        $expected = [];
+
+        foreach (array_filter(array_map('trim', explode(',', $known))) as $resolution) {
+            $resolution = $resolution === '4k-2160p' ? '2160p' : $resolution;
+
+            if ($resolution !== 'sd') {
+                $expected[] = $resolution;
+            }
+        }
+
+        $written = MigratedTitleCatchUp::titleResolution($title);
+
+        return $expected !== [] && ($written === null || !in_array($written, $expected, true));
     }
 
     /**

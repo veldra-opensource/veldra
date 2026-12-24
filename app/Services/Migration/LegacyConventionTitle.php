@@ -12,7 +12,7 @@ namespace AtlasTorrent\Services\Migration;
  *   fiche en SD                →  Nom.S03.VFF.DVDRip (pas de résolution, la source est obligatoire)
  *
  * Prudent : seules les formes « Nom Saison N » (séries, « Saison12 » collé admis)
- * et « Nom (année) » (films) sont reconnues (« & » devient « and », « , » un point), et seules les étiquettes que la fiche donne sans
+ * et « Nom (année) » (films, suffixe « [BLURAY] » admis) sont reconnues (« & » devient « and », « , » un point), et seules les étiquettes que la fiche donne sans
  * ambiguïté sont ajoutées. La résolution est obligatoire (sans elle, le titre
  * n'est pas reconnu comme une vidéo) ; dans tous les autres cas, le titre de
  * l'ancien site est gardé tel quel, et `diagnose()` dit pourquoi.
@@ -78,7 +78,7 @@ final class LegacyConventionTitle
 
         $pattern = $isSeries
             ? '/^(?<name>[^()]+?)\s+Saison\s*(?<number>\d{1,2})$/iu'
-            : '/^(?<name>[^()]+?)\s*\((?<number>(?:19|20)\d{2})\)$/u';
+            : '/^(?<name>[^()]+?)\s*\((?<number>(?:19|20)\d{2})\)(?:\s*\[(?<tag>BLURAY)\])?$/u';
 
         // « & » et « , » sont admis dans le nom (« Fast & Furious 6 »), sauf entre
         // deux nombres (« Saisons 1 & 2 », « Vol 1, 2 ») : plusieurs œuvres, un humain tranche.
@@ -104,8 +104,20 @@ final class LegacyConventionTitle
             ));
         }
 
+        $sources = $grouped['source'] ?? [];
+
+        // Le suffixe « [BLURAY] » de l'ancien site tient lieu de source : accepté si la fiche
+        // n'en dit pas plus, ou dit la même chose. Toute autre source est une contradiction.
+        if (($found['tag'] ?? '') !== '') {
+            if ($sources !== [] && $sources !== ['bluray']) {
+                return self::refused('source de la fiche (' . implode(', ', $sources) . ') différente du suffixe [BLURAY]');
+            }
+
+            $sources = ['bluray'];
+        }
+
         $name = self::name($found['name']);
-        $source = self::only($grouped['source'] ?? [], self::SOURCES);
+        $source = self::only($sources, self::SOURCES);
         $standard = $resolutions === ['sd'];
         $resolution = self::only($resolutions, self::RESOLUTIONS);
 
@@ -162,6 +174,8 @@ final class LegacyConventionTitle
     /** Nom écrit avec des points, sans accent ni signe : « Fais pas ci » → « Fais.pas.ci ». */
     private static function name(string $name): string
     {
+        // Les titres de l'ancien site portent parfois des entités HTML (« l&#039;Ordre »).
+        $name = html_entity_decode($name, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $plain = class_exists(\Normalizer::class)
             ? (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($name, \Normalizer::FORM_D))
             : $name;
