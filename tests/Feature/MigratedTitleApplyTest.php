@@ -159,6 +159,24 @@ return static function (TestRunner $test): void {
 
         $connection->execute('UPDATE `torrents` SET `status` = \'removed\' WHERE `id` = :i', ['i' => $b]);
         $test->same('une fiche retirée n\'est pas renommée', Apply::GONE, $issues($apply->apply([['id' => $b, 'title' => $titre($b), 'status' => 'a_corriger', 'proposed' => 'Autre']], $staff, true))[$b]);
+
+        $test->suite('Application des titres : fiches désignées par identifiant');
+
+        $restauree = $poser("Restauree {$suffixe} Saison 1", $autre, false, 'pending');
+        $test->same('une fiche sans marque de reprise échappe à l\'aperçu par membre', 0, count($preview->preview($autre)['rows']));
+
+        $designee = $preview->previewIds([$restauree])['rows'];
+        $test->same('mais l\'aperçu par identifiant la voit', [$restauree], array_column($designee, 'id'));
+        $test->same('la simulation ne l\'écrit pas', Apply::WOULD, $issues($apply->apply($designee, $staff, false))[$restauree]);
+        $test->same('et le titre n\'a pas bougé', "Restauree {$suffixe} Saison 1", $titre($restauree));
+
+        $test->same('l\'écriture la renomme', Apply::RENAMED, $issues($apply->apply($designee, $staff, true))[$restauree]);
+        $test->same('avec le titre à la convention', "Restauree.{$suffixe}.S01.VFF.1080p.WEB-DL", $titre($restauree));
+        $test->same('le changement est journalisé', 1, $journal($restauree, Apply::APPLIED));
+        $test->same('la fiche reste en attente', 'pending', (string) $connection->scalar('SELECT `status` FROM `torrents` WHERE `id` = :i', ['i' => $restauree]));
+
+        $test->same('l\'annulation remet l\'ancien titre', Apply::RENAMED, $issues($apply->undo($preview->previewIds([$restauree])['rows'], $staff, true))[$restauree] ?? '');
+        $test->same('le titre d\'origine est revenu', "Restauree {$suffixe} Saison 1", $titre($restauree));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` IN (SELECT `id` FROM `torrents` WHERE `uploader_id` IN (:a, :b))', ['a' => $skin, 'b' => $autre]);
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $skin, 'b' => $autre]);

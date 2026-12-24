@@ -56,7 +56,43 @@ final class MigratedTitlePreviewService
      */
     public function preview(int $memberId): array
     {
-        $sheets = $this->torrents->titleRowsOf($memberId);
+        return $this->build($this->torrents->titleRowsOf($memberId));
+    }
+
+    /**
+     * Même aperçu pour des fiches désignées par leur identifiant, reprises ou non.
+     *
+     * Sert aux fiches qui ne portent pas la marque de reprise, par exemple
+     * restaurées sous un autre compte. Même analyse, même lecture seule.
+     *
+     * @param list<int> $ids
+     * @return array{
+     *     rows: list<array{id: int, title: string, category: string, sheet: string, files: string, nfo: string, status: string, proposed: string|null, reason: string|null}>,
+     *     counts: array<string, int>,
+     *     reasons: array<string, int>,
+     *     readable: int,
+     *     changed: int,
+     *     examples: list<array{id: int, before: string, after: string, action: string}>
+     * }
+     */
+    public function previewIds(array $ids): array
+    {
+        return $this->build($this->torrents->titleRowsByIds($ids));
+    }
+
+    /**
+     * @param list<array{id: int, title: string, category_slug: string, nfo: string}> $sheets
+     * @return array{
+     *     rows: list<array{id: int, title: string, category: string, sheet: string, files: string, nfo: string, status: string, proposed: string|null, reason: string|null}>,
+     *     counts: array<string, int>,
+     *     reasons: array<string, int>,
+     *     readable: int,
+     *     changed: int,
+     *     examples: list<array{id: int, before: string, after: string, action: string}>
+     * }
+     */
+    private function build(array $sheets): array
+    {
         $rows = [];
         $counts = [MigratedTitleCatchUp::CONFORME => 0, MigratedTitleCatchUp::A_CORRIGER => 0, MigratedTitleCatchUp::A_VERIFIER => 0];
         $reasons = [];
