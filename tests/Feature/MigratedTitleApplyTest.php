@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Migration\MigratedTitleApplyService as Apply;
+use AtlasTorrent\Services\Migration\MigratedTitleCatchUp;
 use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
 
 /**
@@ -177,6 +178,38 @@ return static function (TestRunner $test): void {
 
         $test->same('l\'annulation remet l\'ancien titre', Apply::RENAMED, $issues($apply->undo($preview->previewIds([$restauree])['rows'], $staff, true))[$restauree] ?? '');
         $test->same('le titre d\'origine est revenu', "Restauree {$suffixe} Saison 1", $titre($restauree));
+
+        $test->suite('Application des titres : liste id;titre');
+
+        $ligne = static fn (int $id, string $titre, string $sheet, string $files): array => ['id' => $id, 'title' => "Ancien {$id}", 'category' => 'films', 'sheet' => $sheet, 'files' => $files, 'nfo' => '', 'status' => MigratedTitleCatchUp::A_VERIFIER, 'proposed' => null, 'reason' => 'x'];
+        $prepare = $apply->fromList(
+            [$ligne(1, '', '1080p', '1080p'), $ligne(2, '', '1080p', '1080p'), $ligne(3, '', '4k-2160p', '2160p'), $ligne(4, '', 'sd', ''), $ligne(5, '', '1080p', ''), $ligne(7, '', '1080p', '1080p')],
+            [
+                1 => 'Taxi.2.2000.VFF.1080p.BluRay',
+                2 => 'Taxi.3.2003.VFF.720p.BluRay',
+                3 => 'Avatar.2009.VFF.2160p.BluRay',
+                4 => 'Vieux.Film.1950.DVDRip',
+                5 => 'Rocky.1976.VFF.2160p.BluRay',
+                6 => 'Inconnu.2000.1080p',
+                7 => 'Taxi 2',
+            ],
+        );
+        $test->same('titres conformes gardés', [1, 3, 4], array_column($prepare['ready'], 'id'));
+        $test->same('résolution contredite par les fichiers refusée', Apply::MISMATCH, array_column($prepare['refused'], 'outcome', 'id')[2] ?? '');
+        $test->same('à défaut de fichiers, la fiche fait foi', Apply::MISMATCH, array_column($prepare['refused'], 'outcome', 'id')[5] ?? '');
+        $test->same('fiche absente de l\'aperçu', Apply::NOT_FOUND, array_column($prepare['refused'], 'outcome', 'id')[6] ?? '');
+        $test->same('titre hors convention refusé', Apply::INVALID, array_column($prepare['refused'], 'outcome', 'id')[7] ?? '');
+        $test->same('les titres prêts sont à corriger', [MigratedTitleCatchUp::A_CORRIGER], array_values(array_unique(array_column($prepare['ready'], 'status'))));
+
+        $sansAnnee = $poser("Sans annee {$suffixe}", $autre, false, 'pending');
+        $voulu = "Sans.annee.{$suffixe}.2001.VFF.1080p.WEB-DL";
+        $liste = $apply->fromList($preview->previewIds([$sansAnnee])['rows'], [$sansAnnee => $voulu]);
+        $test->same('la fiche réelle passe les contrôles', [$sansAnnee], array_column($liste['ready'], 'id'));
+        $test->same('la liste s\'applique', Apply::RENAMED, $issues($apply->apply($liste['ready'], $staff, true))[$sansAnnee] ?? '');
+        $test->same('le titre voulu est posé', $voulu, $titre($sansAnnee));
+        $test->same('journalisé', 1, $journal($sansAnnee, Apply::APPLIED));
+        $test->same('l\'annulation remet l\'ancien titre', Apply::RENAMED, $issues($apply->undo($preview->previewIds([$sansAnnee])['rows'], $staff, true))[$sansAnnee] ?? '');
+        $test->same('titre d\'origine revenu', "Sans annee {$suffixe}", $titre($sansAnnee));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` IN (SELECT `id` FROM `torrents` WHERE `uploader_id` IN (:a, :b))', ['a' => $skin, 'b' => $autre]);
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $skin, 'b' => $autre]);

@@ -94,4 +94,16 @@ return static function (TestRunner $test): void {
     $test->same('fiche sans résolution : aucune remarque', null, LegacyReleaseAttributes::resolutionNote([], '1080p'));
     $test->same('écart : la remarque cite les deux valeurs', true, str_contains((string) LegacyReleaseAttributes::resolutionNote(['resolution' => ['4k-2160p']], '1080p'), '4K / 2160p ; mesurée dans le NFO : 1080p'));
     $test->same('SD est nommée proprement', true, str_contains((string) LegacyReleaseAttributes::resolutionNote(['resolution' => ['1080p']], 'sd'), 'NFO : SD'));
+
+    $test->suite('Titre à la convention : suffixe [BLURAY] et entités HTML');
+
+    $test->same('[BLURAY] tient lieu de source', 'Beetlejuice.1988.1080p.BluRay', LegacyConventionTitle::build('Beetlejuice (1988) [BLURAY]', 'films', ['resolution' => ['1080p']]));
+    $test->same('[BLURAY] avec la même source dans la fiche', 'Beetlejuice.1988.VFF.1080p.BluRay', LegacyConventionTitle::build('Beetlejuice (1988) [BLURAY]', 'films', ['resolution' => ['1080p'], 'source' => ['bluray'], 'langue-audio' => ['vff-france']]));
+    $test->same('[BLURAY] contredit par la fiche (WEB-DL) : titre gardé', null, LegacyConventionTitle::build('Beetlejuice (1988) [BLURAY]', 'films', ['resolution' => ['1080p'], 'source' => ['web-dl']]));
+    $test->same('[BLURAY] contredit par la fiche (remux) : titre gardé', null, LegacyConventionTitle::build('Beetlejuice (1988) [BLURAY]', 'films', ['resolution' => ['1080p'], 'source' => ['bluray-remux']]));
+    $test->same('[BLURAY] sans résolution : titre gardé', null, LegacyConventionTitle::build('Beetlejuice (1988) [BLURAY]', 'films', []));
+    $test->same('[REMUX] reste à la main : titre gardé', null, LegacyConventionTitle::build('Jeu d\'enfant (1988) [REMUX]', 'films', ['resolution' => ['1080p']]));
+    $test->same('[BLURAY] n\'existe pas pour une série', null, LegacyConventionTitle::build('Brassic Saison 3 [BLURAY]', 'series', ['resolution' => ['1080p']]));
+    $test->same('entité HTML décodée', 'Harry.Potter.et.lOrdre.du.Phenix.2007.1080p.BluRay', LegacyConventionTitle::build('Harry Potter et l&#039;Ordre du Phénix (2007) [BLURAY]', 'films', ['resolution' => ['1080p']]));
+    $test->same('&amp; devient and', 'Fast.and.Furious.2009.1080p', LegacyConventionTitle::build('Fast &amp; Furious (2009)', 'films', ['resolution' => ['1080p']]));
 };

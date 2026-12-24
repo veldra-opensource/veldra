@@ -159,6 +159,12 @@ final class MigratedTitleCatchUp
         return array_values($resolutions);
     }
 
+    /** Résolution écrite dans un titre (4K lu comme 2160p), ou null s'il n'en porte pas. */
+    public static function titleResolution(string $title): ?string
+    {
+        return preg_match(self::RESOLUTION, $title, $tag) === 1 ? self::normalizeResolution($tag[0]) : null;
+    }
+
     private static function normalizeResolution(string $tag): string
     {
         return strtoupper($tag) === '4K' ? '2160p' : strtolower($tag);

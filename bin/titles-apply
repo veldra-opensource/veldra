@@ -11,6 +11,7 @@ use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\Migration\MigratedTitleApplyService;
 use AtlasTorrent\Services\Migration\MigratedTitleDetailService;
 use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
+use AtlasTorrent\Services\Migration\TitleList;
 
 /**
  * Applique, ou annule, les titres proposés pour les fiches reprises d'un membre.
@@ -29,9 +30,14 @@ use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
  * restaurées sous un autre compte, par exemple) ; même simulation, mêmes
  * garde-fous, même annulation. Sans `--details`.
  *
+ * `--titres=FICHIER` applique une liste « id;titre » (une fiche par ligne) : pour les
+ * titres que le moteur ne peut pas deviner (année absente). Chaque titre doit suivre la
+ * convention, ne pas être déjà pris, et sa résolution ne doit contredire ni les noms de
+ * fichiers ni la fiche. Même simulation, même confirmation, même `--undo`.
+ *
  * `--details` ajoute les codecs (vidéo, audio) aux titres déjà conformes, d'après la fiche.
  *
- * Usage : sudo -u deploy php bin/titles-apply (--member=538 | --ids=ID,ID,…) --by=PSEUDO [--limit=N] [--write] [--undo]
+ * Usage : sudo -u deploy php bin/titles-apply (--member=538 | --ids=ID,ID,… | --titres=FICHIER) --by=PSEUDO [--limit=N] [--write] [--undo]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -41,6 +47,7 @@ if (PHP_SAPI !== 'cli') {
 $member = 0;
 $all = false;
 $ids = [];
+$listPath = '';
 $by = '';
 $limit = null;
 $write = false;
@@ -54,6 +61,8 @@ foreach (array_slice($argv, 1) as $argument) {
         $member = (int) $found[1];
     } elseif (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
         $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
+    } elseif (str_starts_with($argument, '--titres=')) {
+        $listPath = substr($argument, 9);
     } elseif (str_starts_with($argument, '--by=')) {
         $by = substr($argument, 5);
     } elseif (preg_match('/^--limit=(\d+)$/', $argument, $found) === 1) {
@@ -67,12 +76,33 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
-if (count(array_filter([$member > 0, $all, $ids !== []])) !== 1 || $by === '' || ($ids !== [] && $details)) {
-    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --ids=ID,ID,… | --all) --by=PSEUDO [--limit=N] [--write] [--undo] [--details]\n(--details ne s'utilise pas avec --ids)\n");
+if (count(array_filter([$member > 0, $all, $ids !== [], $listPath !== ''])) !== 1 || $by === '' || (($ids !== [] || $listPath !== '') && $details)) {
+    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --ids=ID,ID,… | --titres=FICHIER | --all) --by=PSEUDO [--limit=N] [--write] [--undo] [--details]\n(--details ne s'utilise pas avec --ids ni --titres)\n");
     exit(2);
 }
 
 $connection = require __DIR__ . '/titles-boot.php';
+
+$wanted = [];
+
+if ($listPath !== '') {
+    $content = is_file($listPath) && is_readable($listPath) ? file_get_contents($listPath) : false;
+
+    if ($content === false) {
+        fwrite(STDERR, "Liste illisible : {$listPath}\n");
+        exit(2);
+    }
+
+    $list = TitleList::parse($content);
+
+    if ($list['errors'] !== []) {
+        fwrite(STDERR, "Liste refusée :\n  " . implode("\n  ", $list['errors']) . "\n");
+        exit(2);
+    }
+
+    $wanted = $list['titles'];
+    $ids = array_keys($wanted);
+}
 
 $staff = (new UserRepository($connection))->findByUsername($by);
 
@@ -90,7 +120,7 @@ $members = $all ? $migrated->memberIdsWithMigratedTorrents() : ($ids !== [] ? []
 
 $detailService = new MigratedTitleDetailService($migrated, $apply);
 
-$run = static function (bool $really) use ($details, $detailService, $ids, $members, $previewService, $apply, $staff, $undo, $limit): array {
+$run = static function (bool $really) use ($details, $detailService, $ids, $wanted, $members, $previewService, $apply, $staff, $undo, $limit): array {
     if ($details) {
         return $undo ? $detailService->undo($members, $staff->id, $really, $limit) : $detailService->apply($members, $staff->id, $really, $limit);
     }
@@ -104,6 +134,12 @@ $run = static function (bool $really) use ($details, $detailService, $ids, $memb
 
         if ($left !== null && $left <= 0) {
             break;
+        }
+
+        if ($wanted !== [] && !$undo) {
+            $prepared = $apply->fromList($rows, $wanted);
+            $rows = $prepared['ready'];
+            $results = array_merge($results, $prepared['refused']);
         }
 
         $results = array_merge($results, $undo
@@ -130,7 +166,9 @@ $labels = [
     MigratedTitleApplyService::UNCHANGED => 'déjà au bon titre',
     MigratedTitleApplyService::STALE => 'titre modifié depuis l\'aperçu, laissé tel quel',
     MigratedTitleApplyService::TAKEN => 'titre déjà pris par un autre torrent, laissé tel quel',
-    MigratedTitleApplyService::INVALID => 'titre refusé (vide ou trop long), laissé tel quel',
+    MigratedTitleApplyService::INVALID => 'titre refusé (hors convention, vide ou trop long), laissé tel quel',
+    MigratedTitleApplyService::NOT_FOUND => 'fiche introuvable ou retirée, laissée telle quelle',
+    MigratedTitleApplyService::MISMATCH => 'résolution du titre contredite par les fichiers ou la fiche, laissé tel quel',
     MigratedTitleApplyService::GONE => 'fiche retirée, laissée telle quelle',
 ];
 
@@ -157,7 +195,7 @@ $show = static function (array $results) use ($report, $labels): void {
 $simulation = $run(false);
 $pending = count(array_filter($simulation, static fn (array $r): bool => $r['outcome'] === MigratedTitleApplyService::WOULD));
 
-echo sprintf("%s : %s de %d fiche(s) — SIMULATION, rien n'est écrit.\n", $all ? count($members) . ' membre(s)' : ($ids !== [] ? count($ids) . ' fiche(s) désignée(s)' : "Membre {$member}"), $undo ? 'annulation' : 'application', count($simulation));
+echo sprintf("%s : %s de %d fiche(s) — SIMULATION, rien n'est écrit.\n", $all ? count($members) . ' membre(s)' : ($ids !== [] ? count($ids) . ' fiche(s) désignée(s)' . ($wanted !== [] ? ' par la liste' : '') : "Membre {$member}"), $undo ? 'annulation' : 'application', count($simulation));
 $show($simulation);
 
 if (!$write) {
