@@ -127,6 +127,50 @@ final class MigratedTorrentRepository
     }
 
     /**
+     * Fiches désignées une à une, hors fiches retirées, au même format que
+     * `titleRowsOf()`.
+     *
+     * Pour des fiches qui ne portent pas la marque de reprise (restaurées,
+     * rendues à un autre compte) : elles échappent à `titleRowsOf()`. Lecture
+     * seule ; les identifiants inconnus sont ignorés.
+     *
+     * @param list<int> $ids
+     * @return list<array{id: int, title: string, category_slug: string, nfo: string}>
+     */
+    public function titleRowsByIds(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0)));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $marks = [];
+        $bindings = [];
+
+        foreach ($ids as $position => $id) {
+            $marks[] = ':id' . $position;
+            $bindings['id' . $position] = $id;
+        }
+
+        $rows = $this->connection->select(
+            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`
+             FROM `torrents` t
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             WHERE t.`id` IN (' . implode(',', $marks) . ') AND t.`status` <> \'removed\'
+             ORDER BY t.`id`',
+            $bindings,
+        );
+
+        return array_map(static fn (array $row): array => [
+            'id' => (int) $row['id'],
+            'title' => (string) $row['title'],
+            'category_slug' => (string) $row['category_slug'],
+            'nfo' => (string) $row['nfo'],
+        ], $rows);
+    }
+
+    /**
      * Membres qui ont au moins une fiche reprise encore en ligne.
      *
      * Lecture seule, sert aux scripts `titles-*` en mode `--all`.

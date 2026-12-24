@@ -11,7 +11,8 @@ use AtlasTorrent\Services\Migration\MigratedTitleCatchUp;
 use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
 
 /**
- * Aperçu, en lecture seule, des titres des fiches reprises d'un membre.
+ * Aperçu, en lecture seule, des titres des fiches reprises d'un membre, ou de
+ * fiches désignées par leur identifiant (`--ids`).
  *
  * Ne modifie rien : il lit les fiches, leur NFO et leurs fichiers, dit quels
  * titres sont conformes, lesquels peuvent être corrigés (avec le titre proposé)
@@ -19,7 +20,10 @@ use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
  * Le CSV contient des titres du catalogue, pas de donnée de membre : à
  * supprimer une fois lu.
  *
- * Usage : sudo -u deploy php bin/titles-preview --member=538 [--csv=/tmp/titres.csv]
+ * `--ids=2827,2829,…` désigne des fiches une à une, reprises ou non (fiches
+ * restaurées sous un autre compte, par exemple) ; fiches retirées ignorées.
+ *
+ * Usage : sudo -u deploy php bin/titles-preview (--member=538 | --ids=ID,ID,…) [--csv=/tmp/titres.csv]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -28,6 +32,7 @@ if (PHP_SAPI !== 'cli') {
 
 $member = 0;
 $all = false;
+$ids = [];
 $csv = '';
 
 foreach (array_slice($argv, 1) as $argument) {
@@ -35,17 +40,21 @@ foreach (array_slice($argv, 1) as $argument) {
         $all = true;
     } elseif (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
         $member = (int) $found[1];
+    } elseif (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
+        $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
     } elseif (str_starts_with($argument, '--csv=')) {
         $csv = substr($argument, 6);
     }
 }
 
-if ($member <= 0 && !$all) {
-    fwrite(STDERR, "Usage : php bin/titles-preview --member=ID [--csv=/chemin/fichier.csv] | --all\n");
+if (count(array_filter([$member > 0, $all, $ids !== []])) !== 1) {
+    fwrite(STDERR, "Usage : php bin/titles-preview (--member=ID | --ids=ID,ID,… | --all) [--csv=/chemin/fichier.csv]\n");
     exit(2);
 }
 
-$csv = $csv !== '' ? $csv : sprintf('%s/titres-membre-%d.csv', sys_get_temp_dir(), $member);
+$csv = $csv !== '' ? $csv : ($ids !== []
+    ? sprintf('%s/titres-fiches.csv', sys_get_temp_dir())
+    : sprintf('%s/titres-membre-%d.csv', sys_get_temp_dir(), $member));
 $connection = require __DIR__ . '/titles-boot.php';
 
 $service = new MigratedTitlePreviewService(
@@ -84,7 +93,7 @@ if ($all) {
     exit(0);
 }
 
-$preview = $service->preview($member);
+$preview = $ids !== [] ? $service->previewIds($ids) : $service->preview($member);
 $labels = [
     MigratedTitleCatchUp::CONFORME => 'conforme',
     MigratedTitleCatchUp::A_CORRIGER => 'à corriger',
@@ -108,7 +117,9 @@ foreach ($preview['rows'] as $row) {
 fclose($file);
 chmod($csv, 0644);
 
-echo sprintf("Membre %d : %d fiche(s) reprise(s) en ligne\n", $member, count($preview['rows']));
+echo $ids !== []
+    ? sprintf("%d fiche(s) trouvée(s) sur %d demandée(s)\n", count($preview['rows']), count($ids))
+    : sprintf("Membre %d : %d fiche(s) reprise(s) en ligne\n", $member, count($preview['rows']));
 
 foreach ($preview['counts'] as $status => $count) {
     echo sprintf("  %-12s %d\n", $labels[$status], $count);

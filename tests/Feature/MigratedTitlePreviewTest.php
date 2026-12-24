@@ -92,6 +92,7 @@ return static function (TestRunner $test): void {
     $ordinaire = $poser("Ordinaire {$suffixe} Saison 1", 'series', $skin, false, 'active', $fiche, []);
     $avecCodecs = $poser("Codecs{$suffixe} Saison 1", 'series', $autre, true, 'active', $fiche + ['codec-video' => ['x265-hevc'], 'codec-audio' => ['aac']], []);
     $dAutrui = $poser("Autrui {$suffixe} Saison 1", 'series', $autre, true, 'active', $fiche, []);
+    $restauree = $poser("Restauree {$suffixe} Saison 2", 'series', $autre, false, 'pending', $fiche, []);
 
     $connection->execute(
         'INSERT INTO `moderation_log` (`staff_id`, `action`, `target_type`, `target_id`, `detail`) VALUES (NULL, \'torrent.title_normalized\', \'torrent\', :t, :d)',
@@ -126,6 +127,14 @@ return static function (TestRunner $test): void {
         $test->same('rien n\'est modifié en base', $avant, $apres);
         $test->same('les codecs de la fiche finissent le titre proposé', "Codecs{$suffixe}.S01.VFF.1080p.WEB-DL.AAC.x265", array_column($service->preview($autre)['rows'], 'proposed', 'id')[$avecCodecs]);
         $test->same('membre sans fiche reprise : aperçu vide', 0, count($service->preview($autre + 100000)['rows']));
+
+        $parIds = $service->previewIds([$restauree, $ordinaire, $retiree, $restauree, 999999999]);
+        $test->same('--ids : les fiches non reprises sont lues, les retirées et les inconnues ignorées', [$ordinaire, $restauree], array_column($parIds['rows'], 'id'));
+        $test->same('--ids : la fiche restaurée en attente reçoit un titre proposé', "Restauree.{$suffixe}.S02.VFF.1080p.WEB-DL", array_column($parIds['rows'], 'proposed', 'id')[$restauree]);
+        $test->same('--ids : même analyse que l\'aperçu par membre', $parId[$serie]['proposed'], array_column($service->previewIds([$serie])['rows'], 'proposed', 'id')[$serie]);
+        $test->same('--ids : sans identifiant, aucun résultat', 0, count($service->previewIds([])['rows']));
+        $test->same('la marque de reprise reste nécessaire pour l\'aperçu par membre', false, in_array($restauree, array_column($service->preview($autre)['rows'], 'id'), true));
+        $test->same('--ids : rien n\'est modifié en base', $avant, (int) $connection->scalar('SELECT COUNT(*) FROM `torrents`') . '|' . (string) $connection->scalar('SELECT MD5(GROUP_CONCAT(`title` ORDER BY `id`)) FROM `torrents`'));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` = :t', ['t' => $serie]);
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $skin, 'b' => $autre]);
