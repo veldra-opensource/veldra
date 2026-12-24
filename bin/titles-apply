@@ -28,7 +28,7 @@ use AtlasTorrent\Services\Migration\TitleList;
  *
  * `--ids=ID,ID,…` désigne des fiches une à une, reprises ou non (fiches
  * restaurées sous un autre compte, par exemple) ; même simulation, mêmes
- * garde-fous, même annulation. Sans `--details`.
+ * garde-fous, même annulation. Avec `--details`, ajoute les codecs de la fiche à ces titres.
  *
  * `--titres=FICHIER` applique une liste « id;titre » (une fiche par ligne) : pour les
  * titres que le moteur ne peut pas deviner (année absente). Chaque titre doit suivre la
@@ -76,8 +76,8 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
-if (count(array_filter([$member > 0, $all, $ids !== [], $listPath !== ''])) !== 1 || $by === '' || (($ids !== [] || $listPath !== '') && $details)) {
-    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --ids=ID,ID,… | --titres=FICHIER | --all) --by=PSEUDO [--limit=N] [--write] [--undo] [--details]\n(--details ne s'utilise pas avec --ids ni --titres)\n");
+if (count(array_filter([$member > 0, $all, $ids !== [], $listPath !== ''])) !== 1 || $by === '' || ($listPath !== '' && $details)) {
+    fwrite(STDERR, "Usage : php bin/titles-apply (--member=ID | --ids=ID,ID,… | --titres=FICHIER | --all) --by=PSEUDO [--limit=N] [--write] [--undo] [--details]\n(--details ne s'utilise pas avec --titres)\n");
     exit(2);
 }
 
@@ -121,6 +121,10 @@ $members = $all ? $migrated->memberIdsWithMigratedTorrents() : ($ids !== [] ? []
 $detailService = new MigratedTitleDetailService($migrated, $apply);
 
 $run = static function (bool $really) use ($details, $detailService, $ids, $wanted, $members, $previewService, $apply, $staff, $undo, $limit): array {
+    if ($details && $ids !== []) {
+        return $undo ? $detailService->undoIds($ids, $staff->id, $really, $limit) : $detailService->applyIds($ids, $staff->id, $really, $limit);
+    }
+
     if ($details) {
         return $undo ? $detailService->undo($members, $staff->id, $really, $limit) : $detailService->apply($members, $staff->id, $really, $limit);
     }

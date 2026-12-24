@@ -130,6 +130,16 @@ return static function (TestRunner $test): void {
         $test->same('ancien titre remis', "Detail{$suffixe}.S01.VFF.WEBRip", $titre($a));
         $test->same('annulation journalisée', 1, $journal($a, MigratedTitleDetailService::UNDONE));
         $test->same('annuler deux fois ne fait rien', [], $service->undo([$skin], $staff, true));
+
+        $test->suite('Titres détaillés : fiches désignées par identifiant');
+
+        $test->same('seule la fiche conforme avec un codec est concernée', [$a], array_column($service->applyIds([$a, $b, $c, $d], $staff, false), 'id'));
+        $test->same('rien n\'est écrit en simulation', "Detail{$suffixe}.S01.VFF.WEBRip", $titre($a));
+        $service->applyIds([$a, $b, $c, $d], $staff, true);
+        $test->same('codecs ajoutés par identifiant', "Detail{$suffixe}.S01.VFF.WEBRip.MP3.XviD", $titre($a));
+        $test->same('les autres fiches désignées sont intactes', "Detail{$suffixe}.S03.VFF.WEBRip", $titre($c));
+        $test->same('l\'annulation par identifiant remet l\'ancien titre', [$a], array_column($service->undoIds([$a, $b], $staff, true), 'id'));
+        $test->same('ancien titre revenu', "Detail{$suffixe}.S01.VFF.WEBRip", $titre($a));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` IN (SELECT `id` FROM `torrents` WHERE `uploader_id` IN (:a, :b))', ['a' => $skin, 'b' => $staff]);
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $skin, 'b' => $staff]);

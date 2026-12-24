@@ -36,34 +36,70 @@ final class MigratedTitleDetailService
         $results = [];
 
         foreach ($memberIds as $memberId) {
-            $rows = $this->migrated->titleRowsOf($memberId);
-            $codecs = $this->migrated->codecSlugsFor(array_column($rows, 'id'));
-
-            foreach ($rows as $row) {
-                if ($limit !== null && count($results) >= $limit) {
-                    return $results;
-                }
-
-                if (!MigratedTitleCatchUp::isConventional($row['title'])) {
-                    continue;
-                }
-
-                $detailed = LegacyCodecTags::append($row['title'], $codecs[$row['id']]['video'] ?? [], $codecs[$row['id']]['audio'] ?? []);
-
-                if ($detailed === null) {
-                    continue;
-                }
-
-                $results[] = [
-                    'id' => $row['id'],
-                    'title' => $row['title'],
-                    'proposed' => $detailed,
-                    'outcome' => $this->titles->change($row['id'], $row['title'], $detailed, $staffId, $write, self::DETAILED),
-                ];
-            }
+            $results = array_merge($results, $this->detail($this->migrated->titleRowsOf($memberId), $staffId, $write, $limit === null ? null : $limit - count($results)));
         }
 
         return $results;
+    }
+
+    /**
+     * Même ajout de codecs pour des fiches désignées par identifiant, reprises ou non.
+     *
+     * @param list<int> $ids
+     * @return list<array{id: int, title: string, proposed: string, outcome: string}>
+     */
+    public function applyIds(array $ids, int $staffId, bool $write, ?int $limit = null): array
+    {
+        return $this->detail($this->migrated->titleRowsByIds($ids), $staffId, $write, $limit);
+    }
+
+    /**
+     * @param list<array{id: int, title: string}> $rows
+     * @return list<array{id: int, title: string, proposed: string, outcome: string}>
+     */
+    private function detail(array $rows, int $staffId, bool $write, ?int $limit): array
+    {
+        $results = [];
+        $codecs = $this->migrated->codecSlugsFor(array_column($rows, 'id'));
+
+        foreach ($rows as $row) {
+            if ($limit !== null && count($results) >= $limit) {
+                break;
+            }
+
+            if (!MigratedTitleCatchUp::isConventional($row['title'])) {
+                continue;
+            }
+
+            $detailed = LegacyCodecTags::append($row['title'], $codecs[$row['id']]['video'] ?? [], $codecs[$row['id']]['audio'] ?? []);
+
+            if ($detailed === null) {
+                continue;
+            }
+
+            $results[] = [
+                'id' => $row['id'],
+                'title' => $row['title'],
+                'proposed' => $detailed,
+                'outcome' => $this->titles->change($row['id'], $row['title'], $detailed, $staffId, $write, self::DETAILED),
+            ];
+        }
+
+        return $results;
+    }
+
+    /**
+     * @param list<int> $ids
+     * @return list<array{id: int, title: string, proposed: string, outcome: string}>
+     */
+    public function undoIds(array $ids, int $staffId, bool $write, ?int $limit = null): array
+    {
+        $rows = array_map(
+            static fn (array $row): array => ['id' => $row['id'], 'title' => $row['title']],
+            $this->migrated->titleRowsByIds($ids),
+        );
+
+        return $this->titles->undo($rows, $staffId, $write, $limit, self::DETAILED, self::UNDONE);
     }
 
     /**
