@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Exporte la taille de chaque torrent du site, en lecture seule.
+ *
+ * Sert à l'audit du download compté par le tracker (`bin/audit-download.php`
+ * du dépôt veldra-tracker) : le tracker ne connaît pas la taille des torrents
+ * et on ne croise jamais les deux bases, le fichier passe donc de l'un à
+ * l'autre. Aucune donnée de membre : seulement « id_torrent,taille_octets ».
+ *
+ * Usage : sudo -u deploy php bin/torrent-sizes-export > tailles.csv
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$connection = require __DIR__ . '/titles-boot.php';
+
+$total = 0;
+
+foreach ($connection->select('SELECT `id`, `size_bytes` FROM `torrents` WHERE `size_bytes` > 0 ORDER BY `id`') as $row) {
+    echo (int) $row['id'] . ',' . (int) $row['size_bytes'] . "\n";
+    ++$total;
+}
+
+fwrite(STDERR, $total . " torrent(s) exporté(s). Lecture seule : rien n'a été modifié.\n");
