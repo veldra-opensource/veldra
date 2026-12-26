@@ -17,7 +17,7 @@ namespace AtlasTorrent\Services\Torrent;
 final class TitleConventionChecker
 {
     private const RESOLUTION = '/(?<![A-Za-z0-9])(?:480|576|720|1080|2160|4320)[pi]?(?![A-Za-z0-9])|(?<![A-Za-z0-9])4K(?![A-Za-z0-9])/i';
-    private const EPISODE = '/(?<![A-Za-z0-9])S\d{1,2}(?:E\d{1,3})?(?![A-Za-z0-9])/i';
+    private const EPISODE = '/(?<![A-Za-z0-9])(?:S\d{1,2}(?:E\d{1,3})?|INTEGRALE)(?![A-Za-z0-9])/i';
     private const LANGUAGE = '/(?<![A-Za-z0-9])(?:MULTi\d?|VFF|VFQ|VFB|VFI|VF2|VOF|VOQ|VOB|VOSTFR|VOST|VO|VF|FRENCH|TRUEFRENCH|SUBFRENCH|FASTSUB|ENGLISH)(?![A-Za-z0-9])/i';
     private const SOURCE = '/(?<![A-Za-z0-9])(?:WEB|WEB-DL|WEBDL|WEBRip|BluRay|BDRip|BRRip|HDTV|DVDRip|REMUX|HDLight|HDRip|DVD|UHD|AMZN|NF|DSNP)(?![A-Za-z0-9])/i';
     private const YEAR = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
