@@ -2454,6 +2454,75 @@ a.torrent-attrs__value:hover {
     --badge-color: var(--color-text-muted);
 }
 
+/* Grille des places : résolution en lignes, source en colonnes. */
+.version-grid {
+    display: grid;
+    grid-template-columns: 5rem repeat(4, minmax(0, 1fr));
+    gap: var(--space-2);
+    font-size: 0.8125rem;
+}
+
+.version-grid[data-cols="1"] { grid-template-columns: 5rem minmax(0, 1fr); }
+.version-grid[data-cols="2"] { grid-template-columns: 5rem repeat(2, minmax(0, 1fr)); }
+.version-grid[data-cols="3"] { grid-template-columns: 5rem repeat(3, minmax(0, 1fr)); }
+.version-grid[data-cols="5"] { grid-template-columns: 5rem repeat(5, minmax(0, 1fr)); }
+.version-grid[data-cols="6"] { grid-template-columns: 5rem repeat(6, minmax(0, 1fr)); }
+.version-grid[data-cols="7"] { grid-template-columns: 5rem repeat(7, minmax(0, 1fr)); }
+.version-grid[data-cols="8"] { grid-template-columns: 5rem repeat(8, minmax(0, 1fr)); }
+
+.version-grid__head {
+    padding: var(--space-1) 0;
+    color: var(--color-text-muted);
+    text-align: center;
+}
+
+.version-grid__head--row {
+    align-self: center;
+    text-align: left;
+}
+
+.version-grid__cell {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-height: 3.5rem;
+    padding: var(--space-2);
+    overflow-wrap: anywhere;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface-raised);
+}
+
+.version-grid__cell--free {
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+    background: transparent;
+    color: var(--color-text-muted);
+}
+
+.version-grid__cell--mine {
+    border-color: var(--color-accent);
+    border-width: 2px;
+}
+
+.version-grid__cell--taken {
+    border-color: var(--color-danger);
+}
+
+.version-grid__alert {
+    color: var(--color-danger);
+}
+
+.version-grid__entry {
+    display: flex;
+    flex-direction: column;
+}
+
+.version-grid__detail {
+    color: var(--color-text-muted);
+}
+
 .queue__title-fix {
     margin-top: var(--space-1);
 }

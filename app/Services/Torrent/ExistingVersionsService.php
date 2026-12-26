@@ -12,13 +12,20 @@ use AtlasTorrent\Repositories\TorrentVersionRepository;
  * Deux versions sont jugées équivalentes quand elles partagent la même
  * résolution, source, codec vidéo, dynamique et langue audio ; pour une
  * série, le même découpage (saison ou épisode) s'y ajoute, sinon S01 et S02
- * passeraient pour un doublon. Le verdict n'empêche rien : il renseigne
+ * passeraient pour un doublon. Ce verdict-là n'empêche rien : il renseigne
  * l'uploader et prévient la modération, qui tranche.
+ *
+ * La « place » est plus large : résolution, source et langue (et le découpage
+ * pour une série). Le codec et la dynamique n'en font pas partie. Une place
+ * prise refuse le dépôt, voir {@see occupant()}.
  */
 final class ExistingVersionsService
 {
     /** Groupes d'attributs qui font l'identité d'une version vidéo. */
     private const SIGNATURE = ['resolution', 'source', 'codec-video', 'dynamique', 'langue-audio'];
+
+    /** Groupes d'attributs qui font la place d'une version. */
+    public const SLOT = ['resolution', 'source', 'langue-audio'];
 
     public function __construct(private readonly TorrentVersionRepository $versions)
     {
@@ -76,6 +83,72 @@ final class ExistingVersionsService
         }
 
         return $found;
+    }
+
+    /**
+     * La version qui occupe déjà la place d'un dépôt, ou null si elle est libre.
+     *
+     * Une place n'est comparée que si résolution, source et langue sont toutes
+     * renseignées, de part et d'autre : une fiche migrée aux attributs vides
+     * ne bloque personne, et un dépôt incomplet n'est pas refusé sur une
+     * supposition. Les langues se recoupent : un MULTi prend la place d'un
+     * VFF s'il en contient un.
+     *
+     * @param array<int, int> $valueIds Valeurs d'attributs cochées au dépôt.
+     * @return array<string, mixed>|null
+     */
+    public function occupant(int $tmdbId, ?string $type, string $title, array $valueIds): ?array
+    {
+        $attributs = $this->versions->slugsForValues($valueIds);
+
+        if (!$this->slotComplete($attributs)) {
+            return null;
+        }
+
+        $decoupage = $type === 'tv' ? $this->decoupage($title) : null;
+
+        foreach ($this->forWork($tmdbId, $type) as $version) {
+            if ($type === 'tv' && $decoupage !== $this->decoupage($version['title'])) {
+                continue;
+            }
+
+            if ($this->sameSlot($attributs, $version['attributes'])) {
+                return $version;
+            }
+        }
+
+        return null;
+    }
+
+    /** @param array<string, array<int, string>> $attributes */
+    private function slotComplete(array $attributes): bool
+    {
+        foreach (self::SLOT as $groupe) {
+            if (($attributes[$groupe] ?? []) === []) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * @param array<string, array<int, string>> $a
+     * @param array<string, array<int, string>> $b
+     */
+    private function sameSlot(array $a, array $b): bool
+    {
+        if (!$this->slotComplete($b)) {
+            return false;
+        }
+
+        foreach (self::SLOT as $groupe) {
+            if (array_intersect($a[$groupe], $b[$groupe]) === []) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
