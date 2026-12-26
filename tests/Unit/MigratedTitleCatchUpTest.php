@@ -56,6 +56,8 @@ return static function (TestRunner $test): void {
 
     $test->same('points, résolution et saison : conforme', true, MigratedTitleCatchUp::isConventional('Brassic.S03.720p'));
     $test->same('points, résolution et année : conforme', true, MigratedTitleCatchUp::isConventional('Heat.1995.1080p'));
+    $test->same('INTEGRALE tient lieu de saison', true, MigratedTitleCatchUp::isConventional('Heroes.INTEGRALE.MULTi.1080p.BluRay.x265'));
+    $test->same('INTEGRALE sans résolution ni source : pas conforme', false, MigratedTitleCatchUp::isConventional('Heroes.INTEGRALE.MULTi'));
     $test->same('avec un espace : pas conforme', false, MigratedTitleCatchUp::isConventional('Heat.1995.1080p BluRay'));
     $test->same('sans résolution ni source : pas conforme', false, MigratedTitleCatchUp::isConventional('Brassic.S03'));
     $test->same('SD : la source tient lieu de résolution', true, MigratedTitleCatchUp::isConventional('Brassic.S03.VFF.DVDRip'));

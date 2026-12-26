@@ -32,7 +32,7 @@ final class MigratedTitleCatchUp
 
     private const RESOLUTION = '/(?<![A-Za-z0-9])(?:(?:480|576|720|1080|2160)[pi]|4K)(?![A-Za-z0-9])/i';
     private const SOURCE = '/(?<![A-Za-z0-9])(?:WEB-DL|WEBRip|BluRay|BDRip|HDTV|DVDRip)(?![A-Za-z0-9])/i';
-    private const NUMBER = '/(?<![A-Za-z0-9])S\d{1,2}(?:E\d{1,3})?(?![A-Za-z0-9])|(?<![\dx])(?:19|20)\d{2}(?![\dx])/i';
+    private const NUMBER = '/(?<![A-Za-z0-9])S\d{1,2}(?:E\d{1,3})?(?![A-Za-z0-9])|(?<![\dx])(?:19|20)\d{2}(?![\dx])|(?<![A-Za-z0-9])INTEGRALE(?![A-Za-z0-9])/i';
 
     /**
      * @param array<string, array<int, string>> $grouped Valeurs de la fiche, par groupe, en slugs.
