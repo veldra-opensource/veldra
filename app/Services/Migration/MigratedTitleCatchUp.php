@@ -37,6 +37,7 @@ final class MigratedTitleCatchUp
     /**
      * @param array<string, array<int, string>> $grouped Valeurs de la fiche, par groupe, en slugs.
      * @param list<string> $filePaths Chemins des fichiers du torrent.
+     * @param string $description Description de la fiche : y sont lues l'année (« Première : 2005 ») et la source (« Source : WEBRip »).
      * @return array{status: string, proposed: string|null, reason: string|null}
      */
     public static function classify(
@@ -45,12 +46,13 @@ final class MigratedTitleCatchUp
         array $grouped,
         ?string $measured,
         array $filePaths,
+        string $description = '',
     ): array {
         if (self::isConventional($title)) {
             return ['status' => self::CONFORME, 'proposed' => null, 'reason' => null];
         }
 
-        $diagnosis = LegacyConventionTitle::diagnose($title, $categorySlug, $grouped, $measured);
+        $diagnosis = LegacyConventionTitle::diagnose($title, $categorySlug, $grouped, $measured, $description);
         $proposed = $diagnosis['title'] ?? self::fromReleaseName($title);
         $fileResolutions = self::fileResolutions($filePaths);
 

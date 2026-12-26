@@ -106,12 +106,12 @@ final class MigratedTorrentRepository
      * Avec `$migratedOnly` à faux, toutes les fiches non retirées du membre
      * (déposées sur le site comprises), pour un contrôle de tout le catalogue.
      *
-     * @return list<array{id: int, title: string, category_slug: string, nfo: string}>
+     * @return list<array{id: int, title: string, category_slug: string, nfo: string, description: string}>
      */
     public function titleRowsOf(int $memberId, bool $migratedOnly = true): array
     {
         $rows = $this->connection->select(
-            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`
+            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`, COALESCE(t.`description`, \'\') AS `description`
              FROM `torrents` t
              JOIN `torrent_categories` c ON c.`id` = t.`category_id`
              WHERE t.`uploader_id` = :uploader' . ($migratedOnly ? ' AND t.`migration_seed_started_at` IS NOT NULL' : '') . '
@@ -125,6 +125,7 @@ final class MigratedTorrentRepository
             'title' => (string) $row['title'],
             'category_slug' => (string) $row['category_slug'],
             'nfo' => (string) $row['nfo'],
+            'description' => (string) $row['description'],
         ], $rows);
     }
 
@@ -137,7 +138,7 @@ final class MigratedTorrentRepository
      * seule ; les identifiants inconnus sont ignorés.
      *
      * @param list<int> $ids
-     * @return list<array{id: int, title: string, category_slug: string, nfo: string}>
+     * @return list<array{id: int, title: string, category_slug: string, nfo: string, description: string}>
      */
     public function titleRowsByIds(array $ids): array
     {
@@ -156,7 +157,7 @@ final class MigratedTorrentRepository
         }
 
         $rows = $this->connection->select(
-            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`
+            'SELECT t.`id`, t.`title`, c.`slug` AS `category_slug`, COALESCE(t.`nfo`, \'\') AS `nfo`, COALESCE(t.`description`, \'\') AS `description`
              FROM `torrents` t
              JOIN `torrent_categories` c ON c.`id` = t.`category_id`
              WHERE t.`id` IN (' . implode(',', $marks) . ') AND t.`status` <> \'removed\'
@@ -169,6 +170,7 @@ final class MigratedTorrentRepository
             'title' => (string) $row['title'],
             'category_slug' => (string) $row['category_slug'],
             'nfo' => (string) $row['nfo'],
+            'description' => (string) $row['description'],
         ], $rows);
     }
 

@@ -81,7 +81,7 @@ final class MigratedTitlePreviewService
     }
 
     /**
-     * @param list<array{id: int, title: string, category_slug: string, nfo: string}> $sheets
+     * @param list<array{id: int, title: string, category_slug: string, nfo: string, description: string}> $sheets
      * @return array{
      *     rows: list<array{id: int, title: string, category: string, sheet: string, files: string, nfo: string, status: string, proposed: string|null, reason: string|null}>,
      *     counts: array<string, int>,
@@ -112,6 +112,7 @@ final class MigratedTitlePreviewService
                     $sheetValues,
                     $measured,
                     $files[$sheet['id']] ?? [],
+                    $sheet['description'],
                 );
 
                 $counts[$verdict['status']]++;

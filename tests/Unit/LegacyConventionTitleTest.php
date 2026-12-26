@@ -57,6 +57,27 @@ return static function (TestRunner $test): void {
     $test->same('intégrale d\'un film : titre gardé', null, LegacyConventionTitle::build('Heat Integrale', 'films', ['resolution' => ['1080p']]));
     $test->same('nom en minuscules : une majuscule par mot', 'Brassic.Park.S03.720p', LegacyConventionTitle::build('brassic park Saison 3', 'series', ['resolution' => ['720p']]));
 
+    $test->suite('Titre à la convention : année et source lues dans la description');
+
+    $descFilm = "[Titre]\nTitre : Kaamelott\nPremiere : 2021\nPays : FR\n";
+    $filmSansAnnee = ['resolution' => ['1080p'], 'source' => ['bluray'], 'langue-audio' => ['vff-france']];
+    $annee = static fn (string $titre, string $categorie, array $fiche, string $desc): ?string => LegacyConventionTitle::diagnose($titre, $categorie, $fiche, null, $desc)['title'];
+
+    $test->same('film sans année : l\'année de la description', 'Kaamelott.Premier.volet.2021.VFF.1080p.BluRay', $annee('Kaamelott Premier volet', 'films', $filmSansAnnee, $descFilm));
+    $test->same('film sans année ni description : titre gardé', null, $annee('Kaamelott Premier volet', 'films', $filmSansAnnee, ''));
+    $test->same('description sans « Première » : titre gardé', null, $annee('Kaamelott Premier volet', 'films', $filmSansAnnee, "Titre : Kaamelott\nPays : FR\n"));
+    $test->same('année hors siècle : ignorée', null, $annee('Kaamelott Premier volet', 'films', $filmSansAnnee, "Premiere : 1492\n"));
+    $test->same('série : l\'année de la description ne sert pas', null, $annee('Kaamelott Premier volet', 'series', $filmSansAnnee, $descFilm));
+    $test->same('titre avec parenthèses : titre gardé', null, $annee('Kaamelott (Premier) volet', 'films', $filmSansAnnee, $descFilm));
+
+    $sd = ['resolution' => ['sd'], 'source' => ['dvdrip', 'webrip'], 'langue-audio' => ['vff-france']];
+
+    $test->same('SD à deux sources : celle de la description', 'Soda.S01.VFF.WEBRip', $annee('Soda Saison 1', 'series', $sd, "Source : WEBRip\nQualite : DVDRip (480p)\n"));
+    $test->same('SD à deux sources : WEB-DL écrit avec tiret', 'Soda.S01.VFF.WEB-DL', $annee('Soda Saison 1', 'series', ['resolution' => ['sd'], 'source' => ['web-dl', 'hdtv']] + $sd, "Source : WEB-DL\n"));
+    $test->same('SD à deux sources, description muette : refusée', 'fiche en SD sans source unique pour nommer la version', LegacyConventionTitle::diagnose('Soda Saison 1', 'series', $sd, null, '')['reason']);
+    $test->same('SD : source de la description non cochée sur la fiche, refusée', 'fiche en SD sans source unique pour nommer la version', LegacyConventionTitle::diagnose('Soda Saison 1', 'series', $sd, null, "Source : HDTV\n")['reason']);
+    $test->same('SD : source de la description inconnue, refusée', 'fiche en SD sans source unique pour nommer la version', LegacyConventionTitle::diagnose('Soda Saison 1', 'series', $sd, null, "Source : Cassette\n")['reason']);
+
     $test->suite('Titre à la convention : films « Nom (année) »');
 
     $film = ['resolution' => ['1080p'], 'source' => ['bluray'], 'langue-audio' => ['multi']];
