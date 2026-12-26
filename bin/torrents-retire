@@ -1,0 +1,127 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Core\Cache\CacheInterface;
+use AtlasTorrent\Core\Cache\FileCache;
+use AtlasTorrent\Core\Config;
+use AtlasTorrent\Core\Container;
+use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Core\Http\HttpClient;
+use AtlasTorrent\Core\Http\HttpClientInterface;
+use AtlasTorrent\Core\Log\Logger;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\TrackerClient;
+use AtlasTorrent\Services\Torrent\TorrentBulkRemovalService;
+
+/**
+ * Retire plusieurs fiches d'un coup, comme le bouton « Retirer » de chacune.
+ *
+ * Simulation par défaut : rien n'est écrit. `--write` montre la simulation puis
+ * demande de taper `RETIRER <n>` (terminal interactif obligatoire). Chaque retrait
+ * passe par `TorrentRemovalService` : statut « retiré », journal `torrent.removed`,
+ * Hit & Run annulés. Pour revenir en arrière, la page « Torrents refusés » du site
+ * remet une fiche en attente.
+ *
+ * Usage : sudo -u deploy php bin/torrents-retire --ids=ID,ID,… --by=PSEUDO [--write]
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$ids = [];
+$by = '';
+$write = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
+        $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
+    } elseif (str_starts_with($argument, '--by=')) {
+        $by = substr($argument, 5);
+    } elseif ($argument === '--write') {
+        $write = true;
+    }
+}
+
+if ($ids === [] || $by === '') {
+    fwrite(STDERR, "Usage : php bin/torrents-retire --ids=ID,ID,… --by=PSEUDO [--write]\n");
+    exit(2);
+}
+
+$basePath = dirname(__DIR__);
+require_once $basePath . '/vendor/autoload.php';
+
+\AtlasTorrent\Core\Env::load($basePath . '/.env');
+$config = new Config($basePath . '/config');
+$config->load();
+date_default_timezone_set((string) $config->get('app.timezone', 'UTC'));
+
+$logger = new Logger($basePath . '/storage/logs', (string) $config->get('log.level', 'error'), (int) $config->get('log.retention_days', 14));
+$connection = new Connection((array) $config->get('database.connections.web', []), $logger);
+
+// Même câblage que bin/cron : la résolution est automatique pour le reste.
+$container = new Container();
+$container->instance(Container::class, $container);
+$container->instance(Config::class, $config);
+$container->singleton(Logger::class, static fn (): Logger => $logger);
+$container->singleton(Connection::class, static fn (): Connection => $connection);
+$container->singleton(CacheInterface::class, static fn (): CacheInterface => new FileCache($basePath . '/storage/cache', (string) $config->get('cache.prefix', 'atlas')));
+$container->singleton(HttpClientInterface::class, static fn (): HttpClientInterface => new HttpClient((float) $config->get('tracker.api.timeout', 3)));
+$container->singleton(TrackerClient::class, static fn (Container $c): TrackerClient => new TrackerClient($config, $c->make(HttpClientInterface::class), $logger));
+
+$staff = $container->make(UserRepository::class)->findByUsername($by);
+
+if ($staff === null) {
+    fwrite(STDERR, "Compte introuvable : {$by}\n");
+    exit(1);
+}
+
+$service = $container->make(TorrentBulkRemovalService::class);
+
+$labels = [
+    TorrentBulkRemovalService::WOULD => 'serait retirée',
+    TorrentBulkRemovalService::REMOVED => 'retirée',
+    TorrentBulkRemovalService::NOT_FOUND => 'fiche introuvable',
+    TorrentBulkRemovalService::ALREADY => 'déjà retirée, laissée telle quelle',
+    TorrentBulkRemovalService::FORBIDDEN => 'droit « supprimer un torrent » manquant',
+];
+
+$show = static function (array $rows) use ($labels): void {
+    foreach ($rows as $row) {
+        echo sprintf("  #%d  %s  [seeders : %d]  — %s\n", $row['id'], $row['title'], $row['seeders'], $labels[$row['outcome']] ?? $row['outcome']);
+    }
+};
+
+$plan = $service->plan($ids, $staff->id);
+$pending = count(array_filter($plan, static fn (array $r): bool => $r['outcome'] === TorrentBulkRemovalService::WOULD));
+
+echo sprintf("%d fiche(s) désignée(s) — SIMULATION, rien n'est écrit.\n", count($plan));
+$show($plan);
+
+if (!$write) {
+    echo "\nPour écrire : relancer avec --write.\n";
+    exit(0);
+}
+
+if ($pending === 0) {
+    echo "\nRien à retirer.\n";
+    exit(0);
+}
+
+if (!function_exists('posix_isatty') || !posix_isatty(STDIN)) {
+    fwrite(STDERR, "\nÉcriture refusée : un terminal interactif est nécessaire pour confirmer.\n");
+    exit(1);
+}
+
+echo sprintf("\nTaper RETIRER %d pour retirer ces %d fiche(s), ou Entrée pour annuler : ", $pending, $pending);
+
+if (trim((string) fgets(STDIN)) !== "RETIRER {$pending}") {
+    echo "Annulé, rien n'a été écrit.\n";
+    exit(0);
+}
+
+echo "\nRésultat :\n";
+$show($service->apply($ids, $staff->id));
+echo "\nChaque retrait est dans le journal de modération (torrent.removed).\n";
