@@ -23,7 +23,11 @@ use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
  * `--ids=2827,2829,…` désigne des fiches une à une, reprises ou non (fiches
  * restaurées sous un autre compte, par exemple) ; fiches retirées ignorées.
  *
- * Usage : sudo -u deploy php bin/titles-preview (--member=538 | --ids=ID,ID,…) [--csv=/tmp/titres.csv]
+ * `--tous` étend le contrôle de `--member` et `--all` à toutes les fiches non
+ * retirées, pas seulement aux fiches reprises : il couvre aussi les torrents
+ * déposés directement sur le site.
+ *
+ * Usage : sudo -u deploy php bin/titles-preview (--member=538 | --ids=ID,ID,… | --all) [--tous] [--csv=/tmp/titres.csv]
  */
 
 if (PHP_SAPI !== 'cli') {
@@ -34,6 +38,7 @@ $member = 0;
 $all = false;
 $ids = [];
 $csv = '';
+$everything = false;
 
 foreach (array_slice($argv, 1) as $argument) {
     if ($argument === '--all') {
@@ -42,13 +47,15 @@ foreach (array_slice($argv, 1) as $argument) {
         $member = (int) $found[1];
     } elseif (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
         $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
+    } elseif ($argument === '--tous') {
+        $everything = true;
     } elseif (str_starts_with($argument, '--csv=')) {
         $csv = substr($argument, 6);
     }
 }
 
 if (count(array_filter([$member > 0, $all, $ids !== []])) !== 1) {
-    fwrite(STDERR, "Usage : php bin/titles-preview (--member=ID | --ids=ID,ID,… | --all) [--csv=/chemin/fichier.csv]\n");
+    fwrite(STDERR, "Usage : php bin/titles-preview (--member=ID | --ids=ID,ID,… | --all) [--tous] [--csv=/chemin/fichier.csv]\n");
     exit(2);
 }
 
@@ -69,8 +76,8 @@ if ($all) {
 
     echo sprintf("%-8s %-24s %7s %9s %11s %11s\n", 'Membre', 'Pseudo', 'Fiches', 'Conformes', 'À corriger', 'À vérifier');
 
-    foreach ((new MigratedTorrentRepository($connection))->memberIdsWithMigratedTorrents() as $id) {
-        $counts = $service->preview($id)['counts'];
+    foreach ((new MigratedTorrentRepository($connection))->memberIdsWithMigratedTorrents(!$everything) as $id) {
+        $counts = $service->preview($id, !$everything)['counts'];
         $name = $users->findById($id)?->username ?? '?';
 
         foreach ($totals as $status => $sum) {
@@ -93,7 +100,7 @@ if ($all) {
     exit(0);
 }
 
-$preview = $ids !== [] ? $service->previewIds($ids) : $service->preview($member);
+$preview = $ids !== [] ? $service->previewIds($ids) : $service->preview($member, !$everything);
 $labels = [
     MigratedTitleCatchUp::CONFORME => 'conforme',
     MigratedTitleCatchUp::A_CORRIGER => 'à corriger',

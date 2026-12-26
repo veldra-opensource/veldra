@@ -135,6 +135,15 @@ return static function (TestRunner $test): void {
         $test->same('--ids : sans identifiant, aucun résultat', 0, count($service->previewIds([])['rows']));
         $test->same('la marque de reprise reste nécessaire pour l\'aperçu par membre', false, in_array($restauree, array_column($service->preview($autre)['rows'], 'id'), true));
         $test->same('--ids : rien n\'est modifié en base', $avant, (int) $connection->scalar('SELECT COUNT(*) FROM `torrents`') . '|' . (string) $connection->scalar('SELECT MD5(GROUP_CONCAT(`title` ORDER BY `id`)) FROM `torrents`'));
+
+        $tous = $service->preview($skin, false);
+        $test->same('--tous : les fiches déposées sur le site sont lues aussi, les retirées non', [$conforme, $serie, $film, $douteuse, $ordinaire], array_column($tous['rows'], 'id'));
+        $test->same('--tous : même analyse que pour les fiches reprises', $parId[$serie]['proposed'], array_column($tous['rows'], 'proposed', 'id')[$serie]);
+        $test->same('--tous : une fiche en attente non reprise est lue', [$avecCodecs, $dAutrui, $restauree], array_column($service->preview($autre, false)['rows'], 'id'));
+        $test->same('--tous : membre sans fiche, aperçu vide', 0, count($service->preview($autre + 100000, false)['rows']));
+        $membres = $container->make(\AtlasTorrent\Repositories\MigratedTorrentRepository::class)->memberIdsWithMigratedTorrents(false);
+        $test->same('--tous : les membres listés viennent de tout le catalogue', [true, true], [in_array($skin, $membres, true), in_array($autre, $membres, true)]);
+        $test->same('--tous : rien n\'est modifié en base', $avant, (int) $connection->scalar('SELECT COUNT(*) FROM `torrents`') . '|' . (string) $connection->scalar('SELECT MD5(GROUP_CONCAT(`title` ORDER BY `id`)) FROM `torrents`'));
     } finally {
         $connection->execute('DELETE FROM `moderation_log` WHERE `target_type` = \'torrent\' AND `target_id` = :t', ['t' => $serie]);
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $skin, 'b' => $autre]);
