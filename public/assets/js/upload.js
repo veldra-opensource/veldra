@@ -14,6 +14,7 @@ import {
     importImages,
     suggestionCard,
 } from './suggestions.js';
+import { initTmdbPicker } from './upload-tmdb-picker.js';
 
 // Attributs techniques détectés dans le nom de la release, disponibles pour
 // pré-cocher les panneaux dès qu'une catégorie est sélectionnée.
@@ -890,16 +891,22 @@ function initSuggestions() {
         vider();
     };
 
-    const chercher = async () => {
+    /**
+     * @param {string|null} requete Terme tapé dans le sélecteur de fiche ; sans
+     *     lui, le titre du formulaire sert de requête.
+     * @returns {Promise<number|null>} Le nombre de correspondances, null si la
+     *     recherche n'a pas eu lieu.
+     */
+    const chercher = async (requete = null) => {
         if (enCours || jeton === null) {
-            return;
+            return null;
         }
 
-        const intitule = titre.value.trim();
+        const intitule = (typeof requete === 'string' ? requete : titre.value).trim();
 
         if (intitule === '') {
             vider();
-            return;
+            return null;
         }
 
         // La boîte ne s'ouvre que si une correspondance a été trouvée : un
@@ -916,7 +923,7 @@ function initSuggestions() {
 
         if (resultats.length === 0) {
             vider();
-            return;
+            return 0;
         }
 
         boite.hidden = false;
@@ -928,6 +935,8 @@ function initSuggestions() {
         }
 
         resultats.forEach((s) => liste.append(suggestionCard(s, jeton.value, miniatures, choisir)));
+
+        return resultats.length;
     };
 
     return { chercher, vider };
@@ -1446,6 +1455,7 @@ export function initUpload() {
     initTeamOptions();
     const suggestions = initSuggestions();
     initTorrentInspection(suggestions.chercher, suggestions.vider);
+    initTmdbPicker(suggestions.chercher);
     initScreenshotPreviews();
     initConfirmPublish();
 }

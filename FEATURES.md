@@ -707,6 +707,10 @@ Une œuvre (et, pour une série, son découpage S01 ou S01E02) ne peut porter qu
 - L'API de Veldra Upload reçoit un 409 `version_existante` (avec la fiche qui occupe la place), distinct du 409 `torrent_en_double` (même empreinte).
 - La modification d'un torrent existant n'est pas contrôlée : elle ne doit pas coincer une fiche déjà en double.
 
+### Choisir la fiche TMDB à l'upload
+
+Le formulaire d'upload propose « Chercher la fiche » : le membre tape un titre, les correspondances s'affichent dans la boîte habituelle (même service que la recherche lancée par le .torrent, `POST /upload/suggestions`), et un clic choisit la fiche : catégorie, genres, identifiants, description, captures et grille des versions se remplissent comme avant. Entrée lance la recherche sans envoyer le formulaire. Le terme tapé part vers le service externe, comme le titre du .torrent, et rien n'est conservé (Zero Log). Le lien TMDB reste un recours, replié sous « J'ai déjà le lien de la fiche » (ouvert au réaffichage si un lien avait été saisi). Code : `upload-tmdb-picker.js`, `chercher(requete)` dans `upload.js`.
+
 ### Upload torrent
 
 Créer un assistant intelligent.
