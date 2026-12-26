@@ -21,6 +21,16 @@ return static function (TestRunner $test): void {
         TitleConventionChecker::missing('Mesrine.L.Instinct.de.mort.2008.VOF.1080p.BluRay.EAC3.5.1.x265-k7'),
     );
     $test->same(
+        'série complète : INTEGRALE tient lieu de saison, pas d\'année demandée',
+        [],
+        TitleConventionChecker::missing('Ash.vs.Evil.Dead.INTEGRALE.MULTi.1080p.WEB.H265-FW'),
+    );
+    $test->same(
+        'INTEGRALE n\'excuse pas la langue ni la source',
+        ['langue', 'source'],
+        TitleConventionChecker::missing('Ash.vs.Evil.Dead.INTEGRALE.1080p.H265-FW'),
+    );
+    $test->same(
         'le groupe est facultatif : son absence ne déclenche rien',
         [],
         TitleConventionChecker::missing('Titre.Serie.S02E05.MULTi.1080p.WEB-DL.E-AC3.x264'),
