@@ -39,15 +39,21 @@ $view->start('content');
         <table>
             <thead>
             <tr>
+                <th>Action</th>
                 <th>Refusé</th>
                 <th>Torrent</th>
                 <th>Détail</th>
-                <th></th>
             </tr>
             </thead>
             <tbody>
             <?php foreach ($items as $item) : ?>
                 <tr>
+                    <td>
+                        <form method="post" action="/moderation/torrents/<?= e((string) $item['id']) ?>/remettre-en-attente">
+                            <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                            <button class="button button--primary button--small" type="submit">Remettre en attente</button>
+                        </form>
+                    </td>
                     <td><?= e(relative_time($item['refused_at'])) ?></td>
                     <td>#<?= e((string) $item['id']) ?> — <?= e($item['title']) ?></td>
                     <td>
@@ -55,12 +61,6 @@ $view->start('content');
                         <?php if (($item['detail'] ?? '') !== '') : ?>
                             <br><span class="muted"><?= e((string) $item['detail']) ?></span>
                         <?php endif; ?>
-                    </td>
-                    <td>
-                        <form method="post" action="/moderation/torrents/<?= e((string) $item['id']) ?>/remettre-en-attente">
-                            <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
-                            <button class="button button--primary button--small" type="submit">Remettre en attente</button>
-                        </form>
                     </td>
                 </tr>
             <?php endforeach; ?>
