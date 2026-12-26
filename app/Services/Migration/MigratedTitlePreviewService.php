@@ -54,9 +54,9 @@ final class MigratedTitlePreviewService
      *     examples: list<array{id: int, before: string, after: string, action: string}>
      * }
      */
-    public function preview(int $memberId): array
+    public function preview(int $memberId, bool $migratedOnly = true): array
     {
-        return $this->build($this->torrents->titleRowsOf($memberId));
+        return $this->build($this->torrents->titleRowsOf($memberId, $migratedOnly));
     }
 
     /**

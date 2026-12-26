@@ -583,6 +583,7 @@ c'était la seule façon de la voir.
 
 - **Titres de l'ancien site avec « & », virgule ou « SaisonN » collé** : « Fais pas ci, Fait pas ca Saison 3 » → `Fais.pas.ci.Fait.pas.ca.S03…`, « Fast & Furious 6 (2013) » → `Fast.and.Furious.6.2013…`, « Supernatural Saison12 » → `Supernatural.S12…`. Un « & » ou une virgule entre deux nombres (plusieurs œuvres) laisse le titre « à vérifier ».
 
+- **Contrôle de tout le catalogue** : `php bin/titles-preview --tous` s'ajoute à `--all` ou `--member=ID` pour lire toutes les fiches non retirées (reprises ou déposées sur le site), et non plus les seules fiches reprises ; `--all --tous` donne une ligne par membre ayant des fiches. Lecture seule, même analyse (`MigratedTitlePreviewService::preview($id, false)`). Sert à repérer les titres hors norme des torrents déposés directement ; le renommage reste à faire fiche par fiche (« Fiches à vérifier », `titles-apply --ids` ou `--titres`).
 - **Onglet « Titres non convertis »** (`/moderation/fiches/titres`, droit de validation des torrents) : pour un membre choisi, liste les fiches reprises dont le titre n'est pas à la convention (`UnconvertedTitleService`, même analyse que `bin/titles-preview`). Les fiches « à corriger » viennent d'abord, avec le titre proposé déjà dans le champ ; les « à vérifier » donnent la raison. « Renommer » passe par `PublishedSheetAuditService::rename()` (journal `torrent.title_renamed`) ; la fiche sort de la liste dès que son titre est conforme. Un seul membre est analysé à la fois pour rester léger.
 
 ### Avertissement de nommage
