@@ -131,6 +131,9 @@ final class MigratedTitlePreviewService
                     'sheet' => implode(', ', $sheetValues['resolution'] ?? []),
                     'files' => implode(', ', MigratedTitleCatchUp::fileResolutions($files[$sheet['id']] ?? [])),
                     'nfo' => $measured ?? '',
+                    'values' => $sheetValues,
+                    'description' => $sheet['description'],
+                    'dimensions' => $sheet['nfo'] === '' ? '' : (string) MediaInfoReader::dimensions($sheet['nfo']),
                 ] + $verdict;
             }
         }

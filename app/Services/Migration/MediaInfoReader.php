@@ -42,6 +42,19 @@ final class MediaInfoReader
         return count($slugs) === 1 ? (string) array_key_first($slugs) : null;
     }
 
+    /** Taille de l'image de la première piste vidéo (« 720x406 »), pour l'afficher à côté d'un constat. */
+    public static function dimensions(string $nfo): ?string
+    {
+        foreach (self::videoBlocks($nfo) as $block) {
+            $width = self::pixels($block, 'Width|Largeur');
+            $height = self::pixels($block, 'Height|Hauteur');
+
+            return $width !== null && $height !== null ? $width . 'x' . $height : null;
+        }
+
+        return null;
+    }
+
     /**
      * Slug du codec vidéo lu dans le rapport (un seul, toutes pistes vidéo
      * d'accord), ou null si le NFO ne permet pas de trancher.

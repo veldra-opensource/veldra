@@ -1,0 +1,97 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Repositories\MigratedTorrentRepository;
+use AtlasTorrent\Repositories\ModerationLogRepository;
+use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
+use AtlasTorrent\Services\Migration\MigratedSheetDiagnosis;
+use AtlasTorrent\Services\Migration\MigratedTitleCatchUp;
+use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
+
+/**
+ * Diagnostic, en lecture seule, des fiches reprises dont le titre n'est pas conforme.
+ *
+ * Pour chaque fiche, recoupe la fiche, la description, le MediaInfo et les noms de
+ * fichiers (MigratedSheetDiagnosis) et dit ce qui se contredit, avec un niveau de
+ * confiance. N'écrit rien dans la base : on lit le CSV, on choisit ce qu'on applique.
+ * Le CSV contient des titres du catalogue, pas de donnée de membre : à supprimer une fois lu.
+ *
+ * Usage : sudo -u deploy php bin/titles-diagnose (--member=ID | --ids=ID,ID,…) [--tous] [--csv=/tmp/diagnostic.csv]
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$member = 0;
+$ids = [];
+$csv = '';
+$everything = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+        $member = (int) $found[1];
+    } elseif (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
+        $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
+    } elseif ($argument === '--tous') {
+        $everything = true;
+    } elseif (str_starts_with($argument, '--csv=')) {
+        $csv = substr($argument, 6);
+    }
+}
+
+if (($member > 0) === ($ids !== [])) {
+    fwrite(STDERR, "Usage : php bin/titles-diagnose (--member=ID | --ids=ID,ID,…) [--tous] [--csv=/chemin/fichier.csv]\n");
+    exit(2);
+}
+
+$csv = $csv !== '' ? $csv : sprintf('%s/diagnostic-%s.csv', sys_get_temp_dir(), $ids !== [] ? 'fiches' : 'membre-' . $member);
+$connection = require __DIR__ . '/titles-boot.php';
+
+$service = new MigratedTitlePreviewService(
+    new MigratedTorrentRepository($connection),
+    new TorrentReleaseTagsRepository($connection),
+    new ModerationLogRepository($connection),
+);
+
+$preview = $ids !== [] ? $service->previewIds($ids) : $service->preview($member, !$everything);
+$file = fopen($csv, 'wb');
+
+if ($file === false) {
+    fwrite(STDERR, "Impossible d'écrire le CSV : {$csv}\n");
+    exit(1);
+}
+
+fwrite($file, "\xEF\xBB\xBF");
+fputcsv($file, ['id', 'titre actuel', 'raison', 'constat', 'fiche', 'proposition', 'confiance', 'preuve'], ';', '"', '');
+
+$counts = [];
+$examined = 0;
+
+foreach ($preview['rows'] as $row) {
+    if ($row['status'] === MigratedTitleCatchUp::CONFORME) {
+        continue;
+    }
+
+    $examined++;
+
+    foreach (MigratedSheetDiagnosis::findings($row) as $finding) {
+        $key = sprintf('%-11s %s', $finding['type'], $finding['confidence']);
+        $counts[$key] = ($counts[$key] ?? 0) + 1;
+        fputcsv($file, [$row['id'], $row['title'], $row['reason'] ?? '', $finding['type'], $finding['from'], $finding['to'], $finding['confidence'], $finding['evidence']], ';', '"', '');
+    }
+}
+
+fclose($file);
+chmod($csv, 0644);
+
+echo sprintf("%d fiche(s) au titre non conforme examinée(s).\n\nConstats par type et confiance :\n", $examined);
+ksort($counts);
+
+foreach ($counts as $key => $count) {
+    echo sprintf("  %4d  %s\n", $count, $key);
+}
+
+echo "\nRien n'a été modifié. Détail : {$csv}\n";
