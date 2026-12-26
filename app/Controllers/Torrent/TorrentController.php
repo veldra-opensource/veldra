@@ -74,6 +74,16 @@ final class TorrentController extends Controller
             $filtres['published_within'] = TorrentRequestFilters::PERIODS[$periode];
         }
 
+        // « Masquer mes envois » : réservé aux membres connectés, sans quoi le
+        // filtre n'aurait personne à écarter.
+        $userId = (int) $this->auth->id();
+        $masquerMesEnvois = $userId > 0
+            && in_array($request->string('masquer_mes_envois'), ['1', 'true', 'oui'], true);
+
+        if ($masquerMesEnvois) {
+            $filtres['exclude_uploader_id'] = $userId;
+        }
+
         $page = $this->page($request);
 
         return $this->render('torrents.index', [
@@ -85,6 +95,7 @@ final class TorrentController extends Controller
             'allTags' => $this->tagRepository->listAll(),
             'tagsChoisis' => $tagsChoisis,
             'periode' => $periode,
+            'masquerMesEnvois' => $masquerMesEnvois,
             'browse' => $this->browser->index(
                 $page,
                 (int) $this->auth->id(),

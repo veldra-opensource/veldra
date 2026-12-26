@@ -658,6 +658,10 @@ Fonctions :
 - seeders
 - uploader
 
+### Masquer mes envois (catalogue)
+
+Un bouton à cocher du formulaire de filtres du catalogue (`?masquer_mes_envois=1`) cache les torrents que le membre a lui-même publiés, dans la liste comme dans le décompte (filtre `exclude_uploader_id`, `TorrentRepository::advancedClauses`). Il se combine aux autres filtres et survit au changement de catégorie ou de page. Rien n'est enregistré : c'est un paramètre d'URL, pas une préférence ni un historique (Zero Log). Il ne cache pas ce que le membre seede sans l'avoir publié : cette information vient du tracker, qui reste séparé du site.
+
 ### Repères de nouveautés du catalogue
 
 Chaque torrent du catalogue affiche sa date de mise à disposition

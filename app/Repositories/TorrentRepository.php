@@ -254,6 +254,11 @@ final class TorrentRepository extends Repository
             $bindings['published_within'] = (int) $filters['published_within'];
         }
 
+        if (($filters['exclude_uploader_id'] ?? null) !== null) {
+            $where[] = $table . '.`uploader_id` <> :exclude_uploader_id';
+            $bindings['exclude_uploader_id'] = (int) $filters['exclude_uploader_id'];
+        }
+
         if (($filters['seeders_min'] ?? null) !== null) {
             // Le compte affiché additionne seedeurs privés et publics : le
             // filtre doit suivre ce que le visiteur voit.
