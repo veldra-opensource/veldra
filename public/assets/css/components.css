@@ -1716,3 +1716,21 @@
     margin: 0;
     overflow-wrap: anywhere;
 }
+
+/* Sélecteur de fiche TMDB du formulaire d'upload. */
+.tmdb-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.tmdb-picker .field__input {
+    flex: 1 1 14rem;
+    min-width: 0;
+}
+
+.tmdb-link__summary {
+    cursor: pointer;
+    color: var(--color-text-muted);
+    font-size: 0.875rem;
+}
