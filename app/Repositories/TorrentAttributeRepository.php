@@ -421,6 +421,85 @@ final class TorrentAttributeRepository extends Repository
     }
 
     /**
+     * Slugs des valeurs qu'un torrent porte dans un groupe, désigné par son slug.
+     *
+     * @return list<string>
+     */
+    public function slugsInGroup(int $torrentId, string $groupSlug): array
+    {
+        $rows = $this->connection->select(
+            'SELECT v.`slug`
+             FROM `torrent_attributes` ta
+             JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE ta.`torrent_id` = :torrent_id AND g.`slug` = :group_slug
+             ORDER BY v.`slug`',
+            ['torrent_id' => $torrentId, 'group_slug' => $groupSlug],
+        );
+
+        return array_map(static fn (array $row): string => (string) $row['slug'], $rows);
+    }
+
+    /** La catégorie du torrent propose-t-elle cette valeur (slug) dans ce groupe (slug) ? */
+    public function valueExistsFor(int $torrentId, string $groupSlug, string $valueSlug): bool
+    {
+        return (int) $this->connection->scalar(
+            'SELECT COUNT(*)
+             FROM `torrents` t
+             JOIN `torrent_attribute_groups` g ON g.`category_id` = t.`category_id`
+             JOIN `torrent_attribute_values` v ON v.`group_id` = g.`id`
+             WHERE t.`id` = :torrent_id AND g.`slug` = :group_slug AND v.`slug` = :value_slug',
+            ['torrent_id' => $torrentId, 'group_slug' => $groupSlug, 'value_slug' => $valueSlug],
+        ) > 0;
+    }
+
+    /**
+     * Remplace ce qu'un torrent porte dans un groupe par une valeur du même groupe,
+     * le tout désigné par des slugs (`replaceInGroup()` passe par les noms affichés).
+     *
+     * @return list<string>|null Anciens slugs, null si le torrent n'a rien dans ce
+     *                           groupe ou si la valeur visée n'y existe pas.
+     */
+    public function replaceInGroupBySlug(int $torrentId, string $groupSlug, string $valueSlug): ?array
+    {
+        $current = $this->connection->select(
+            'SELECT v.`id`, v.`group_id`, v.`slug`
+             FROM `torrent_attributes` ta
+             JOIN `torrent_attribute_values` v ON v.`id` = ta.`value_id`
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE ta.`torrent_id` = :torrent_id AND g.`slug` = :group_slug',
+            ['torrent_id' => $torrentId, 'group_slug' => $groupSlug],
+        );
+
+        if ($current === []) {
+            return null;
+        }
+
+        $target = $this->connection->scalar(
+            'SELECT `id` FROM `torrent_attribute_values` WHERE `group_id` = :group_id AND `slug` = :slug LIMIT 1',
+            ['group_id' => (int) $current[0]['group_id'], 'slug' => $valueSlug],
+        );
+
+        if ($target === null || $target === false) {
+            return null;
+        }
+
+        foreach ($current as $row) {
+            $this->connection->execute(
+                'DELETE FROM `torrent_attributes` WHERE `torrent_id` = :torrent_id AND `value_id` = :value_id',
+                ['torrent_id' => $torrentId, 'value_id' => (int) $row['id']],
+            );
+        }
+
+        $this->connection->execute(
+            'INSERT IGNORE INTO `torrent_attributes` (`torrent_id`, `value_id`) VALUES (:torrent_id, :value_id)',
+            ['torrent_id' => $torrentId, 'value_id' => (int) $target],
+        );
+
+        return array_map(static fn (array $row): string => (string) $row['slug'], $current);
+    }
+
+    /**
      * @param array<int, int> $valueIds
      */
     public function attach(int $torrentId, array $valueIds): void

@@ -55,7 +55,7 @@ final class MigratedSheetDiagnosis
         $measured = $row['nfo'] !== '' ? $row['nfo'] : null;
         $declared = self::descriptionResolution((string) $row['description']);
         $size = (string) ($row['dimensions'] ?? '');
-        $from = implode(', ', $fiche);
+        $from = implode(',', $fiche);
 
         if ($measured !== null && !self::sameResolution($fiche, $measured)) {
             return [self::finding('résolution', $from, $measured, self::SURE, 'MediaInfo ' . $size)];
@@ -79,7 +79,7 @@ final class MigratedSheetDiagnosis
         $fiche = $row['values']['source'] ?? [];
         $declared = self::descriptionSource((string) $row['description']);
         $nameable = array_values(array_intersect($fiche, self::NAMEABLE_SOURCES));
-        $from = implode(', ', $fiche);
+        $from = implode(',', $fiche);
 
         // Une source nommable et seule, d'accord avec la description (ou sans avis) : rien à dire.
         if (count($fiche) === 1 && $nameable !== [] && ($declared === null || $declared === $nameable[0])) {
