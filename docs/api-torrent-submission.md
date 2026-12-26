@@ -170,6 +170,7 @@ Hors `applied`, l’avertissement `tmdb_non_applique` est ajouté à `warnings`.
 | `403` | `publication_interdite` | le compte ne peut pas publier (`reason`), ou pas dans cette catégorie |
 | `404` | `envoi_api_desactive` | fonction désactivée sur l’instance |
 | `409` | `torrent_en_double` | même `info_hash` déjà présent (voir plus bas) |
+| `409` | `version_existante` | la place (œuvre, résolution, source, langue) est déjà prise par une autre version (voir « Places ») |
 | `422` | `champs_invalides` | détail par champ dans `fields` |
 | `422` | `envoi_invalide` | fichier illisible, attribut manquant, etc. (`message`) |
 | `429` | `trop_de_publications` | limite par minute atteinte ; en-tête `Retry-After` |
@@ -217,7 +218,23 @@ GET /api/v1/torrents/existants?tmdb_id=1234&tmdb_type=movie
 }
 ```
 
-Ce n'est qu'une information : un doublon possible n'est jamais refusé. Quand un dépôt en attente ressemble à une version déjà présente (même résolution, source, codec vidéo, dynamique et langue audio, et même saison pour une série), les détenteurs de `torrent.validate` reçoivent une alerte « doublon possible » et tranchent à la validation.
+Cette liste sert à montrer ce qui existe avant d'envoyer, et à prévoir les places prises (voir « Places »). Indépendamment du refus, quand un dépôt en attente ressemble à une version déjà présente (même résolution, source, codec vidéo, dynamique et langue audio, et même saison pour une série), les détenteurs de `torrent.validate` reçoivent une alerte « doublon possible ».
+
+### Places
+
+Une œuvre ne porte qu'une version par **place** : sa fiche TMDB (et, pour une série, son découpage `S01` ou `S01E02` lu dans le titre) avec une `resolution`, une `source` et une `langue-audio`. Le codec vidéo et la dynamique n'en font pas partie. Les langues se recoupent : un dépôt MULTi prend la place d'un VFF s'il en contient un. Les publications en ligne et en attente tiennent leur place ; une publication retirée ou refusée la libère.
+
+Quand la place est prise, l'envoi est refusé pour tous les comptes, staff compris :
+
+```json
+{
+  "error": "version_existante",
+  "message": "Cette version existe déjà sur Veldra : « … » (fiche n° 123). …",
+  "existing": { "id": 123, "title": "…", "status": "active" }
+}
+```
+
+Rien n'est refusé sans fiche TMDB, ni quand la résolution, la source ou la langue manque au dépôt, ni pour une fiche reprise sans ces attributs. Le fichier est neuf (ce n'est pas un `torrent_en_double`) : un outil d'envoi doit compter la ligne comme refusée, sans la réessayer, et montrer `existing` à l'utilisateur. Pour le savoir avant d'envoyer, comparer la résolution, la source et la langue du fichier aux `attributes` de `GET /api/v1/torrents/existants`.
 
 ## Vérifications avant ouverture
 
