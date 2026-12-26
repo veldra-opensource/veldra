@@ -53,6 +53,38 @@ return static function (TestRunner $test): void {
         $c->complete('Film.2020.1080p-GRP', ['VFF (France)'], ['WEB-DL']),
     );
 
+    // Codecs de la fiche : audio commun puis vidéo, en fin de titre, avant le groupe.
+    $test->same(
+        'codecs ajoutés en fin de titre',
+        'Film.2020.VFF.1080p.WEB-DL.AAC.x265',
+        $c->complete('Film.2020.VFF.1080p.WEB-DL', [], [], ['x265-hevc'], ['aac']),
+    );
+    $test->same(
+        'codec vidéo seul quand l\'audio est multiple',
+        'Film.2020.VFF.1080p.BluRay.x264',
+        $c->complete('Film.2020.VFF.1080p.BluRay', [], [], ['x264-h-264'], ['aac', 'dts']),
+    );
+    $test->same(
+        'codecs avant le groupe',
+        'Film.2020.VFF.1080p.BluRay.x265-GRP',
+        $c->complete('Film.2020.VFF.1080p.BluRay-GRP', [], [], ['x265-hevc'], []),
+    );
+    $test->same(
+        '« WEB-DL » final n\'est pas un groupe',
+        'Film.2020.VFF.1080p.WEB-DL.x265',
+        $c->complete('Film.2020.VFF.1080p.WEB-DL', [], [], ['x265-hevc'], []),
+    );
+    $test->same(
+        'langue, source et codec en une fois',
+        'Film.2020.VFF.1080p.WEB-DL.AC3.x265',
+        $c->complete('Film.2020.1080p', ['VFF (France)'], ['WEB-DL'], ['x265-hevc'], ['ac3-dd']),
+    );
+    $test->same('un codec déjà nommé : rien n\'est ajouté', null, $c->complete('Film.2020.VFF.1080p.WEB-DL.H265', [], [], ['x265-hevc'], []));
+    $test->same('codec audio nommé : rien n\'est ajouté', null, $c->complete('Film.2020.VFF.1080p.WEB-DL.AAC', [], [], ['x265-hevc'], []));
+    $test->same('deux codecs vidéo : ambigu', null, $c->complete('Film.2020.VFF.1080p.WEB-DL', [], [], ['x265-hevc', 'x264-h-264'], []));
+    $test->same('codec vidéo inconnu de la convention', null, $c->complete('Film.2020.VFF.1080p.WEB-DL', [], [], ['divx'], []));
+    $test->same('sans résolution : pas de place sûre pour le codec', null, $c->complete('Serie.S01E02.VFF.WEB-DL', [], [], ['x265-hevc'], []));
+
     // Les refus.
     $test->same('titre déjà complet', null, $c->complete('Film.2020.MULTi.1080p.BluRay.x264-GRP', ['VFF (France)'], ['WEB-DL']));
     $test->same('fiche sans langue ni source', null, $c->complete('Film.2020.1080p.x264', [], []));
