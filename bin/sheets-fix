@@ -1,0 +1,168 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use AtlasTorrent\Repositories\MigratedTorrentRepository;
+use AtlasTorrent\Repositories\ModerationLogRepository;
+use AtlasTorrent\Repositories\TorrentAttributeRepository;
+use AtlasTorrent\Repositories\TorrentReleaseTagsRepository;
+use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Migration\MigratedSheetFixService as Fix;
+use AtlasTorrent\Services\Migration\MigratedTitlePreviewService;
+
+/**
+ * Corrige la résolution ou la source des fiches reprises d'après le diagnostic
+ * (`bin/titles-diagnose`), ou rétablit ces corrections.
+ *
+ * Simulation par défaut : rien n'est écrit sans `--write`, et l'écriture demande de
+ * taper `CORRIGER <n>` (ou `RESTITUER <n>` avec `--undo`) dans un terminal. Seuls les
+ * constats du niveau de confiance demandé (`--confiance`, « sûr » par défaut) sont
+ * appliqués ; `--de` et `--vers` restreignent à un changement précis (ex. bluray → webrip).
+ * Chaque changement est dans le journal de modération avec les anciennes valeurs.
+ * Le titre n'est pas modifié : il se reconstruit ensuite (page « Titres non convertis »).
+ *
+ * Usage : sudo -u deploy php bin/sheets-fix (--member=ID | --ids=ID,ID,…) --type=resolution|source --by=PSEUDO
+ *         [--confiance=sûr[,probable,à confirmer]] [--de=SLUG] [--vers=SLUG] [--limit=N] [--tous] [--write] [--undo]
+ */
+
+if (PHP_SAPI !== 'cli') {
+    exit("Ce script s'exécute en ligne de commande uniquement.\n");
+}
+
+$member = 0;
+$ids = [];
+$type = '';
+$by = '';
+$confidences = ['sûr'];
+$only = null;
+$into = null;
+$limit = null;
+$everything = false;
+$write = false;
+$undo = false;
+
+foreach (array_slice($argv, 1) as $argument) {
+    if (preg_match('/^--member=(\d+)$/', $argument, $found) === 1) {
+        $member = (int) $found[1];
+    } elseif (preg_match('/^--ids=(\d+(?:,\d+)*)$/', $argument, $found) === 1) {
+        $ids = array_values(array_unique(array_map('intval', explode(',', $found[1]))));
+    } elseif (str_starts_with($argument, '--type=')) {
+        $type = substr($argument, 7);
+    } elseif (str_starts_with($argument, '--by=')) {
+        $by = substr($argument, 5);
+    } elseif (str_starts_with($argument, '--confiance=')) {
+        $confidences = array_values(array_filter(array_map('trim', explode(',', substr($argument, 12)))));
+    } elseif (str_starts_with($argument, '--de=')) {
+        $only = substr($argument, 5);
+    } elseif (str_starts_with($argument, '--vers=')) {
+        $into = substr($argument, 7);
+    } elseif (preg_match('/^--limit=(\d+)$/', $argument, $found) === 1) {
+        $limit = max(1, (int) $found[1]);
+    } elseif ($argument === '--tous') {
+        $everything = true;
+    } elseif ($argument === '--write') {
+        $write = true;
+    } elseif ($argument === '--undo') {
+        $undo = true;
+    }
+}
+
+if (($member > 0) === ($ids !== []) || !isset(Fix::TYPES[$type]) || $by === '' || $confidences === []) {
+    fwrite(STDERR, "Usage : php bin/sheets-fix (--member=ID | --ids=ID,ID,…) --type=resolution|source --by=PSEUDO [--confiance=sûr,probable,à confirmer] [--de=SLUG] [--vers=SLUG] [--limit=N] [--tous] [--write] [--undo]\n");
+    exit(2);
+}
+
+$connection = require __DIR__ . '/titles-boot.php';
+
+$staff = (new UserRepository($connection))->findByUsername($by);
+
+if ($staff === null) {
+    fwrite(STDERR, "Compte introuvable : {$by}\n");
+    exit(1);
+}
+
+$log = new ModerationLogRepository($connection);
+$preview = new MigratedTitlePreviewService(new MigratedTorrentRepository($connection), new TorrentReleaseTagsRepository($connection), $log);
+$service = new Fix(new TorrentAttributeRepository($connection), $log);
+$rows = ($ids !== [] ? $preview->previewIds($ids) : $preview->preview($member, !$everything))['rows'];
+
+$run = static fn (bool $really): array => $undo
+    ? $service->undo(array_map(static fn (array $row): int => $row['id'], $rows), $type, $staff->id, $really, $limit)
+    : $service->apply($rows, $type, $confidences, $staff->id, $really, $only, $into, $limit);
+
+$labels = [
+    Fix::FIXED => $undo ? 'fiche rétablie' : 'fiche corrigée',
+    Fix::WOULD => $undo ? 'serait rétablie' : 'serait corrigée',
+    Fix::STALE => 'fiche modifiée depuis le diagnostic, laissée telle quelle',
+    Fix::MISSING => 'valeur visée absente du groupe, fiche laissée telle quelle',
+    Fix::UNDO_SKIPPED => 'avait plusieurs valeurs avant : à rétablir à la main',
+];
+
+$show = static function (array $results) use ($labels): void {
+    $counts = [];
+
+    foreach ($results as $result) {
+        $counts[$result['outcome']] = ($counts[$result['outcome']] ?? 0) + 1;
+    }
+
+    foreach ($counts as $outcome => $count) {
+        echo sprintf("  %4d  %s\n", $count, $labels[$outcome] ?? $outcome);
+    }
+
+    $changes = [];
+
+    foreach ($results as $result) {
+        $key = $result['from'] . ' → ' . $result['to'];
+        $changes[$key] = ($changes[$key] ?? 0) + 1;
+    }
+
+    echo "\nChangements :\n";
+
+    foreach ($changes as $change => $count) {
+        echo sprintf("  %4d  %s\n", $count, $change);
+    }
+
+    foreach (array_slice($results, 0, 10) as $result) {
+        echo sprintf("  #%d  %s  (%s → %s)\n", $result['id'], $result['title'], $result['from'], $result['to']);
+    }
+
+    foreach ($results as $result) {
+        if (!in_array($result['outcome'], [Fix::WOULD, Fix::FIXED], true)) {
+            echo sprintf("  ! #%d  %s → %s  (%s)\n", $result['id'], $result['from'], $result['to'], $labels[$result['outcome']] ?? $result['outcome']);
+        }
+    }
+};
+
+$simulation = $run(false);
+$pending = count(array_filter($simulation, static fn (array $r): bool => $r['outcome'] === Fix::WOULD));
+
+echo sprintf("%s de la %s : %d fiche(s) — SIMULATION, rien n'est écrit.\n", $undo ? 'Rétablissement' : 'Correction', $type === 'source' ? 'source' : 'résolution', count($simulation));
+$show($simulation);
+
+if (!$write) {
+    echo "\nPour écrire : relancer avec --write.\n";
+    exit(0);
+}
+
+if ($pending === 0) {
+    echo "\nRien à écrire.\n";
+    exit(0);
+}
+
+if (!function_exists('posix_isatty') || !posix_isatty(STDIN)) {
+    fwrite(STDERR, "\nÉcriture refusée : un terminal interactif est nécessaire pour confirmer.\n");
+    exit(1);
+}
+
+$word = $undo ? 'RESTITUER' : 'CORRIGER';
+echo sprintf("\nTaper %s %d pour écrire ces %d fiche(s), ou Entrée pour annuler : ", $word, $pending, $pending);
+
+if (trim((string) fgets(STDIN)) !== "{$word} {$pending}") {
+    echo "Annulé, rien n'a été écrit.\n";
+    exit(0);
+}
+
+echo "\nRésultat :\n";
+$show($run(true));
+echo sprintf("\nChaque changement est dans le journal de modération (%s). Pour revenir en arrière : --undo.\n", Fix::TYPES[$type]);
