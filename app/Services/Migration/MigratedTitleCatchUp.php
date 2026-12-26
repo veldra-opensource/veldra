@@ -81,6 +81,8 @@ final class MigratedTitleCatchUp
     {
         $original = trim($title);
         $title = trim((string) preg_replace('/\s*\((?:auto\b|non précisé)[^)]*\)/iu', '', $original));
+        // « Film (2023) 2160p » : les parenthèses de l'année ne survivent pas au rangement.
+        $title = (string) preg_replace('/\(\s*((?:19|20)\d{2})\s*\)/u', '$1', $title);
 
         if (preg_match('/(?<![A-Za-z0-9])S(\d{1,2})(?:E\d{1,3})?(?![A-Za-z0-9])/i', $title, $tag) === 1) {
             $title = (string) preg_replace('/\s+(?:Saison|Season)\s+0*' . (int) $tag[1] . '$/iu', '', $title);

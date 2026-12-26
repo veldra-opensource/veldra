@@ -59,6 +59,9 @@ return static function (TestRunner $test): void {
     $annote = $etat('A.Story.of.Derry.2026.MULTi.VFF.1080p.WEB (non précisé) (auto, nom).H265-FRQC', 'films', $fiche);
     $test->same('annotations automatiques : titre proposé sans elles', ['a_corriger', 'A.Story.of.Derry.2026.MULTi.VFF.1080p.WEB.H265-FRQC'], [$annote['status'], $annote['proposed']]);
     $test->same('annotation (auto, pack) retirée aussi', 'Alvin.2007.MULTi.1080p.BluRay.REMUX', $etat('Alvin.2007.MULTi.1080p.BluRay.REMUX (auto, pack)', 'films', $fiche)['proposed']);
+    $sansFiche = $etat('Baghead (2023) 2160p', 'films', []);
+    $test->same('année entre parenthèses : plus de parenthèse dans le titre proposé', ['a_corriger', 'Baghead.2023.2160p'], [$sansFiche['status'], $sansFiche['proposed']]);
+    $test->same('titre à plusieurs mots', 'American.Nightmare.5.Sans.Limites.2021.2160p', $etat('American Nightmare 5 Sans Limites (2021) 2160p', 'films', [])['proposed']);
     $test->same('INTEGRALE tient lieu de saison', true, MigratedTitleCatchUp::isConventional('Heroes.INTEGRALE.MULTi.1080p.BluRay.x265'));
     $test->same('INTEGRALE sans résolution ni source : pas conforme', false, MigratedTitleCatchUp::isConventional('Heroes.INTEGRALE.MULTi'));
     $test->same('avec un espace : pas conforme', false, MigratedTitleCatchUp::isConventional('Heat.1995.1080p BluRay'));
