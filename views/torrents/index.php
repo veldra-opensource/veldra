@@ -11,6 +11,7 @@ declare(strict_types=1);
  * @var array<int, array{id: int, name: string, slug: string}> $allTags
  * @var list<string> $tagsChoisis Slugs des tags sélectionnés.
  * @var string|null $periode Période de mise en ligne filtrée (24h, 7j).
+ * @var bool $masquerMesEnvois Les torrents publiés par le membre sont masqués.
  */
 
 $view->extend('layouts.app');
@@ -29,6 +30,7 @@ $allTags = $allTags ?? [];
 $tagsChoisis = $tagsChoisis ?? [];
 $sort = (string) ($browse['sort'] ?? 'recent');
 $periode = $periode ?? null;
+$masquerMesEnvois = (bool) ($masquerMesEnvois ?? false);
 $vue = in_array($viewMode ?? '', ['cartes', 'liste', 'galerie'], true) ? $viewMode : 'cartes';
 $page = (int) ($browse['page'] ?? 1);
 $pages = (int) ($browse['pages'] ?? 1);
@@ -58,6 +60,7 @@ $filtres = [
     'exclusif' => $exclusiveOnly ? '1' : null,
     'tri' => $sort,
     'periode' => $periode,
+    'masquer_mes_envois' => $masquerMesEnvois ? '1' : null,
     'attr' => $attributeFilters !== [] ? $attributeFilters : null,
     'tags' => $tagsChoisis !== [] ? $tagsChoisis : null,
     // Absente de l'URL en présentation par défaut : un lien partagé ne doit pas
@@ -168,6 +171,12 @@ $categoryUrl = static fn (string $slug): string => '/torrents?' . http_build_que
         <input type="checkbox" name="exclusif" value="1" <?= $exclusiveOnly ? 'checked' : '' ?>>
         <span class="toggle__track" aria-hidden="true"></span>
         <span class="toggle__label">Exclusivités</span>
+    </label>
+
+    <label class="toggle">
+        <input type="checkbox" name="masquer_mes_envois" value="1" <?= $masquerMesEnvois ? 'checked' : '' ?>>
+        <span class="toggle__track" aria-hidden="true"></span>
+        <span class="toggle__label">Masquer mes envois</span>
     </label>
 
     <?php if ($allTags !== []) : ?>
