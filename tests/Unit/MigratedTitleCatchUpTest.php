@@ -40,7 +40,7 @@ return static function (TestRunner $test): void {
     $test->same('année du titre retrouvée dans les fichiers : corrigé', 'a_corriger', $etat('Heat (1995)', 'films', $fiche, null, ['Heat.1995.1080p.mkv'])['status']);
 
     $test->same('NFO contradictoire : à vérifier avec la raison', 'résolution du NFO (720p) différente de la fiche (1080p)', $etat('Heat (1995)', 'films', $fiche, '720p')['reason']);
-    $test->same('forme inconnue : à vérifier', 'forme du titre non reconnue', $etat('Kaamelott L\'integrale', 'series', $fiche)['reason']);
+    $test->same('forme inconnue : à vérifier', 'forme du titre non reconnue', $etat('Kaamelott Premier volet', 'series', $fiche)['reason']);
     $test->same('titre vide : à vérifier', 'a_verifier', $etat('', 'series', $fiche)['status']);
 
     $test->suite('Rattrapage des titres : fiches en SD');

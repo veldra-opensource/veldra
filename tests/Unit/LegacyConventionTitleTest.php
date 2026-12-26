@@ -38,7 +38,7 @@ return static function (TestRunner $test): void {
     $test->same('& au milieu : Hobbs and Shaw', 'Fast.and.Furious.Hobbs.and.Shaw.2019.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Fast & Furious Hobbs & Shaw (2019)', 'films', $complet));
     $test->same('& entre deux nombres : plusieurs œuvres, titre gardé', null, LegacyConventionTitle::build('Films 1 & 2 (2010)', 'films', $complet));
 
-    foreach (['Drugs Inc Saison 1, 2, 3 et 4', 'Serie Saison 1 & 2', 'Kaamelott L\'integrale', 'Resident Evil Vendetta (2017)', 'Serie Saison complète', 'Serie Saison 2 (2019)'] as $titre) {
+    foreach (['Drugs Inc Saison 1, 2, 3 et 4', 'Serie Saison 1 & 2', 'Resident Evil Vendetta (2017)', 'Serie Saison complète', 'Serie Saison 2 (2019)'] as $titre) {
         $test->same("« {$titre} » : titre gardé", null, LegacyConventionTitle::build($titre, 'series', $complet));
     }
 
@@ -48,6 +48,14 @@ return static function (TestRunner $test): void {
 
     $test->same('saison complète : convertie', 'Brassic.S03.VFF.1080p.WEB-DL', LegacyConventionTitle::build('Brassic Saison 3', 'series', $complet + ['decoupage' => ['saison-complete']]));
     $test->same('hors séries : titre gardé', null, LegacyConventionTitle::build('Brassic Saison 3', 'films', $complet));
+
+    $test->same('intégrale : INTEGRALE à la place de la saison', 'Kaamelott.INTEGRALE.VFF.1080p.WEB-DL', LegacyConventionTitle::build('kaamelott L\'integrale', 'series', $complet));
+    $test->same('intégrale : nom déjà en majuscules gardé', 'Les.Simpson.INTEGRALE.480p.DVDRip', LegacyConventionTitle::build('Les Simpson Intégrale', 'series', ['resolution' => ['480p'], 'source' => ['dvdrip']]));
+    $test->same('intégrale : découpage série complète accepté', 'Dark.INTEGRALE.1080p', LegacyConventionTitle::build('Dark Integrale', 'series', ['resolution' => ['1080p'], 'decoupage' => ['serie-complete']]));
+    $test->same('intégrale : fiche en saison complète, titre gardé', null, LegacyConventionTitle::build('Dark Integrale', 'series', ['resolution' => ['1080p'], 'decoupage' => ['saison-complete']]));
+    $test->same('intégrale : fiche en épisode, titre gardé', null, LegacyConventionTitle::build('Dark Integrale', 'series', ['resolution' => ['1080p'], 'decoupage' => ['episode']]));
+    $test->same('intégrale d\'un film : titre gardé', null, LegacyConventionTitle::build('Heat Integrale', 'films', ['resolution' => ['1080p']]));
+    $test->same('nom en minuscules : une majuscule par mot', 'Brassic.Park.S03.720p', LegacyConventionTitle::build('brassic park Saison 3', 'series', ['resolution' => ['720p']]));
 
     $test->suite('Titre à la convention : films « Nom (année) »');
 
