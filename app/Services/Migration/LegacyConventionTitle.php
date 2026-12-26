@@ -11,7 +11,8 @@ namespace AtlasTorrent\Services\Migration;
  *   « Le Parrain (1972) »      →  Le.Parrain.1972.VFF.1080p.BluRay
  *   fiche en SD                →  Nom.S03.VFF.DVDRip (pas de résolution, la source est obligatoire)
  *
- * Prudent : seules les formes « Nom Saison N » (séries, « Saison12 » collé admis)
+ * Prudent : seules les formes « Nom Saison N » (séries, « Saison12 » collé admis),
+ * « Nom Intégrale » (série entière, donne `Nom.INTEGRALE`)
  * et « Nom (année) » (films, suffixe « [BLURAY] » admis) sont reconnues (« & » devient « and », « , » un point), et seules les étiquettes que la fiche donne sans
  * ambiguïté sont ajoutées. La résolution est obligatoire (sans elle, le titre
  * n'est pas reconnu comme une vidéo) ; dans tous les autres cas, le titre de
@@ -49,6 +50,12 @@ final class LegacyConventionTitle
     /** Découpages qui contredisent un titre « Saison N » : on ne touche à rien. */
     private const CONFLICTING_SPLITS = ['plusieurs-saisons', 'serie-complete', 'episode'];
 
+    /** Découpages qui contredisent un titre « Intégrale » : une saison ou un épisode seul. */
+    private const CONFLICTING_FULL_SPLITS = ['saison-complete', 'episode'];
+
+    /** « Nom Intégrale », « Nom L'integrale » : la série entière, sans numéro. */
+    private const FULL_SERIES = '/^(?<name>[^()]+?)\s+(?:l[\'’]\s*)?int[ée]grale$/iu';
+
     /** Étiquette de release déjà écrite dans le nom : le titre est déjà un nom de release. */
     private const RELEASE_TAG = '/(?<![A-Za-z0-9])(?:S\d{1,2}(?:E\d{1,3})?|(?:480|576|720|1080|2160)[pi]|4K|WEB(?:-?DL|-?Rip)?|BluRay|BDRip|HDTV|DVDRip|REMUX|x26[45]|H\.?26[45]|HEVC|MULTi|VFF|VFQ|VOSTFR|TRUEFRENCH)(?![A-Za-z0-9])/i';
 
@@ -82,11 +89,23 @@ final class LegacyConventionTitle
 
         // « & » et « , » sont admis dans le nom (« Fast & Furious 6 »), sauf entre
         // deux nombres (« Saisons 1 & 2 », « Vol 1, 2 ») : plusieurs œuvres, un humain tranche.
-        if (preg_match($pattern, trim($title), $found) !== 1 || preg_match('/\d\s*[&,]\s*\d/u', $found['name']) === 1) {
+        $full = false;
+
+        if ($isSeries && preg_match(self::FULL_SERIES, trim($title), $found) === 1) {
+            $full = true;
+        } elseif (preg_match($pattern, trim($title), $found) !== 1) {
             return self::refused('forme du titre non reconnue');
         }
 
-        if ($isSeries && array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_SPLITS) !== []) {
+        if (preg_match('/\d\s*[&,]\s*\d/u', $found['name']) === 1) {
+            return self::refused('forme du titre non reconnue');
+        }
+
+        if ($full && array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_FULL_SPLITS) !== []) {
+            return self::refused('découpage de la fiche contradictoire avec « Intégrale »');
+        }
+
+        if ($isSeries && !$full && array_intersect($grouped['decoupage'] ?? [], self::CONFLICTING_SPLITS) !== []) {
             return self::refused('découpage de la fiche contradictoire avec « Saison N »');
         }
 
@@ -139,7 +158,12 @@ final class LegacyConventionTitle
             });
         }
 
-        $parts = [$name, $isSeries ? sprintf('S%02d', (int) $found['number']) : $found['number']];
+        $number = match (true) {
+            $full => 'INTEGRALE',
+            $isSeries => sprintf('S%02d', (int) $found['number']),
+            default => $found['number'],
+        };
+        $parts = [$name, $number];
 
         if (count($grouped['langue-audio'] ?? []) === 1) {
             $language = self::only($grouped['langue-audio'], self::LANGUAGES);
@@ -181,6 +205,12 @@ final class LegacyConventionTitle
             : $name;
         $plain = str_replace(["'", '’'], '', $plain);
         $plain = str_replace('&', ' and ', $plain);
+
+        // Un nom tout en minuscules (« kaamelott ») prend une majuscule par mot ;
+        // un nom qui en porte déjà (« Shameless US ») est gardé tel quel.
+        if ($plain === mb_strtolower($plain)) {
+            $plain = mb_convert_case($plain, MB_CASE_TITLE, 'UTF-8');
+        }
 
         return trim((string) preg_replace('/[^A-Za-z0-9]+/', '.', $plain), '.');
     }
