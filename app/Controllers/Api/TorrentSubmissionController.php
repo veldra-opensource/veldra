@@ -7,6 +7,7 @@ namespace AtlasTorrent\Controllers\Api;
 use AtlasTorrent\Controllers\Torrent\UploadController;
 use AtlasTorrent\Core\Config;
 use AtlasTorrent\Core\Exceptions\DuplicateTorrentException;
+use AtlasTorrent\Core\Exceptions\VersionSlotTakenException;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\UploadException;
 use AtlasTorrent\Core\Exceptions\ValidationException;
@@ -123,6 +124,15 @@ final class TorrentSubmissionController
             return new JsonResponse(['error' => 'champs_invalides', 'fields' => $error->errors(), ...$extra], 422);
         } catch (DuplicateTorrentException $doublon) {
             return $this->duplicate($doublon, $userId);
+        } catch (VersionSlotTakenException $prise) {
+            // Même 409 que le doublon exact, un code distinct : le client sait
+            // que le fichier est neuf mais que la place est prise.
+            return new JsonResponse([
+                'error' => 'version_existante',
+                'message' => $prise->getMessage(),
+                'existing' => ['id' => $prise->torrentId(), 'title' => $prise->title(), 'status' => $prise->torrentStatus()],
+                ...$extra,
+            ], 409);
         } catch (ForbiddenException $error) {
             return new JsonResponse(['error' => 'publication_interdite', 'message' => $error->getMessage()], 403);
         } catch (UploadException $error) {

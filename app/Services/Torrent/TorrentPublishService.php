@@ -6,6 +6,7 @@ namespace AtlasTorrent\Services\Torrent;
 use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Services\Community\ContentRequestService;
 use AtlasTorrent\Core\Exceptions\DuplicateTorrentException;
+use AtlasTorrent\Core\Exceptions\VersionSlotTakenException;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
 use AtlasTorrent\Core\Exceptions\UploadException;
@@ -53,6 +54,7 @@ final class TorrentPublishService
         private readonly ?TorrentMetainfoStore $metainfoStore = null,
         private readonly ?ContentRequestService $contentRequests = null,
         private readonly ?ModuleBanRepository $bans = null,
+        private readonly ?ExistingVersionsService $versions = null,
     ) {
     }
 
@@ -141,6 +143,11 @@ final class TorrentPublishService
         $publishAfterSeed = $forcePending && $this->permissions->has($userId, 'torrent.publish_direct');
         $description = trim((string) $data['description']);
         $valueIds = $this->validator->assertAttributes($categoryId, $data['attributes'] ?? []);
+
+        if (!$legacyImport) {
+            $this->assertSlotFree($data, $this->validator->title($data, $metadata['name']), $valueIds);
+        }
+
         [$nfo, $nfoSource] = $this->validator->buildNfo($categoryId, $valueIds, $metadata, $data, $userId);
 
         $freeleech = $this->permissions->has($userId, 'torrent.freeleech')
@@ -219,6 +226,40 @@ final class TorrentPublishService
         }
 
         return ['id' => $id, 'pending' => !$direct];
+    }
+
+    /**
+     * Une œuvre, une résolution, une source, une langue : une seule version.
+     *
+     * Sans fiche TMDB, la place n'est pas définie et rien n'est refusé. La
+     * reprise de l'ancien site passe à côté : elle n'est pas un envoi de membre.
+     *
+     * @param array<string, mixed> $data
+     * @param array<int, int> $valueIds
+     * @throws VersionSlotTakenException
+     */
+    private function assertSlotFree(array $data, string $title, array $valueIds): void
+    {
+        $tmdbId = (int) ($data['tmdb_id'] ?? 0);
+
+        if ($this->versions === null || $tmdbId <= 0) {
+            return;
+        }
+
+        $occupant = $this->versions->occupant($tmdbId, $this->tmdbType($data), $title, $valueIds);
+
+        if ($occupant === null) {
+            return;
+        }
+
+        throw new VersionSlotTakenException(
+            (int) $occupant['id'],
+            (string) $occupant['title'],
+            (string) $occupant['status'],
+            'Cette version existe déjà sur Veldra : « ' . $occupant['title'] . ' » (fiche n° ' . $occupant['id']
+            . '). Une place, c\'est une œuvre avec une résolution, une source et une langue : '
+            . 'changez l\'une des trois si votre version est vraiment différente.',
+        );
     }
 
     /**

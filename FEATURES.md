@@ -697,6 +697,16 @@ Comportement :
   par MariaDB (`innodb_ft_min_token_size = 3`) : si la recherche n'en contient
   que de tels, elle retombe sur le LIKE, qui balaie la table mais répond.
 
+### Une place par version (upload)
+
+Une œuvre (et, pour une série, son découpage S01 ou S01E02) ne peut porter qu'une version par **place** : une résolution, une source et une langue. Le codec vidéo et la dynamique n'en font pas partie. Les langues se recoupent : un MULTi prend la place d'un VFF s'il en contient un.
+
+- Le formulaire d'upload montre, dès que la fiche TMDB est choisie, une grille résolution (lignes) × source (colonnes) : case libre, ou langue, codec, taille et seeders de ce qui l'occupe (`upload-versions-grid.js`). La case choisie dans le formulaire est entourée, en rouge quand elle est prise.
+- Au dépôt, `TorrentPublishService::assertSlotFree` refuse l'envoi si la place est prise (`VersionSlotTakenException`), pour tous les membres, staff compris. Un retrait ou un refus libère la place ; en ligne et en attente la tiennent.
+- Rien n'est refusé sans fiche TMDB, ni quand résolution, source ou langue manque au dépôt. Une fiche reprise sans ces attributs n'occupe aucune place. La reprise de l'ancien site (`legacyImport`) n'est pas concernée.
+- L'API de Veldra Upload reçoit un 409 `version_existante` (avec la fiche qui occupe la place), distinct du 409 `torrent_en_double` (même empreinte).
+- La modification d'un torrent existant n'est pas contrôlée : elle ne doit pas coincer une fiche déjà en double.
+
 ### Upload torrent
 
 Créer un assistant intelligent.

@@ -7,6 +7,8 @@
  * des membres : tout est construit en DOM, jamais en HTML injecté.
  */
 
+import { construireGrille, placeComplete } from './upload-versions-grid.js';
+
 const STATUTS = { active: 'En ligne', pending: 'En attente' };
 
 // Ce qui fait une version vidéo, dans l'ordre où on la lit.
@@ -66,7 +68,7 @@ function ligne(version) {
     return item;
 }
 
-function afficher(zone, versions, provisoire, label) {
+function afficher(zone, formulaire, versions, provisoire, label) {
     const titre = document.createElement('h3');
     titre.className = 'upload__versions-title';
     const pour = provisoire && label ? ` pour « ${label} »` : '';
@@ -81,14 +83,30 @@ function afficher(zone, versions, provisoire, label) {
         note.className = 'upload__versions-note';
         note.textContent = provisoire
             ? 'Correspondance proposée : choisissez-la ci-dessous pour la confirmer. '
-                + 'Vérifiez que votre version apporte quelque chose de différent.'
-            : 'Vérifiez que votre version apporte quelque chose de différent '
-                + '(résolution, source, langue). Un doublon possible est signalé à la modération.';
+                + 'Une place prise (même résolution, source et langue) refuse l\u2019envoi.'
+            : 'Une place, c\u2019est une résolution, une source et une langue. '
+                + 'Une place déjà prise refuse l\u2019envoi : choisissez une place libre.';
+        contenu.push(note);
 
-        const liste = document.createElement('ul');
-        liste.className = 'upload__versions-list';
-        versions.forEach((v) => liste.append(ligne(v)));
-        contenu.push(note, liste);
+        const grille = construireGrille(versions, formulaire);
+
+        if (grille !== null) {
+            contenu.push(grille);
+        }
+
+        // Fiches sans résolution ou sans source (reprises de l'ancien site) :
+        // elles n'occupent aucune place, mais l'uploader doit les voir.
+        const autres = versions.filter((v) => !placeComplete(v));
+
+        if (autres.length > 0) {
+            const sous = document.createElement('p');
+            sous.className = 'upload__versions-note';
+            sous.textContent = 'Fiches sans résolution ou source renseignée (elles ne bloquent aucune place) :';
+            const liste = document.createElement('ul');
+            liste.className = 'upload__versions-list';
+            autres.forEach((v) => liste.append(ligne(v)));
+            contenu.push(sous, liste);
+        }
     }
 
     zone.replaceChildren(...contenu);
@@ -104,6 +122,7 @@ export function initUploadVersions() {
     }
 
     let demande = 0;
+    let dernier = null;
 
     formulaire.addEventListener('tmdb:choisi', async (evenement) => {
         const { tmdbId, type, provisoire = false, label = '' } = evenement.detail;
@@ -111,6 +130,7 @@ export function initUploadVersions() {
         const courante = demande;
 
         if (!tmdbId) {
+            dernier = null;
             zone.hidden = true;
 
             return;
@@ -124,10 +144,20 @@ export function initUploadVersions() {
 
             // Un choix plus récent a pris la place : sa réponse l'emporte.
             if (courante === demande && reponse.ok && Array.isArray(charge.versions)) {
-                afficher(zone, charge.versions, provisoire, label);
+                dernier = { versions: charge.versions, provisoire, label };
+                afficher(zone, formulaire, charge.versions, provisoire, label);
             }
         } catch {
             zone.hidden = true;
+        }
+    });
+
+    // Les choix du formulaire colorent la grille : on la redessine à chaque
+    // changement d'attribut, sans nouvel appel au serveur.
+    formulaire.addEventListener('change', (evenement) => {
+        if (dernier !== null && evenement.target instanceof HTMLInputElement
+            && evenement.target.name.startsWith('attributes[')) {
+            afficher(zone, formulaire, dernier.versions, dernier.provisoire, dernier.label);
         }
     });
 }

@@ -146,4 +146,38 @@ final class TorrentVersionRepository extends Repository
 
         return $parTorrent;
     }
+
+    /**
+     * Slugs de groupe et de valeur des identifiants de valeurs donnés.
+     *
+     * Sert à comparer un dépôt qui n'existe pas encore (il n'a que des
+     * identifiants de formulaire) aux versions déjà publiées, qui se lisent
+     * par slugs.
+     *
+     * @param array<int, int> $valueIds
+     * @return array<string, array<int, string>> Groupe → slugs de valeurs.
+     */
+    public function slugsForValues(array $valueIds): array
+    {
+        if ($valueIds === []) {
+            return [];
+        }
+
+        $in = implode(',', array_map('intval', $valueIds));
+
+        $rows = $this->connection->select(
+            'SELECT g.`slug` AS `group_slug`, v.`slug` AS `value_slug`
+             FROM `torrent_attribute_values` v
+             JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+             WHERE v.`id` IN (' . $in . ')',
+        );
+
+        $parGroupe = [];
+
+        foreach ($rows as $row) {
+            $parGroupe[(string) $row['group_slug']][] = (string) $row['value_slug'];
+        }
+
+        return $parGroupe;
+    }
 }
