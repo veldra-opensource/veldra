@@ -74,19 +74,21 @@ final class MigratedTitleCatchUp
     /**
      * Titre déjà écrit comme un nom de release (avec des espaces) : rangé sans
      * perte par le normaliseur de l'upload, ou rien. Un « Saison N » final n'est
-     * retiré que s'il répète le S0N déjà présent.
+     * retiré que s'il répète le S0N déjà présent. Les annotations laissées par
+     * un ancien outil, « (non précisé) » ou « (auto, nom) », sont retirées d'abord.
      */
     private static function fromReleaseName(string $title): ?string
     {
-        $title = trim($title);
+        $original = trim($title);
+        $title = trim((string) preg_replace('/\s*\((?:auto\b|non précisé)[^)]*\)/iu', '', $original));
 
         if (preg_match('/(?<![A-Za-z0-9])S(\d{1,2})(?:E\d{1,3})?(?![A-Za-z0-9])/i', $title, $tag) === 1) {
             $title = (string) preg_replace('/\s+(?:Saison|Season)\s+0*' . (int) $tag[1] . '$/iu', '', $title);
         }
 
-        $proposed = (new TitleNormalizer())->propose($title);
+        $proposed = $title !== $original && self::isConventional($title) ? $title : (new TitleNormalizer())->propose($title);
 
-        return $proposed !== null && $proposed !== trim($title) && self::isConventional($proposed) && mb_strlen($proposed) <= 255
+        return $proposed !== null && $proposed !== $original && self::isConventional($proposed) && mb_strlen($proposed) <= 255
             ? $proposed
             : null;
     }
