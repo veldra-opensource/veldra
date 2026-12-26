@@ -29,6 +29,7 @@ $libelles = [
     'torrent.auto_approved_after_seed' => 'Torrent validé automatiquement après mise en seed',
     'torrent.auto_rejected' => 'Torrent refusé automatiquement (sans seed)',
     'torrent.removed' => 'Torrent retiré',
+    'torrent.reopened' => 'Torrent remis en attente après refus',
     'comment.deleted' => 'Commentaires supprimés',
     'torrent.freeleech_on' => 'Freeleech posé',
     'torrent.freeleech_off' => 'Freeleech retiré',

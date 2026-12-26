@@ -805,6 +805,16 @@ sinon), puis **réservée aux administrateurs, contrôle côté serveur**
 `MIGRATION_DEFERRED_ADMIN_ONLY` n'est pas explicitement `false` ou `0` : une
 valeur illisible garde la page réservée. Aucun lien dans le menu.
 
+**Torrents refusés (`/moderation/torrents/refuses`).** Liste des publications
+dont la dernière décision est un refus (manuel ou automatique), avec le bouton
+« Remettre en attente » (permission `torrent.validate`, jeton CSRF). La
+publication repasse en `pending` et son délai repart de maintenant
+(`created_at`, et `migration_seed_started_at` s'il existe), sans quoi le refus
+automatique la refuserait aussitôt. Rien n'est mis en ligne : elle doit de
+nouveau prouver son seed dans la file de validation. Un torrent retiré pour une
+autre raison n'est pas listé. Décision journalisée `torrent.reopened`
+(`TorrentReopenService`, `RefusedTorrentRepository`).
+
 **Relances avant refus.** Une tâche cron (`seed-reminder`, tous les quarts
 d'heure) prévient l'auteur d'une publication en attente qui n'est pas en seed,
 1 h, 6 h, 12 h, 24 h, 36 h et 44 h après la publication (seuls les paliers

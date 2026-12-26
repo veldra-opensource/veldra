@@ -81,6 +81,7 @@ use AtlasTorrent\Controllers\Torrent\TitleAdviceController;
 use AtlasTorrent\Controllers\Torrent\CorrectionRequestController;
 use AtlasTorrent\Controllers\Torrent\PublishedSheetController;
 use AtlasTorrent\Controllers\Torrent\UnconvertedTitleController;
+use AtlasTorrent\Controllers\Torrent\RefusedTorrentController;
 use AtlasTorrent\Controllers\Torrent\SheetSourceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
@@ -765,6 +766,8 @@ $router->group(
         $router->post('/aligner-source-masse', [SheetSourceController::class, 'alignMany'])->setName('moderation.torrents.align_source_bulk');
         $router->post('/valider-masse', [TorrentQueueController::class, 'bulkApprove'])->setName('moderation.torrents.bulk_approve');
         $router->post('/refuser-masse', [TorrentQueueController::class, 'bulkReject'])->setName('moderation.torrents.bulk_reject');
+        $router->get('/refuses', [RefusedTorrentController::class, 'index'])->setName('moderation.torrents.refused');
+        $router->post('/{id:\d+}/remettre-en-attente', [RefusedTorrentController::class, 'reopen'])->setName('moderation.torrents.reopen');
         $router->post('/demander-correction', [CorrectionRequestController::class, 'send'])->setName('moderation.torrents.request_correction');
 
         // Ces deux adresses ne répondent qu'en POST. Y revenir en rechargeant
@@ -774,6 +777,7 @@ $router->group(
         $router->get('/valider-masse', [TorrentQueueController::class, 'backToQueue']);
         $router->get('/refuser-masse', [TorrentQueueController::class, 'backToQueue']);
         $router->get('/demander-correction', [TorrentQueueController::class, 'backToQueue']);
+        $router->get('/{id:\d+}/remettre-en-attente', [RefusedTorrentController::class, 'index']);
     },
 );
 
