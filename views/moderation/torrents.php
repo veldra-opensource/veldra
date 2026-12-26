@@ -39,6 +39,7 @@ $SEED_LABELS = [
                 : e($total) . ' publication' . ($total > 1 ? 's' : '') . ' à relire : celles en seed d’abord, puis la plus ancienne en premier.' ?>
         </p>
     </div>
+    <a class="button button--ghost button--small" href="/moderation/torrents/refuses">Torrents refusés</a>
 </header>
 
 <?php
