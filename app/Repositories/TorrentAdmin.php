@@ -19,13 +19,14 @@ trait TorrentAdmin
      * compteurs du tracker, et charger les descriptions rendues de tout le
      * catalogue pour n'afficher qu'un titre serait du gaspillage.
      *
-     * @return list<array{id: int, title: string, info_hash: string, is_public: bool, is_freeleech: bool, freeleech_auto: bool, swarm_alerted_at: string|null, public_seeders: int, public_leechers: int, created_at: string}>
+     * @return list<array{id: int, title: string, info_hash: string, is_public: bool, is_freeleech: bool, freeleech_auto: bool, swarm_alerted_at: string|null, public_seeders: int, public_leechers: int, created_at: string, uploader_id: int|null, uploader_retired: bool}>
      */
     public function allActiveForDiagnostic(): array
     {
         $rows = $this->connection->select(
             "SELECT `id`, `title`, `info_hash`, `is_public`, `is_freeleech`, `freeleech_auto`,
-                    `swarm_alerted_at`, `public_seeders`, `public_leechers`, `created_at`
+                    `swarm_alerted_at`, `public_seeders`, `public_leechers`, `created_at`,
+                    `uploader_id`, `uploader_retired_at`
              FROM `torrents`
              WHERE `status` = 'active'
              ORDER BY `id`",
@@ -42,6 +43,8 @@ trait TorrentAdmin
             'public_seeders' => (int) $row['public_seeders'],
             'public_leechers' => (int) $row['public_leechers'],
             'created_at' => (string) $row['created_at'],
+            'uploader_id' => $row['uploader_id'] !== null ? (int) $row['uploader_id'] : null,
+            'uploader_retired' => $row['uploader_retired_at'] !== null,
         ], $rows);
     }
     /**
