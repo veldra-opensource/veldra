@@ -12,8 +12,9 @@ use AtlasTorrent\Services\Staff\ModerationLogService;
 /**
  * Remet les titres du catalogue à la convention du site, par petits lots.
  *
- * Deux gestes : ranger ce que le titre dit déjà, et lui ajouter la langue et la
- * source que la fiche connaît mais que le titre oublie (voir TitleCompleter).
+ * Deux gestes : ranger ce que le titre dit déjà, et lui ajouter la langue, la
+ * source et les codecs que la fiche connaît mais que le titre oublie (voir
+ * TitleCompleter).
  * Le second a son propre interrupteur, `torrent.title_completion`.
  *
  * Trois verrous, parce qu'un titre est ce par quoi un membre retrouve une
@@ -67,12 +68,10 @@ final class TitleNormalizationService
             return ['examinees' => 0, 'corrigees' => 0];
         }
 
-        $fiches = $this->settings->boolean('torrent.title_completion', true)
-            ? $this->tags->namesFor(
-                array_map(static fn (array $ligne): int => (int) $ligne['id'], $lignes),
-                ['langue-audio', 'source'],
-            )
-            : [];
+        $ids = array_map(static fn (array $ligne): int => (int) $ligne['id'], $lignes);
+        $completer = $this->settings->boolean('torrent.title_completion', true);
+        $fiches = $completer ? $this->tags->namesFor($ids, ['langue-audio', 'source']) : [];
+        $codecs = $completer ? $this->tags->slugsFor($ids, ['codec-video', 'codec-audio']) : [];
         $corrigees = 0;
 
         foreach ($lignes as $ligne) {
@@ -83,6 +82,8 @@ final class TitleNormalizationService
                 $range ?? $titre,
                 $fiches[$id]['langue-audio'] ?? [],
                 $fiches[$id]['source'] ?? [],
+                $codecs[$id]['codec-video'] ?? [],
+                $codecs[$id]['codec-audio'] ?? [],
             );
             $propose = $complet ?? $range;
 

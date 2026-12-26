@@ -62,6 +62,12 @@ final class LegacyCodecTags
         return $tokens;
     }
 
+    /** Le titre nomme-t-il déjà un codec, audio ou vidéo ? */
+    public static function named(string $title): bool
+    {
+        return preg_match(self::ALREADY, $title) === 1;
+    }
+
     /**
      * Le titre complété, ou null s'il porte déjà un codec ou si la fiche n'en donne pas.
      *
@@ -72,7 +78,7 @@ final class LegacyCodecTags
     {
         $tokens = self::tokens($video, $audio);
 
-        if ($tokens === [] || preg_match(self::ALREADY, $title) === 1) {
+        if ($tokens === [] || self::named($title)) {
             return null;
         }
 

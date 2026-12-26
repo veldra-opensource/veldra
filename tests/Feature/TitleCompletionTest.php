@@ -57,6 +57,13 @@ return static function (TestRunner $test): void {
         ['c' => $series, 'g' => $groupe, 'n' => $nom],
     );
 
+    $valeurSlug = static fn (string $groupe, string $slug): int => (int) $connection->scalar(
+        'SELECT v.`id` FROM `torrent_attribute_values` v
+         JOIN `torrent_attribute_groups` g ON g.`id` = v.`group_id`
+         WHERE g.`category_id` = :c AND g.`slug` = :g AND v.`slug` = :s',
+        ['c' => $series, 'g' => $groupe, 's' => $slug],
+    );
+
     $poser = static function (string $titre, array $valeurs) use ($connection, $series, $userId): int {
         $connection->execute(
             'INSERT INTO `torrents`
@@ -107,8 +114,12 @@ return static function (TestRunner $test): void {
         $poser('Pris.Test.S02.2024.VO.2160p.HDTV.H265', []);
         $premier = min($complet, $ambigu, $sansFiche, $dejaPris);
 
+        $codec = $poser('Codec.Test.S01.2024.VFF.2160p.WEB-DL-GRP', [$valeurSlug('codec-video', 'x265-hevc')]);
+        $premier = min($premier, $codec);
+
         $passe($premier);
 
+        $test->same('fiche avec codec vidéo : codec ajouté avant le groupe', 'Codec.Test.S01.2024.VFF.2160p.WEB-DL.x265-GRP', $titreDe($codec));
         $test->same('fiche claire : langue et source ajoutées', 'Complet.Test.S03.2024.VFF.2160p.WEB-DL.H265', $titreDe($complet));
         $test->same('complétion journalisée avec l\'ancien titre', 1, $journal($complet, 'torrent.title_completed'));
         $test->same(

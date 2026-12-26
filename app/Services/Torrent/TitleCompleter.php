@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Torrent;
 
+use AtlasTorrent\Services\Migration\LegacyCodecTags;
+
 /**
- * Ajoute à un titre vidéo la langue et la source que la fiche connaît déjà.
+ * Ajoute à un titre vidéo la langue, la source et les codecs que la fiche connaît déjà.
  *
  *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Profondeur.Audio.Codec-GROUPE
  *
@@ -15,6 +17,9 @@ namespace AtlasTorrent\Services\Torrent;
  * ce qu'on voulait ajouter. En cas de doute (plusieurs valeurs contradictoires
  * dans la fiche, résolution introuvable, titre écrit avec des espaces), rien
  * n'est ajouté : mieux vaut un titre incomplet qu'une étiquette fausse.
+ *
+ * Les codecs (audio commun puis vidéo, `LegacyCodecTags`) se glissent en fin de
+ * titre, juste avant le `-GROUPE`, et seulement quand le titre n'en nomme aucun.
  */
 final class TitleCompleter
 {
@@ -44,10 +49,17 @@ final class TitleCompleter
     /**
      * @param list<string> $languages Valeurs « Langue audio » de la fiche.
      * @param list<string> $sources Valeurs « Source » de la fiche.
+     * @param list<string> $videoCodecs Slugs « Codec vidéo » de la fiche.
+     * @param list<string> $audioCodecs Slugs « Codec audio » de la fiche.
      * @return string|null Le titre complété, ou null s'il n'y a rien à ajouter sans risque.
      */
-    public function complete(string $title, array $languages, array $sources): ?string
-    {
+    public function complete(
+        string $title,
+        array $languages,
+        array $sources,
+        array $videoCodecs = [],
+        array $audioCodecs = [],
+    ): ?string {
         $title = trim($title);
 
         if ($title === '' || str_contains($title, ' ')) {
@@ -58,7 +70,9 @@ final class TitleCompleter
         $langue = in_array('langue', $manque, true) ? $this->languageTag($languages) : null;
         $source = in_array('source', $manque, true) ? $this->sourceTag($sources) : null;
 
-        if ($langue === null && $source === null) {
+        $codecs = LegacyCodecTags::named($title) ? [] : LegacyCodecTags::tokens($videoCodecs, $audioCodecs);
+
+        if ($langue === null && $source === null && $codecs === []) {
             return null;
         }
 
@@ -99,7 +113,35 @@ final class TitleCompleter
             $complet = substr($complet, 0, $debut) . $langue . '.' . substr($complet, $debut);
         }
 
+        if ($codecs !== []) {
+            [$tete, $groupe] = $this->splitGroup($complet);
+            $complet = $tete . '.' . implode('.', $codecs) . $groupe;
+        }
+
         return $this->aboutit($complet, $langue !== null, $source !== null) ? $complet : null;
+    }
+
+    /**
+     * Sépare le `-GROUPE` final du reste. « WEB-DL » et « DTS-HD » ne sont pas
+     * des groupes : leur tiret fait partie d'une étiquette.
+     *
+     * @return array{0: string, 1: string} Le titre sans groupe, puis le groupe avec son tiret (ou '').
+     */
+    private function splitGroup(string $title): array
+    {
+        $morceaux = [];
+
+        if (preg_match('/^(.*)(-[A-Za-z0-9]+)$/', $title, $morceaux) !== 1) {
+            return [$title, ''];
+        }
+
+        $dernier = substr($morceaux[1], (int) strrpos($morceaux[1], '.') + 1);
+
+        if (in_array(strtoupper($dernier . $morceaux[2]), ['WEB-DL', 'DTS-HD', 'DTS-X', 'DTS-ES', 'DD-EX'], true)) {
+            return [$title, ''];
+        }
+
+        return [$morceaux[1], $morceaux[2]];
     }
 
     /** Le contrôle de nommage ne reproche-t-il plus ce qu'on vient d'ajouter ? */
