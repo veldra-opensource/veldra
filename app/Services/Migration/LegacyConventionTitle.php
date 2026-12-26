@@ -73,9 +73,11 @@ final class LegacyConventionTitle
      * Comme `build()`, mais dit aussi pourquoi le titre est gardé tel quel.
      *
      * @param array<string, array<int, string>> $grouped
+     * @param string $description Description de la fiche : sert à lire l'année d'un film dont le titre n'en porte pas,
+     *                            et la source quand la fiche SD en coche plusieurs.
      * @return array{title: string|null, reason: string|null}
      */
-    public static function diagnose(string $title, string $categorySlug, array $grouped, ?string $measured = null): array
+    public static function diagnose(string $title, string $categorySlug, array $grouped, ?string $measured = null, string $description = ''): array
     {
         $isSeries = $categorySlug === 'series';
 
@@ -94,7 +96,15 @@ final class LegacyConventionTitle
         if ($isSeries && preg_match(self::FULL_SERIES, trim($title), $found) === 1) {
             $full = true;
         } elseif (preg_match($pattern, trim($title), $found) !== 1) {
-            return self::refused('forme du titre non reconnue');
+            $year = $isSeries ? null : self::descriptionYear($description);
+
+            // Film dont le titre n'a pas d'année (« Kaamelott Premier volet ») : l'année
+            // de la description, écrite à la reprise, la fournit. Sans elle, un humain tranche.
+            if ($year === null || preg_match('/^[^()]+$/u', trim($title)) !== 1) {
+                return self::refused('forme du titre non reconnue');
+            }
+
+            $found = ['name' => trim($title), 'number' => $year];
         }
 
         if (preg_match('/\d\s*[&,]\s*\d/u', $found['name']) === 1) {
@@ -136,8 +146,16 @@ final class LegacyConventionTitle
         }
 
         $name = self::name($found['name']);
-        $source = self::only($sources, self::SOURCES);
         $standard = $resolutions === ['sd'];
+
+        // En SD la source est obligatoire : quand la fiche en coche plusieurs, celle que la
+        // description annonce l'emporte, si elle est parmi les cochées.
+        if ($standard && count($sources) > 1) {
+            $announced = self::descriptionSource($description);
+            $sources = $announced !== null && in_array($announced, $sources, true) ? [$announced] : $sources;
+        }
+
+        $source = self::only($sources, self::SOURCES);
         $resolution = self::only($resolutions, self::RESOLUTIONS);
 
         if ($name === '') {
@@ -187,6 +205,24 @@ final class LegacyConventionTitle
         $built = LegacyCodecTags::append($built, $grouped['codec-video'] ?? [], $grouped['codec-audio'] ?? []) ?? $built;
 
         return mb_strlen($built) <= 255 ? ['title' => $built, 'reason' => null] : self::refused('titre proposé trop long');
+    }
+
+    /** Année écrite « Première : 2005 » dans la description, ou null. */
+    private static function descriptionYear(string $description): ?string
+    {
+        return preg_match('/^\s*Premi[eè]re\s*:\s*((?:19|20)\d{2})\s*$/imu', $description, $found) === 1 ? $found[1] : null;
+    }
+
+    /** Slug de la source écrite « Source : WEBRip » dans la description, ou null si inconnue. */
+    private static function descriptionSource(string $description): ?string
+    {
+        if (preg_match('/^\s*Source\s*:\s*(.+?)\s*$/imu', $description, $found) !== 1) {
+            return null;
+        }
+
+        $key = strtolower((string) preg_replace('/[^A-Za-z]+/', '', $found[1]));
+
+        return ['webdl' => 'web-dl', 'webrip' => 'webrip', 'bluray' => 'bluray', 'bdrip' => 'bdrip', 'hdtv' => 'hdtv', 'dvdrip' => 'dvdrip'][$key] ?? null;
     }
 
     /** @return array{title: null, reason: string} */
