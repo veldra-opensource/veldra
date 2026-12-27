@@ -433,3 +433,35 @@
     left: var(--space-3);
     width: min(18rem, calc(100% - var(--space-6)));
 }
+
+/* Image jointe à un message : vignette bornée, l'original s'ouvre au clic. */
+.global-chat__image-link {
+    display: inline-block;
+    margin-top: var(--space-1);
+    max-width: 100%;
+}
+
+.global-chat__image {
+    display: block;
+    max-width: 100%;
+    max-height: 14rem;
+    width: auto;
+    height: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+}
+
+.global-chat__attach {
+    flex: 0 0 auto;
+    cursor: pointer;
+}
+
+.global-chat__attach:has(input:disabled) {
+    opacity: 0.5;
+    pointer-events: none;
+}
+
+.global-chat__attach:focus-within {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}

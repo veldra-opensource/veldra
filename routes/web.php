@@ -285,6 +285,7 @@ $router->get('/chat/salons', [ChatController::class, 'channels'])->setName('chat
 $router->get('/chat/nouveaux', [ChatController::class, 'news'])->setName('chat.news');
 $router->get('/chat/{channel:[a-z0-9-]+}/messages', [ChatController::class, 'messages'])->setName('chat.messages');
 $router->post('/chat/{channel:[a-z0-9-]+}', [ChatController::class, 'send'])->setName('chat.send');
+$router->get('/chat/image/{file:[a-f0-9]+\.webp}', [ChatController::class, 'image'])->setName('chat.image');
 $router->post('/chat/messages/{id:\d+}/supprimer', [ChatController::class, 'destroy'])->setName('chat.delete');
 $router->post('/chat/messages/{id:\d+}/reaction', [ChatController::class, 'react'])->setName('chat.react');
 $router->post('/chat/messages/{id:\d+}/signaler', [ChatController::class, 'report'])->setName('chat.report');

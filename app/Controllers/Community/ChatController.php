@@ -14,6 +14,7 @@ use AtlasTorrent\Core\Http\Response;
 use AtlasTorrent\Core\Session\SessionStore;
 use AtlasTorrent\Core\View\View;
 use AtlasTorrent\Services\AuthService;
+use AtlasTorrent\Services\Community\ChatAttachmentService;
 use AtlasTorrent\Services\Community\ChatModerationService;
 use AtlasTorrent\Services\Community\ChatService;
 
@@ -28,6 +29,7 @@ final class ChatController extends Controller
         private readonly AuthService $auth,
         private readonly ChatService $chat,
         private readonly ChatModerationService $moderation,
+        private readonly ChatAttachmentService $images,
     ) {
         parent::__construct($view, $session);
     }
@@ -88,7 +90,27 @@ final class ChatController extends Controller
                 $this->userId(),
                 (string) $request->route('channel'),
                 $request->string('content'),
+                $request->files('image')[0] ?? null,
             ),
+        ]);
+    }
+
+    /**
+     * Sert une image du chat. Réservé aux membres connectés (route protégée) ;
+     * le nom est vérifié contre la base, jamais utilisé tel quel comme chemin.
+     */
+    public function image(Request $request): Response
+    {
+        try {
+            $path = $this->images->pathFor((string) $request->route('file'));
+        } catch (NotFoundException) {
+            return new Response('Image introuvable', 404);
+        }
+
+        return new Response((string) @file_get_contents($path), 200, [
+            'Content-Type' => 'image/webp',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, max-age=86400',
         ]);
     }
 

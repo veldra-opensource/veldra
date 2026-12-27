@@ -195,6 +195,20 @@ return (static function (string $basePath): Application {
         ),
     );
 
+    // Images du chat global des membres : même pipeline WebP, dossier dédié.
+    $container->singleton(
+        \AtlasTorrent\Services\Community\ChatAttachmentService::class,
+        static fn (Container $c): \AtlasTorrent\Services\Community\ChatAttachmentService => new \AtlasTorrent\Services\Community\ChatAttachmentService(
+            $c->make(\AtlasTorrent\Repositories\ChatAttachmentRepository::class),
+            new \AtlasTorrent\Core\Media\ImageOptimizer(
+                $basePath . '/storage/uploads/chat',
+                (array) $config->get('site.uploads.chat', []),
+            ),
+            $config,
+            $basePath . '/storage/uploads/chat',
+        ),
+    );
+
     // Sauvegarde : son chemin est un scalaire. Liée ici aussi pour que l'écran
     // d'état du staff puisse la lister comme les autres tâches.
     $container->singleton(

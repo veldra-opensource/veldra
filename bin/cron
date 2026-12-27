@@ -149,6 +149,20 @@ $container->singleton(
     ),
 );
 
+// Images du chat global : la purge de rétention retire aussi leurs fichiers.
+$container->singleton(
+    \AtlasTorrent\Services\Community\ChatAttachmentService::class,
+    static fn (Container $c): \AtlasTorrent\Services\Community\ChatAttachmentService => new \AtlasTorrent\Services\Community\ChatAttachmentService(
+        $c->make(\AtlasTorrent\Repositories\ChatAttachmentRepository::class),
+        new \AtlasTorrent\Core\Media\ImageOptimizer(
+            $basePath . '/storage/uploads/chat',
+            (array) $config->get('site.uploads.chat', []),
+        ),
+        $config,
+        $basePath . '/storage/uploads/chat',
+    ),
+);
+
 // Pas de visiteur en ligne de commande : le quota par session du
 // téléchargement des affiches n'a rien à retenir d'une exécution à l'autre,
 // mais le contrat doit être satisfait pour que la tâche se construise.

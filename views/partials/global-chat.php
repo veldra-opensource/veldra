@@ -38,6 +38,11 @@ $chatMaximisee = $chatSize !== 'normal';
 
         <form class="global-chat__form" data-chat-form>
             <label class="sr-only" for="global-chat-input">Votre message</label>
+            <label class="button button--small global-chat__attach" title="Envoyer une image">
+                <?= $view->include('components.icon', ['name' => 'image', 'class' => 'button__icon']) ?>
+                <span class="sr-only">Envoyer une image</span>
+                <input class="sr-only" type="file" accept="image/jpeg,image/png,image/gif,image/webp" data-chat-image>
+            </label>
             <input class="field__input global-chat__input" id="global-chat-input" type="text"
                    maxlength="500" autocomplete="off" placeholder="Écrire un message…" data-chat-input>
             <button class="button button--primary button--small" type="submit">Envoyer</button>
