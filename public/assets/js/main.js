@@ -18,6 +18,7 @@ import { initRankings } from './rankings.js';
 import { initUpload } from './upload.js';
 import { initTitleAdvice } from './title-advice.js';
 import { initUploadVersions } from './upload-versions.js';
+import { initTorrentFilters } from './torrent-filters.js';
 import { initTmdbPanel } from './torrent-edit.js';
 import { initChatAlerts } from './chat-alerts.js';
 import { initCoverViewer } from './cover-viewer.js';
@@ -61,6 +62,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initUpload();
     initTitleAdvice();
     initUploadVersions();
+    initTorrentFilters();
     initTmdbPanel();
     initGlobalChat();
     initChatAlerts();

@@ -77,8 +77,7 @@ final class TorrentController extends Controller
         // « Masquer mes envois » : réservé aux membres connectés, sans quoi le
         // filtre n'aurait personne à écarter.
         $userId = (int) $this->auth->id();
-        $masquerMesEnvois = $userId > 0
-            && in_array($request->string('masquer_mes_envois'), ['1', 'true', 'oui'], true);
+        $masquerMesEnvois = $this->hideOwnUploads($request, $userId);
 
         if ($masquerMesEnvois) {
             $filtres['exclude_uploader_id'] = $userId;
@@ -150,6 +149,34 @@ final class TorrentController extends Controller
         }
 
         return $demandee;
+    }
+
+    /**
+     * Faut-il cacher les torrents publiés par le membre ?
+     *
+     * Le formulaire de filtres envoie `filtres=1` : son état (case cochée ou
+     * non) fait alors foi et devient la préférence du membre, reprise à la
+     * visite suivante. Sans formulaire (menu, pagination, pastilles de
+     * catégorie), un `masquer_mes_envois` explicite dans l'URL reste valable
+     * pour un lien partagé ; à défaut, on reprend la préférence enregistrée.
+     */
+    private function hideOwnUploads(Request $request, int $userId): bool
+    {
+        if ($userId <= 0) {
+            return false;
+        }
+
+        $demande = in_array($request->string('masquer_mes_envois'), ['1', 'true', 'oui'], true);
+
+        if ($request->query('filtres') !== null) {
+            if ($this->preferences->enabled($userId, 'display.hide_own_uploads') !== $demande) {
+                $this->preferences->set($userId, 'display.hide_own_uploads', $demande ? '1' : '0');
+            }
+
+            return $demande;
+        }
+
+        return $demande || $this->preferences->enabled($userId, 'display.hide_own_uploads');
     }
 
     public function show(Request $request): Response

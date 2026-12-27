@@ -139,6 +139,8 @@ $categoryUrl = static fn (string $slug): string => '/torrents?' . http_build_que
 <?php endif; ?>
 
 <form class="torrent-filters" method="get" action="/torrents" role="search">
+    <?php // Marque un envoi du formulaire : l'état des cases fait alors foi (et est retenu). ?>
+    <input type="hidden" name="filtres" value="1">
     <label class="sr-only" for="torrent-q">Rechercher un torrent</label>
     <input class="field__input torrent-filters__input" type="search" id="torrent-q" name="q"
            value="<?= e($query) ?>" placeholder="Rechercher un torrent…">

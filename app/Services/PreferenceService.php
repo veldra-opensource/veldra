@@ -174,6 +174,12 @@ final class PreferenceService
             'type' => 'bool', 'default' => '0', 'group' => 'display',
             'label' => 'Masquer le contenu adulte',
         ],
+        // Retenue comme la présentation du catalogue : c'est un réglage de
+        // présentation, pas un historique. Le bouton du catalogue l'enregistre.
+        'display.hide_own_uploads' => [
+            'type' => 'bool', 'default' => '0', 'group' => 'display',
+            'label' => 'Masquer mes envois dans le catalogue',
+        ],
         'display.show_chat' => [
             'type' => 'bool', 'default' => '1', 'group' => 'display',
             'label' => 'Afficher le chat',
