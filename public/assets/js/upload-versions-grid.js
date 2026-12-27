@@ -80,7 +80,7 @@ function versionDansCase(version) {
 
     const detail = document.createElement('span');
     detail.className = 'version-grid__detail';
-    detail.textContent = `${formatBytes(version.size_bytes)} · ${version.seeders} seed`
+    detail.textContent = `fiche n\u00b0${version.id} · ${formatBytes(version.size_bytes)} · ${version.seeders} seed`
         + (version.status === 'pending' ? ' · en attente' : '');
 
     ligne.append(lien, detail);
@@ -88,11 +88,19 @@ function versionDansCase(version) {
     return ligne;
 }
 
-const LIBELLES_ETAT = {
-    taken: 'Place prise',
-    maybe: 'Dépend de la langue',
-    open: 'Libre dans ta langue',
-};
+function libelleEtat(etat, mesLangues) {
+    const langues = mesLangues.join(' / ');
+
+    if (etat === 'taken') {
+        return `Place prise en ${langues}`;
+    }
+
+    if (etat === 'open') {
+        return `Place libre en ${langues}`;
+    }
+
+    return 'Choisissez votre langue pour savoir';
+}
 
 /**
  * État d'une case : free (vide), taken (même langue : refusé), open (occupée
@@ -193,20 +201,28 @@ export function construireGrille(versions, formulaire) {
             }
 
             if (etat === 'free') {
-                caseEl.textContent = choisie ? 'Ta version : place libre' : 'Libre';
+                caseEl.textContent = choisie ? 'Vous pouvez publier ici' : 'Libre';
             } else {
                 const statut = document.createElement('strong');
                 statut.className = 'version-grid__status';
-                statut.textContent = LIBELLES_ETAT[etat];
-                caseEl.append(statut);
+                statut.textContent = libelleEtat(etat, mesLangues);
+                const legende = document.createElement('span');
+                legende.className = 'version-grid__detail';
+                legende.textContent = 'Déjà en ligne :';
+                caseEl.append(statut, legende);
                 occupants.forEach((v) => caseEl.append(versionDansCase(v)));
             }
 
             if (choisie && etat === 'taken') {
                 const alerte = document.createElement('strong');
                 alerte.className = 'version-grid__alert';
-                alerte.textContent = 'L\u2019envoi sera refusé';
-                caseEl.prepend(alerte);
+                alerte.textContent = 'Envoi refusé : changez de langue, de source ou de résolution';
+                caseEl.append(alerte);
+            } else if (choisie && etat === 'open') {
+                const ok = document.createElement('strong');
+                ok.className = 'version-grid__ok';
+                ok.textContent = 'Vous pouvez publier ici';
+                caseEl.append(ok);
             }
 
             grille.append(caseEl);
