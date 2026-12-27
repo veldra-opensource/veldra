@@ -88,10 +88,52 @@ function versionDansCase(version) {
     return ligne;
 }
 
+const LIBELLES_ETAT = {
+    taken: 'Place prise',
+    maybe: 'Dépend de la langue',
+    open: 'Libre dans ta langue',
+};
+
+/**
+ * État d'une case : free (vide), taken (même langue : refusé), open (occupée
+ * mais pas dans ta langue : libre pour toi) ou maybe (la langue n'est pas encore
+ * choisie, on ne peut pas trancher). Le serveur reste juge ; ceci prévient.
+ */
+function etatDeLaCase(occupants, mesLangues) {
+    if (occupants.length === 0) {
+        return 'free';
+    }
+
+    if (mesLangues.length === 0) {
+        return 'maybe';
+    }
+
+    const prise = occupants.some((v) => {
+        const leurs = v.labels?.[LANGUE] ?? [];
+
+        return mesLangues.some((langue) => leurs.includes(langue));
+    });
+
+    return prise ? 'taken' : 'open';
+}
+
+function legende() {
+    const liste = document.createElement('ul');
+    liste.className = 'version-grid__legend';
+    [['free', 'Libre'], ['maybe', 'À préciser (langue)'], ['taken', 'Prise']].forEach(([etat, texte]) => {
+        const item = document.createElement('li');
+        item.className = `version-grid__legend-item version-grid__legend-item--${etat}`;
+        item.textContent = texte;
+        liste.append(item);
+    });
+
+    return liste;
+}
+
 /**
  * @param {Array<object>} versions Versions de l'œuvre, avec leurs libellés.
  * @param {HTMLFormElement} formulaire Pour lire les choix en cours.
- * @returns {HTMLElement|null} La grille, ou null s'il n'y a rien à placer.
+ * @returns {HTMLElement|null} La grille (avec sa légende), ou null s'il n'y a rien à placer.
  */
 export function construireGrille(versions, formulaire) {
     const placees = versions.filter(placeComplete);
@@ -100,15 +142,22 @@ export function construireGrille(versions, formulaire) {
         return null;
     }
 
-    const rangs = unique([...proposes(formulaire, LIGNES), ...placees.flatMap((v) => v.labels[LIGNES])]);
-    const sources = unique([...proposes(formulaire, COLONNES), ...placees.flatMap((v) => v.labels[COLONNES])]);
     const maResolution = coches(formulaire, LIGNES);
     const maSource = coches(formulaire, COLONNES);
+    // Seules les lignes et colonnes utiles : celles où une version existe et
+    // celles que le membre a cochées. Toutes les afficher donnerait une grille
+    // de quinze colonnes, illisible, faite presque uniquement de cases libres.
+    const rangsUtiles = new Set([...placees.flatMap((v) => v.labels[LIGNES]), ...maResolution]);
+    const sourcesUtiles = new Set([...placees.flatMap((v) => v.labels[COLONNES]), ...maSource]);
+    const rangs = unique([...proposes(formulaire, LIGNES), ...placees.flatMap((v) => v.labels[LIGNES])])
+        .filter((nom) => rangsUtiles.has(nom));
+    const sources = unique([...proposes(formulaire, COLONNES), ...placees.flatMap((v) => v.labels[COLONNES])])
+        .filter((nom) => sourcesUtiles.has(nom));
     const mesLangues = coches(formulaire, LANGUE);
 
     const grille = document.createElement('div');
     grille.className = 'version-grid';
-    grille.dataset.cols = String(Math.min(sources.length, 8));
+    grille.dataset.cols = String(sources.length);
     grille.setAttribute('role', 'table');
     grille.setAttribute('aria-label', 'Versions déjà présentes, par résolution et source');
 
@@ -135,34 +184,38 @@ export function construireGrille(versions, formulaire) {
             const caseEl = document.createElement('div');
             caseEl.className = 'version-grid__cell';
             const choisie = maResolution.includes(rang) && maSource.includes(source);
+            const etat = etatDeLaCase(occupants, mesLangues);
 
-            if (occupants.length === 0) {
-                caseEl.classList.add('version-grid__cell--free');
-                caseEl.textContent = choisie ? 'Ta version : place libre' : 'Libre';
-            } else {
-                occupants.forEach((v) => caseEl.append(versionDansCase(v)));
-            }
+            caseEl.classList.add(`version-grid__cell--${etat}`);
 
             if (choisie) {
                 caseEl.classList.add('version-grid__cell--mine');
-                const prise = occupants.some((v) => {
-                    const leurs = v.labels?.[LANGUE] ?? [];
+            }
 
-                    return mesLangues.length > 0 && mesLangues.some((langue) => leurs.includes(langue));
-                });
+            if (etat === 'free') {
+                caseEl.textContent = choisie ? 'Ta version : place libre' : 'Libre';
+            } else {
+                const statut = document.createElement('strong');
+                statut.className = 'version-grid__status';
+                statut.textContent = LIBELLES_ETAT[etat];
+                caseEl.append(statut);
+                occupants.forEach((v) => caseEl.append(versionDansCase(v)));
+            }
 
-                if (prise) {
-                    caseEl.classList.add('version-grid__cell--taken');
-                    const alerte = document.createElement('strong');
-                    alerte.className = 'version-grid__alert';
-                    alerte.textContent = 'Place prise : l\u2019envoi sera refusé';
-                    caseEl.prepend(alerte);
-                }
+            if (choisie && etat === 'taken') {
+                const alerte = document.createElement('strong');
+                alerte.className = 'version-grid__alert';
+                alerte.textContent = 'L\u2019envoi sera refusé';
+                caseEl.prepend(alerte);
             }
 
             grille.append(caseEl);
         });
     });
 
-    return grille;
+    const enveloppe = document.createElement('div');
+    enveloppe.className = 'version-grid-wrap';
+    enveloppe.append(legende(), grille);
+
+    return enveloppe;
 }
