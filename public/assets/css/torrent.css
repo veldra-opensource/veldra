@@ -2542,6 +2542,10 @@ a.torrent-attrs__value:hover {
     color: var(--color-danger);
 }
 
+.version-grid__ok {
+    color: var(--color-success);
+}
+
 .version-grid__legend {
     display: flex;
     flex-wrap: wrap;

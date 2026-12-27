@@ -81,11 +81,12 @@ function afficher(zone, formulaire, versions, provisoire, label) {
     if (versions.length > 0) {
         const note = document.createElement('p');
         note.className = 'upload__versions-note';
+        const regle = 'Une place, c\u2019est une résolution, une source et une langue. '
+            + 'Vert : vous pouvez publier. Rouge : place prise, l\u2019envoi sera refusé. '
+            + 'Orange : choisissez votre langue pour le savoir.';
         note.textContent = provisoire
-            ? 'Correspondance proposée : choisissez-la ci-dessous pour la confirmer. '
-                + 'Une place prise (même résolution, source et langue) refuse l\u2019envoi.'
-            : 'Une place, c\u2019est une résolution, une source et une langue. '
-                + 'Une place déjà prise refuse l\u2019envoi : choisissez une place libre.';
+            ? `Correspondance proposée : choisissez-la ci-dessous pour la confirmer. ${regle}`
+            : regle;
         contenu.push(note);
 
         const grille = construireGrille(versions, formulaire);
