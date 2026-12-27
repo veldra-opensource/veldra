@@ -189,7 +189,7 @@ $action = $isEdit
     <section class="card staff-team__section staff-team__section--danger">
         <h2 class="page__title staff-team__subtitle">Zone dangereuse</h2>
         <p class="field__hint">Supprimer la team retire sa composition ; ses torrents sont conservés, détachés de la team.</p>
-        <form method="post" action="/moderation/teams/<?= (int) $team['id'] ?>/supprimer" onsubmit="return confirm('Supprimer définitivement cette team ?');">
+        <form method="post" action="/moderation/teams/<?= (int) $team['id'] ?>/supprimer" data-confirm="Supprimer définitivement cette team ?">
             <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
             <button class="button button--danger" type="submit">Supprimer la team</button>
         </form>

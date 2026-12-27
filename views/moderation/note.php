@@ -28,7 +28,7 @@ $view->start('content');
         </p>
     </div>
     <form method="post" action="/moderation/notes/<?= e((string) $note['id']) ?>/supprimer"
-          onsubmit="return confirm('Supprimer cette note ?')">
+          data-confirm="Supprimer cette note ?">
         <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
         <button class="button button--danger button--small" type="submit">Supprimer</button>
     </form>

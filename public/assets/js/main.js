@@ -8,7 +8,7 @@
 import { initKeyRegeneration } from './keys.js';
 import { initDisplayPreferences } from './display-prefs.js';
 import { initTheme } from './theme.js';
-import { applyDataDrivenStyles, initColorSync, initConfirmations, initDropdowns, initSearchShortcut, initSecrets, initSidebar, initSidebarCollapse } from './ui.js';
+import { applyDataDrivenStyles, initAutoSubmit, initColorSync, initConfirmations, initDropdowns, initSearchShortcut, initSecrets, initSidebar, initSidebarCollapse } from './ui.js';
 import { initDashboard } from './dashboard.js';
 import { initForum } from './forum.js';
 import { initMessageReplies } from './messages-thread.js';
@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
     applyDataDrivenStyles();
     initDropdowns();
     initConfirmations();
+    initAutoSubmit();
     initSidebar();
     initSidebarCollapse();
     initSearchShortcut();
