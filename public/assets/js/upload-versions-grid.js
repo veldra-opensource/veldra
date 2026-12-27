@@ -11,6 +11,29 @@ const LIGNES = 'resolution';
 const COLONNES = 'source';
 const LANGUE = 'langue-audio';
 
+/**
+ * Résolutions possibles pour certaines sources. Un UHD BluRay est en 2160p, un
+ * DVD n'est jamais en HD : afficher ces cases comme « libres » inviterait à
+ * déposer quelque chose qui n'existe pas. Les autres sources ne sont pas
+ * limitées (un BDRip ou un WEBRip peut être de toute résolution).
+ */
+const HD = ['4K / 2160p', '1440p', '1080p', '1080i', '720p'];
+const SD = ['576p', '480p', 'SD'];
+const RESOLUTIONS_POSSIBLES = {
+    'UHD BluRay': ['4K / 2160p'],
+    'BluRay Remux': ['4K / 2160p', '1080p', '1080i'],
+    BluRay: HD,
+    DVD: SD,
+    DVDRip: SD,
+};
+
+/** Faux seulement pour une combinaison qui n'existe pas et que personne n'a déposée. */
+function combinaisonPossible(rang, source) {
+    const permises = RESOLUTIONS_POSSIBLES[source];
+
+    return permises === undefined || permises.includes(rang);
+}
+
 function formatBytes(octets) {
     const unites = ['o', 'Ko', 'Mo', 'Go', 'To'];
     let valeur = octets;
@@ -193,6 +216,17 @@ export function construireGrille(versions, formulaire) {
             caseEl.className = 'version-grid__cell';
             const choisie = maResolution.includes(rang) && maSource.includes(source);
             const etat = etatDeLaCase(occupants, mesLangues);
+
+            // Case inexistante : on ne la propose pas, sauf si une version s'y
+            // trouve déjà ou si le membre l'a lui-même cochée.
+            if (occupants.length === 0 && !choisie && !combinaisonPossible(rang, source)) {
+                caseEl.classList.add('version-grid__cell--na');
+                caseEl.textContent = '\u2014';
+                caseEl.title = 'Cette combinaison n\u2019existe pas';
+                grille.append(caseEl);
+
+                return;
+            }
 
             caseEl.classList.add(`version-grid__cell--${etat}`);
 

@@ -2528,6 +2528,15 @@ a.torrent-attrs__value:hover {
     box-shadow: 0 0 0 2px var(--color-accent);
 }
 
+.version-grid__cell--na {
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+    background: transparent;
+    color: var(--color-text-muted);
+    opacity: 0.5;
+}
+
 .version-grid__status {
     font-size: 0.75rem;
     text-transform: uppercase;
