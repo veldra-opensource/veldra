@@ -93,21 +93,21 @@ $view->start('content');
                             <?php endif; ?>
                             <?php if ($event['state'] === 'running' || $event['state'] === 'passed') : ?>
                                 <form method="post" action="/moderation/evenements/<?= (int) $event['id'] ?>/cloturer"
-                                      onsubmit="return confirm('Clôturer ce concours ? Les prix seront versés automatiquement.');">
+                                      data-confirm="Clôturer ce concours ? Les prix seront versés automatiquement.">
                                     <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
                                     <button class="button button--ghost button--small" type="submit">Clôturer</button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($event['state'] !== 'cancelled' && $event['state'] !== 'finished') : ?>
                                 <form method="post" action="/moderation/evenements/<?= (int) $event['id'] ?>/annuler"
-                                      onsubmit="return confirm('Annuler ce concours ? Aucun prix ne sera versé.');">
+                                      data-confirm="Annuler ce concours ? Aucun prix ne sera versé.">
                                     <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
                                     <button class="button button--ghost button--small" type="submit">Annuler</button>
                                 </form>
                             <?php endif; ?>
                             <?php if ($event['state'] === 'cancelled' || $event['state'] === 'upcoming') : ?>
                                 <form method="post" action="/moderation/evenements/<?= (int) $event['id'] ?>/supprimer"
-                                      onsubmit="return confirm('Supprimer définitivement cet événement ?');">
+                                      data-confirm="Supprimer définitivement cet événement ?">
                                     <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
                                     <button class="button button--danger button--small" type="submit">Supprimer</button>
                                 </form>

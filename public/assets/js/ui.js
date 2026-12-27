@@ -23,6 +23,29 @@ export function initConfirmations() {
             }
         });
     });
+
+    // Bouton d'envoi qui porte lui-même la question : un formulaire peut avoir
+    // plusieurs boutons dont un seul est dangereux (maintenance, bannissement).
+    // La confirmation se pose sur le clic, avant l'envoi du formulaire.
+    document.querySelectorAll('button[data-confirm]').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            if (!window.confirm(button.dataset.confirm ?? 'Confirmer ?')) {
+                event.preventDefault();
+            }
+        });
+    });
+}
+
+/**
+ * Liste déroulante qui applique son choix d'un clic.
+ *
+ * Remplace `onchange="this.form.submit()"` : la CSP interdit tout script en
+ * ligne, le navigateur ignorait donc l'attribut sans rien dire.
+ */
+export function initAutoSubmit() {
+    document.querySelectorAll('select[data-autosubmit]').forEach((select) => {
+        select.addEventListener('change', () => select.form?.requestSubmit());
+    });
 }
 
 export function initDropdowns() {

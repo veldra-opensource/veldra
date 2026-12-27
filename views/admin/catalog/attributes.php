@@ -56,7 +56,7 @@ $valueAction = $editionValue === null
 <form class="form form--inline" method="get" action="/administration/catalogue/attributs" role="search">
     <div class="field">
         <label class="field__label" for="attr-categorie">Catégorie</label>
-        <select class="field__input" id="attr-categorie" name="categorie" onchange="this.form.submit()">
+        <select class="field__input" id="attr-categorie" name="categorie" data-autosubmit>
             <?php foreach ($categories as $category) : ?>
                 <option value="<?= e((string) $category['id']) ?>" <?= $category_id === (int) $category['id'] ? 'selected' : '' ?>>
                     <?= e($category['name']) ?>

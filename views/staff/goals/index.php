@@ -80,7 +80,7 @@ $view->start('content');
                                 </button>
                             </form>
                             <form method="post" action="/moderation/objectifs/<?= (int) $goal['id'] ?>/supprimer"
-                                  onsubmit="return confirm('Supprimer cet objectif ?');">
+                                  data-confirm="Supprimer cet objectif ?">
                                 <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
                                 <button class="button button--danger button--small" type="submit">Supprimer</button>
                             </form>
