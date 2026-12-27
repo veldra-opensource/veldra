@@ -1323,6 +1323,10 @@ https://votre-site/api/v1/torznab
 La clé d'API est le jeton personnel du membre (préfixe `atlas_`), à saisir
 dans le champ « API Key » de Radarr/Sonarr.
 
+Prowlarr (indexeur « Generic Torznab ») ajoute `/api` à l'adresse saisie : le site répond
+aussi sur `/api/v1/torznab/api`, avec le même comportement. Dans Prowlarr, saisir
+`https://votre-site/api/v1/torznab`.
+
 Actions supportées :
 
 - `t=caps` — capacités de l'indexeur (catégories, types de recherche)

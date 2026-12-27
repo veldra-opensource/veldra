@@ -66,6 +66,8 @@ $router->group(
         // Torznab : le point d'entrée qu'utilisent Radarr et Sonarr. Une seule
         // URL, le paramètre `t` décrit l'action (caps, search, movie, tvsearch).
         $router->get('/torznab', [TorznabController::class, 'index'])->setName('api.v1.torznab');
+        // Prowlarr (Generic Torznab) ajoute lui-même `/api` à l'adresse saisie.
+        $router->get('/torznab/api', [TorznabController::class, 'index'])->setName('api.v1.torznab.prowlarr');
         $router->get('/torznab/download', [TorznabController::class, 'download'])->setName('api.v1.torznab.download');
     },
 );

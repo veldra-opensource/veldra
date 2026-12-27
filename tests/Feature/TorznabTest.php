@@ -326,6 +326,11 @@ return static function (TestRunner $test): void {
 
     $test->same('sans apikey : 401', 401, $repVide->status());
 
+    // Prowlarr (Generic Torznab) ajoute `/api` à l'adresse saisie : les deux chemins doivent répondre.
+    $routesApi = (string) file_get_contents($basePath . '/routes/api.php');
+    $test->assert('route /torznab', str_contains($routesApi, "get('/torznab', [TorznabController::class, 'index'])"));
+    $test->assert('route /torznab/api (Prowlarr)', str_contains($routesApi, "get('/torznab/api', [TorznabController::class, 'index'])"));
+
     // --- Nettoyage -----------------------------------------------------------
     $connection->execute(
         'DELETE FROM `torrents` WHERE `id` IN (:a, :b, :c)',
