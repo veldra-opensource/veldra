@@ -68,12 +68,13 @@ foreach (array_slice($argv, 1) as $argument) {
     }
 }
 
+// Le démarrage charge l'autoloader : il doit précéder tout usage de Fix::TYPES.
+$connection = require __DIR__ . '/titles-boot.php';
+
 if (($member > 0) === ($ids !== []) || !isset(Fix::TYPES[$type]) || $by === '' || $confidences === []) {
     fwrite(STDERR, "Usage : php bin/sheets-fix (--member=ID | --ids=ID,ID,…) --type=resolution|source --by=PSEUDO [--confiance=sûr,probable,à confirmer] [--de=SLUG] [--vers=SLUG] [--limit=N] [--tous] [--write] [--undo]\n");
     exit(2);
 }
-
-$connection = require __DIR__ . '/titles-boot.php';
 
 $staff = (new UserRepository($connection))->findByUsername($by);
 
