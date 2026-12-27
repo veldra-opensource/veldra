@@ -380,6 +380,14 @@ Gagnée par :
 - récompenses
 - participation
 
+Paliers quotidiens du seed : les points de seed (et de seed rare) gagnés dans
+la journée (points bruts, avant amortissement) comptent au taux plein jusqu'à `bonus.daily_full_limit` (2000 par
+défaut), à `bonus.daily_half_percent` % (50) jusqu'à `bonus.daily_half_limit`
+(5000), puis à `bonus.daily_over_percent` % (10). Le compteur repart à minuit
+(heure de la base) ; `bonus.daily_tiers_enabled` coupe le mécanisme. Un gain
+amorti à zéro avance quand même la base de seed. Ne s'applique qu'aux gains à
+venir. Voir `Services/Bonus/DailyTiers`.
+
 Utilisable pour :
 
 - bonus ratio : conversion de points en upload crédité sur la page

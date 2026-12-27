@@ -84,6 +84,11 @@ return static function (Connection $connection): int {
         ['bonus.seed_rate_per_hour', '1', 'string', 'bonus', 0, 'Points bonus par heure de seed'],
         ['bonus.reputation_cap', '200', 'integer', 'bonus', 0, 'Réputation au-delà de laquelle le multiplicateur de bonus plafonne'],
         ['bonus.points_per_gb', '10', 'integer', 'bonus', 0, 'Points bonus requis pour un giga-octet d\'upload crédité'],
+        ['bonus.daily_tiers_enabled', '1', 'boolean', 'bonus', 0, 'Paliers quotidiens des points de seed activés'],
+        ['bonus.daily_full_limit', '2000', 'integer', 'bonus', 0, 'Points de seed par jour comptés au taux plein'],
+        ['bonus.daily_half_limit', '5000', 'integer', 'bonus', 0, 'Points de seed par jour au-delà desquels le taux tombe au dernier palier'],
+        ['bonus.daily_half_percent', '50', 'integer', 'bonus', 0, 'Part (en %) des points comptée entre les deux seuils quotidiens'],
+        ['bonus.daily_over_percent', '10', 'integer', 'bonus', 0, 'Part (en %) des points comptée au-delà du second seuil quotidien'],
 
         // Prime au seed rare : seeder un torrent que presque plus personne ne
         // partage rapporte davantage. C'est le levier le plus direct pour
