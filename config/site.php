@@ -71,6 +71,14 @@ return [
             'quality' => 80,
             'cleanup_orphan_days' => 1,
         ],
+        // Images du chat global des membres : même pipeline WebP, dossier dédié.
+        // Les images partent avec leur message (rétention du chat).
+        'chat' => [
+            'max_bytes' => 5 * 1024 * 1024,
+            'mimes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+            'max_dimension' => 1280,
+            'quality' => 80,
+        ],
         // Images du chat staff : même pipeline WebP, dossier dédié.
         // Rétention maximale 14 jours — messages ET images supprimés.
         'staff-chat' => [

@@ -8,6 +8,7 @@ use AtlasTorrent\Core\Config;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Exceptions\HttpException;
 use AtlasTorrent\Core\Exceptions\NotFoundException;
+use AtlasTorrent\Core\Exceptions\UploadException;
 use AtlasTorrent\Core\Security\RateLimiter;
 use AtlasTorrent\Core\Text\Markdown;
 use AtlasTorrent\Repositories\ChatMuteRepository;
@@ -53,6 +54,10 @@ final class ChatService
     /** Un appel au staff par membre et par quart d'heure : au-delà, c'est du harcèlement. */
     private const STAFF_CALL_WINDOW = 900;
 
+    /** Au plus 3 images par membre et par tranche de 5 minutes : une image pèse plus qu'une ligne. */
+    private const IMAGE_MAX = 3;
+    private const IMAGE_WINDOW = 300;
+
     public const MODERATE_PERMISSION = 'forum.moderate';
     private const POST_PERMISSION = 'forum.reply';
 
@@ -67,6 +72,7 @@ final class ChatService
         private readonly ?UserRepository $users = null,
         private readonly ?NotificationService $notifications = null,
         private readonly ?Markdown $markdown = null,
+        private readonly ?ChatAttachmentService $images = null,
     ) {
     }
 
@@ -106,7 +112,9 @@ final class ChatService
             'latest' => $latest,
             'count' => $nouveaux['count'],
             'author' => $dernier === null ? null : (string) $dernier['username'],
-            'text' => $dernier === null ? null : mb_substr(trim((string) $dernier['content']), 0, 120),
+            'text' => $dernier === null ? null : (trim((string) $dernier['content']) === ''
+                ? '📷 Image'
+                : mb_substr(trim((string) $dernier['content']), 0, 120)),
         ];
     }
 
@@ -178,10 +186,11 @@ final class ChatService
     }
 
     /**
+     * @param array<string, mixed>|null $image Entrée $_FILES d'une image jointe, non fiable.
      * @return array<string, mixed> Le message tel qu'affiché.
-     * @throws ForbiddenException|HttpException|NotFoundException
+     * @throws ForbiddenException|HttpException|NotFoundException|UploadException
      */
-    public function post(int $userId, string $slug, string $content): array
+    public function post(int $userId, string $slug, string $content, ?array $image = null): array
     {
         $this->assertCanSpeak($userId);
         $salon = $this->channel($slug);
@@ -190,7 +199,7 @@ final class ChatService
         // de chat tient sur une ligne.
         $texte = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', ' ', $content));
 
-        if ($texte === '') {
+        if ($texte === '' && $image === null) {
             throw new HttpException(422, 'Le message est vide.');
         }
 
@@ -205,7 +214,13 @@ final class ChatService
         }
 
         $this->limiter->hit($cle, self::FLOOD_WINDOW);
+        $envoi = $image === null ? null : $this->prepareImage($userId, $image);
         $id = $this->chat->post((int) $salon['id'], $userId, $texte);
+
+        if ($envoi !== null) {
+            $this->images?->attach($id, $envoi);
+        }
+
         $message = $this->present($this->chat->after((int) $salon['id'], $id - 1, 1), $userId)[0];
 
         $this->notifyMentions($texte, $userId, (string) $message['author'], $salon, $id);
@@ -247,6 +262,7 @@ final class ChatService
             throw new ForbiddenException('Vous ne pouvez pas supprimer ce message.');
         }
 
+        $this->images?->removeFileOf($messageId);
         $this->chat->deleteMessage($messageId);
     }
 
@@ -263,8 +279,35 @@ final class ChatService
     public function purge(): int
     {
         $this->mutes->purgeExpired();
+        $this->images?->removeFilesOlderThan($this->retentionDays());
+        $supprimes = $this->chat->purgeOlderThan($this->retentionDays());
+        $this->images?->purgeOrphans();
 
-        return $this->chat->purgeOlderThan($this->retentionDays());
+        return $supprimes;
+    }
+
+    /**
+     * Contrôle et recompresse l'image jointe, avec sa propre limite d'envoi.
+     *
+     * @param array<string, mixed> $image
+     * @return array{filename: string, width: int, height: int}
+     * @throws HttpException|UploadException
+     */
+    private function prepareImage(int $userId, array $image): array
+    {
+        if ($this->images === null) {
+            throw new HttpException(422, 'Les images ne sont pas disponibles.');
+        }
+
+        $cle = 'chat-image:' . $userId;
+
+        if ($this->limiter->tooManyAttempts($cle, self::IMAGE_MAX)) {
+            throw new HttpException(429, 'Trop d’images d’un coup : patientez quelques minutes.');
+        }
+
+        $this->limiter->hit($cle, self::IMAGE_WINDOW);
+
+        return $this->images->store($image);
     }
 
     /**
@@ -386,6 +429,7 @@ final class ChatService
     private function present(array $lignes, int $userId): array
     {
         $moderateur = $this->canModerate($userId);
+        $images = $this->images?->forMessages(array_map(static fn (array $l): int => (int) $l['id'], $lignes)) ?? [];
 
         return array_map(static fn (array $l): array => [
             'id' => (int) $l['id'],
@@ -399,6 +443,11 @@ final class ChatService
             'mine' => (int) $l['user_id'] === $userId,
             'can_delete' => $moderateur || (int) $l['user_id'] === $userId,
             'can_mute' => $moderateur && (int) $l['user_id'] !== $userId,
+            'image' => isset($images[(int) $l['id']]) ? [
+                'url' => '/chat/image/' . $images[(int) $l['id']]['filename'],
+                'width' => $images[(int) $l['id']]['width'],
+                'height' => $images[(int) $l['id']]['height'],
+            ] : null,
         ], $lignes);
     }
 }

@@ -65,6 +65,26 @@ export function renderReactions(item, liste, ctx) {
     });
 }
 
+/** Image jointe : un lien vers l'original, la vignette garde sa place avant chargement. */
+function imageElement(m) {
+    const lien = document.createElement('a');
+    lien.className = 'global-chat__image-link';
+    lien.href = m.image.url;
+    lien.target = '_blank';
+    lien.rel = 'noopener noreferrer';
+
+    const image = document.createElement('img');
+    image.className = 'global-chat__image';
+    image.src = m.image.url;
+    image.alt = `Image envoyée par ${m.author}`;
+    image.loading = 'lazy';
+    image.width = m.image.width;
+    image.height = m.image.height;
+    lien.append(image);
+
+    return lien;
+}
+
 /** Petit menu déroulant sous le message (réactions, durées de silence). */
 function menu(item, classe, choix) {
     const existant = item.querySelector(`.${classe}`);
@@ -137,6 +157,9 @@ export function messageElement(m, ctx) {
         item.classList.add('global-chat__message--mention');
     }
 
+    // Message sans texte (image seule) : pas de paragraphe vide.
+    texte.hidden = m.content === '';
+
     const reactions = document.createElement('div');
     reactions.className = 'global-chat__reactions';
     reactions.hidden = true;
@@ -167,7 +190,13 @@ export function messageElement(m, ctx) {
         actions.append(bouton('global-chat__action--danger', 'Supprimer ce message', '×', () => ctx.onDelete(m.id, item)));
     }
 
-    item.append(tete, texte, reactions, actions);
+    item.append(tete, texte);
+
+    if (m.image) {
+        item.append(imageElement(m));
+    }
+
+    item.append(reactions, actions);
 
     return item;
 }

@@ -121,6 +121,25 @@ Taper « @ » suivi d'au moins deux lettres propose les pseudos correspondants
 choisir, Tab ou Entrée sur une proposition pour l'insérer, Échap pour fermer ;
 Entrée envoie toujours le message quand aucune proposition n'est visée.
 
+### Images dans le chat
+
+Le bouton « image » à gauche du champ de saisie (ou un collage depuis le
+presse-papiers) envoie une image dans le salon actif, avec le texte déjà saisi
+comme légende. JPEG, PNG, GIF ou WebP, 5 Mo au maximum ; une image au plus par
+message, 3 images par membre et par tranche de 5 minutes.
+
+L'image est recompressée en WebP (1280 px au plus) : les métadonnées, position
+GPS comprise, disparaissent et le fichier servi est forcément une image. Elle
+est rangée dans `storage/uploads/chat`, servie par `/chat/image/{fichier}` aux
+seuls membres connectés (le nom est vérifié en base), et ouvre l'original dans
+un nouvel onglet au clic. Un message peut n'avoir qu'une image, sans texte.
+
+Une image vit autant que son message : retirée du disque à la suppression (par
+son auteur ou un modérateur du forum), à la purge de rétention du chat (7 jours
+par défaut) et, pour les fichiers sans message, au balayage de la tâche de
+purge. Les comptes en lecture seule ou réduits au silence ne peuvent pas en
+envoyer. Les images sont signalables comme n'importe quel message.
+
 ### Alertes du chat
 
 Option personnelle, **désactivée par défaut** (menu du compte → Confort →

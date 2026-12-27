@@ -9,6 +9,7 @@
  */
 
 import { messageElement, renderReactions } from './chat-render.js';
+import { initChatImage } from './chat-image.js';
 import { enregistrer } from './display-prefs.js';
 
 const INTERVALLE = 1000;
@@ -345,6 +346,7 @@ export function initGlobalChat() {
         if (!config.can_post || config.muted_until !== null) {
             champ.disabled = true;
             formulaire.querySelector('button').disabled = true;
+            formulaire.querySelector('[data-chat-image]').disabled = true;
             statutFixe = config.muted_until !== null
                 ? `Vous êtes réduit au silence dans le chat jusqu’au ${config.muted_until}.`
                 : 'Lecture seule : votre compte ne peut pas écrire dans le chat.';
@@ -422,6 +424,18 @@ export function initGlobalChat() {
         afficherStatut('');
         placer([charge.message], false);
         liste.scrollTop = liste.scrollHeight;
+    });
+
+    initChatImage({
+        formulaire,
+        champ,
+        salon: () => salon,
+        envoyer,
+        afficherStatut,
+        onSent: (message) => {
+            placer([message], false);
+            liste.scrollTop = liste.scrollHeight;
+        },
     });
 
     liste.addEventListener('scroll', () => {
