@@ -64,6 +64,22 @@ ob_start();
     </p>
 </section>
 
+<?php if ($facts['daily_tiers_enabled']) : ?>
+    <section class="card settings__card">
+        <h3 class="settings__section">Des gains qui s'amortissent au fil de la journée</h3>
+        <p class="settings__note">
+            Les points de seed gagnés dans une même journée comptent en
+            totalité jusqu'à <strong><?= e($facts['daily_full_limit']) ?> points</strong>,
+            à <strong><?= e($facts['daily_half_percent']) ?> %</strong> jusqu'à
+            <strong><?= e($facts['daily_half_limit']) ?> points</strong>, puis à
+            <strong><?= e($facts['daily_over_percent']) ?> %</strong> au-delà. Le
+            compteur repart de zéro chaque nuit. Seeder beaucoup reste
+            récompensé, mais l'écart entre un gros seeder et un membre
+            ordinaire se réduit.
+        </p>
+    </section>
+<?php endif; ?>
+
 <section class="card settings__card">
     <h3 class="settings__section">2. La réputation multiplie vos gains de seed</h3>
     <p class="settings__note">

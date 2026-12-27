@@ -12,6 +12,7 @@ use AtlasTorrent\Repositories\BonusRepository;
 use AtlasTorrent\Repositories\SettingRepository;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\Bonus\DailyTiers;
 
 /**
  * Points bonus : monnaie interne gagnée en seedant, dépensable en upload.
@@ -105,12 +106,16 @@ final class BonusService
             return 0.0;
         }
 
-        $points = round($deltaSeconds / 3600.0 * $this->seedRate() * $this->multiplierFor($user), 2);
+        $gross = round($deltaSeconds / 3600.0 * $this->seedRate() * $this->multiplierFor($user), 2);
 
-        if ($points <= 0.0) {
+        if ($gross <= 0.0) {
             return 0.0;
         }
 
+        $points = $this->damped($user->id, $gross);
+
+        // Un gain amorti à 0 est quand même écrit : il avance la base de seed,
+        // sinon ce temps serait payé plein tarif le lendemain.
         if (!$this->bonus->record($user->id, $points, self::REASON_SEED, self::SUBJECT_SEED, $user->seedtimeSeconds)) {
             return 0.0;
         }
@@ -154,14 +159,16 @@ final class BonusService
             return 0.0;
         }
 
-        $points = round(
+        $gross = round(
             $deltaSeconds / 3600.0 * $this->seedRate() * $this->multiplierFor($user) * $supplement,
             2,
         );
 
-        if ($points <= 0.0) {
+        if ($gross <= 0.0) {
             return 0.0;
         }
+
+        $points = $this->damped($user->id, $gross);
 
         if (!$this->bonus->record($user->id, $points, self::REASON_RARE_SEED, self::SUBJECT_SEED, $rareSeconds)) {
             return 0.0;
@@ -408,6 +415,27 @@ final class BonusService
             'pages' => $pages,
             'perPage' => $perPage,
         ];
+    }
+
+    /**
+     * Applique les paliers quotidiens à un gain de seed brut.
+     *
+     * Sans effet si `bonus.daily_tiers_enabled` est coupé : le gain passe tel quel.
+     */
+    private function damped(int $userId, float $gross): float
+    {
+        if (!$this->settings->boolean('bonus.daily_tiers_enabled', true)) {
+            return $gross;
+        }
+
+        $tiers = new DailyTiers(
+            (float) $this->settings->integer('bonus.daily_full_limit', 2000),
+            (float) $this->settings->integer('bonus.daily_half_limit', 5000),
+            $this->settings->integer('bonus.daily_half_percent', 50) / 100.0,
+            $this->settings->integer('bonus.daily_over_percent', 10) / 100.0,
+        );
+
+        return $tiers->apply($this->bonus->seedEarnedToday($userId), $gross);
     }
 
     private function enabled(): bool

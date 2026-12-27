@@ -78,6 +78,22 @@ final class BonusRepository extends Repository
         );
     }
 
+    /**
+     * Points de seed gagnés depuis minuit (heure de la base).
+     *
+     * Base des paliers quotidiens : seuls les gains de seed et de seed rare
+     * comptent, pas les jeux, badges ni attributions du staff.
+     */
+    public function seedEarnedToday(int $userId): float
+    {
+        return (float) $this->connection->scalar(
+            'SELECT COALESCE(SUM(`delta`), 0) FROM `bonus_events`
+             WHERE `user_id` = :user_id AND `reason` IN (\'seed\', \'rare_seed\')
+               AND `created_at` >= CURDATE()',
+            ['user_id' => $userId],
+        );
+    }
+
     public function seedBase(int $userId): int
     {
         return (int) $this->connection->scalar(
