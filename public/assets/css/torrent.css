@@ -2469,6 +2469,12 @@ a.torrent-attrs__value:hover {
 .version-grid[data-cols="6"] { grid-template-columns: 5rem repeat(6, minmax(0, 1fr)); }
 .version-grid[data-cols="7"] { grid-template-columns: 5rem repeat(7, minmax(0, 1fr)); }
 .version-grid[data-cols="8"] { grid-template-columns: 5rem repeat(8, minmax(0, 1fr)); }
+.version-grid[data-cols="9"] { grid-template-columns: 5rem repeat(9, minmax(0, 1fr)); }
+.version-grid[data-cols="10"] { grid-template-columns: 5rem repeat(10, minmax(0, 1fr)); }
+.version-grid[data-cols="11"] { grid-template-columns: 5rem repeat(11, minmax(0, 1fr)); }
+.version-grid[data-cols="12"] { grid-template-columns: 5rem repeat(12, minmax(0, 1fr)); }
+.version-grid[data-cols="13"] { grid-template-columns: 5rem repeat(13, minmax(0, 1fr)); }
+.version-grid[data-cols="14"] { grid-template-columns: 5rem repeat(14, minmax(0, 1fr)); }
 
 .version-grid__head {
     padding: var(--space-1) 0;

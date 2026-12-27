@@ -100,15 +100,22 @@ export function construireGrille(versions, formulaire) {
         return null;
     }
 
-    const rangs = unique([...proposes(formulaire, LIGNES), ...placees.flatMap((v) => v.labels[LIGNES])]);
-    const sources = unique([...proposes(formulaire, COLONNES), ...placees.flatMap((v) => v.labels[COLONNES])]);
     const maResolution = coches(formulaire, LIGNES);
     const maSource = coches(formulaire, COLONNES);
+    // Seules les lignes et colonnes utiles : celles où une version existe et
+    // celles que le membre a cochées. Toutes les afficher donnerait une grille
+    // de quinze colonnes, illisible, faite presque uniquement de cases libres.
+    const rangsUtiles = new Set([...placees.flatMap((v) => v.labels[LIGNES]), ...maResolution]);
+    const sourcesUtiles = new Set([...placees.flatMap((v) => v.labels[COLONNES]), ...maSource]);
+    const rangs = unique([...proposes(formulaire, LIGNES), ...placees.flatMap((v) => v.labels[LIGNES])])
+        .filter((nom) => rangsUtiles.has(nom));
+    const sources = unique([...proposes(formulaire, COLONNES), ...placees.flatMap((v) => v.labels[COLONNES])])
+        .filter((nom) => sourcesUtiles.has(nom));
     const mesLangues = coches(formulaire, LANGUE);
 
     const grille = document.createElement('div');
     grille.className = 'version-grid';
-    grille.dataset.cols = String(Math.min(sources.length, 8));
+    grille.dataset.cols = String(sources.length);
     grille.setAttribute('role', 'table');
     grille.setAttribute('aria-label', 'Versions déjà présentes, par résolution et source');
 
