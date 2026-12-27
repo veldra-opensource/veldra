@@ -691,7 +691,7 @@ Fonctions :
 
 ### Masquer mes envois (catalogue)
 
-Un bouton à cocher du formulaire de filtres du catalogue (`?masquer_mes_envois=1`) cache les torrents que le membre a lui-même publiés, dans la liste comme dans le décompte (filtre `exclude_uploader_id`, `TorrentRepository::advancedClauses`). Il se combine aux autres filtres et survit au changement de catégorie ou de page. Rien n'est enregistré : c'est un paramètre d'URL, pas une préférence ni un historique (Zero Log). Il ne cache pas ce que le membre seede sans l'avoir publié : cette information vient du tracker, qui reste séparé du site.
+Un bouton à cocher du formulaire de filtres du catalogue (`?masquer_mes_envois=1`) cache les torrents que le membre a lui-même publiés, dans la liste comme dans le décompte (filtre `exclude_uploader_id`, `TorrentRepository::advancedClauses`). Il se combine aux autres filtres et survit au changement de catégorie ou de page. Les cases et listes du formulaire s'appliquent d'un clic (`torrent-filters.js`), sans bouton « Filtrer ». Le dernier choix du membre est retenu comme préférence d'affichage (`display.hide_own_uploads`, modifiable aussi dans les réglages d'affichage) : le formulaire envoie `filtres=1`, son état fait alors foi ; sans formulaire (menu, pagination, catégories), un `masquer_mes_envois` explicite reste valable pour un lien partagé, à défaut on reprend la préférence. C'est un réglage de présentation, pas un historique (Zero Log). Il ne cache pas ce que le membre seede sans l'avoir publié : cette information vient du tracker, qui reste séparé du site.
 
 ### Repères de nouveautés du catalogue
 
