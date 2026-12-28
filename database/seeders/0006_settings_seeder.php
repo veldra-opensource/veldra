@@ -73,6 +73,7 @@ return static function (Connection $connection): int {
 
         ['swarm.alert_enabled', '1', 'boolean', 'swarm', 1, 'Prévenir les membres qu\'un torrent de leurs favoris n\'a plus de seedeur'],
         ['swarm.alert_cooldown_days', '14', 'integer', 'swarm', 0, 'Délai minimum entre deux alertes pour un même torrent, en jours'],
+        ['swarm.alert_uploader', '1', 'boolean', 'swarm', 0, 'Prévenir aussi l\'auteur d\'un torrent qui n\'a plus de seedeur'],
 
         ['user.default_invites', '0', 'integer', 'inscription', 0, 'Invitations accordées à chaque nouveau compte'],
         ['user.min_ratio_upload', '0', 'string', 'user', 1, 'Seuil d’alerte ratio (0 = aucune alerte)'],

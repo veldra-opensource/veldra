@@ -46,17 +46,18 @@ final class SwarmRescueService
         private readonly TrackerSyncService $sync,
         private readonly NotificationService $notifications,
         private readonly ModerationLogService $log,
+        private readonly UploaderSwarmAlert $uploaderAlert,
     ) {
     }
 
     /**
      * Passe le catalogue en revue et agit.
      *
-     * @return array{secourus: int, leves: int, alertes: int, ignore: bool}
+     * @return array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool}
      */
     public function run(): array
     {
-        $bilan = ['secourus' => 0, 'leves' => 0, 'alertes' => 0, 'ignore' => false];
+        $bilan = ['secourus' => 0, 'leves' => 0, 'alertes' => 0, 'auteurs' => 0, 'ignore' => false];
 
         $catalogue = $this->torrents->allActiveForDiagnostic();
 
@@ -76,6 +77,7 @@ final class SwarmRescueService
         }
 
         $enChute = $this->declining();
+        $parAuteur = [];
 
         foreach ($catalogue as $torrent) {
             if (!isset($stats[$torrent['id']])) {
@@ -86,8 +88,10 @@ final class SwarmRescueService
                 + ($torrent['is_public'] ? $torrent['public_seeders'] : 0);
 
             $this->rescue($torrent, $seeders, isset($enChute[$torrent['id']]), $bilan);
-            $this->alert($torrent, $seeders, $bilan);
+            $this->alert($torrent, $seeders, $bilan, $parAuteur);
         }
+
+        $bilan['auteurs'] = $this->uploaderAlert->send($parAuteur);
 
         return $bilan;
     }
@@ -96,7 +100,7 @@ final class SwarmRescueService
      * Pose ou lève le freeleech automatique d'un torrent.
      *
      * @param array<string, mixed> $torrent
-     * @param array{secourus: int, leves: int, alertes: int, ignore: bool} $bilan
+     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool} $bilan
      */
     private function rescue(array $torrent, int $seeders, bool $enChute, array &$bilan): void
     {
@@ -165,12 +169,16 @@ final class SwarmRescueService
     }
 
     /**
-     * Prévient ceux qui suivent un torrent tombé à zéro seedeur.
+     * Prévient ceux qui suivent un torrent tombé à zéro seedeur, et son auteur.
+     *
+     * Les suiveurs sont prévenus tout de suite ; l'auteur est inscrit dans
+     * `$parAuteur`, envoyé en une notification groupée à la fin de la passe.
      *
      * @param array<string, mixed> $torrent
-     * @param array{secourus: int, leves: int, alertes: int, ignore: bool} $bilan
+     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool} $bilan
+     * @param array<int, list<array{id: int, title: string}>> $parAuteur
      */
-    private function alert(array $torrent, int $seeders, array &$bilan): void
+    private function alert(array $torrent, int $seeders, array &$bilan, array &$parAuteur): void
     {
         if (!$this->settings->boolean('swarm.alert_enabled', true)) {
             return;
@@ -195,11 +203,13 @@ final class SwarmRescueService
         }
 
         $suiveurs = $this->favorites->usersFollowing($id);
+        $auteurId = (int) ($torrent['uploader_id'] ?? 0);
+        $prevenirAuteur = $auteurId > 0 && $this->settings->boolean('swarm.alert_uploader', true);
 
-        // Personne ne suit ce torrent : rien à signaler, et surtout pas de
+        // Ni suiveur ni auteur à prévenir : rien à signaler, et surtout pas de
         // trace à poser — elle empêcherait une alerte le jour où quelqu'un
         // s'y intéressera enfin.
-        if ($suiveurs === []) {
+        if ($suiveurs === [] && !$prevenirAuteur) {
             return;
         }
 
@@ -213,6 +223,10 @@ final class SwarmRescueService
                 'torrent',
                 $id,
             );
+        }
+
+        if ($prevenirAuteur) {
+            $parAuteur[$auteurId][] = ['id' => $id, 'title' => (string) $torrent['title']];
         }
 
         $this->torrents->markSwarmAlerted($id);

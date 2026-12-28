@@ -43,10 +43,11 @@ final class SwarmRescueTask implements Task
         }
 
         return sprintf(
-            '%d freeleech posé(s), %d levé(s), %d alerte(s) envoyée(s).',
+            '%d freeleech posé(s), %d levé(s), %d alerte(s) aux suiveurs, %d auteur(s) prévenu(s).',
             $bilan['secourus'],
             $bilan['leves'],
             $bilan['alertes'],
+            $bilan['auteurs'],
         );
     }
 }

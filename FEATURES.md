@@ -789,6 +789,15 @@ d'un torrent du site.
   mise en ligne d'une publication en attente) : la fiche montre dès le premier
   instant les seedeurs réels — ceux du tracker du site comme ceux des trackers
   d'origine — sans attendre le prochain passage du cron.
+- **Essaim éteint** : quand un torrent en ligne tombe à zéro seedeur (tâche
+  `swarm-rescue`, toutes les 6 h), les membres qui l'ont en favori sont prévenus,
+  **et son auteur aussi** (réglage `swarm.alert_uploader`, activé par défaut) :
+  c'est lui qui détient le fichier. L'auteur reçoit une seule notification
+  groupée par passe, quel que soit le nombre de ses torrents touchés. Au plus une
+  alerte par torrent tous les `swarm.alert_cooldown_days` jours (14 par défaut),
+  et rien si le tracker ne répond pas. Le membre peut couper ces alertes dans ses
+  notifications (« essaim éteint »). Aucun retrait automatique : la publication
+  reste au catalogue.
 - **Téléchargement** : le fichier reconstruit garde les trackers d'origine et
   y ajoute le tracker d'Veldra avec la passkey du membre. Il reste non
   privé (`private = 0`), donc ouvert à DHT/PEX et aux pairs des trackers
