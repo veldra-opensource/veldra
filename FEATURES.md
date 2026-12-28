@@ -341,7 +341,10 @@ Fonctionnement :
   dans les `site.hr.reminder_hours` (24 h) — avant, il n'apprenait sa dette
   qu'une fois sanctionné. Un seul rappel par échéance (`hit_and_runs.reminded_at`) ;
   un sursis ou une obligation renouvelée remet le compteur à zéro. L'évaluation
-  passe avant le rappel : une obligation remplie n'en reçoit pas.
+  passe avant le rappel : une obligation remplie n'en reçoit pas. Pas de rappel
+  non plus tant que le tracker n'a pas vu de vrai téléchargement (cross-seed :
+  l'obligation sera levée à l'échéance) ni si le tracker est muet — le rappel
+  part alors à une passe suivante. Le lien de la notification mène au torrent.
 - La levée (waive) par le staff reste possible : elle retire la dette du
   passif du membre (réhabilitation). Voir ANTI_ABUSE.md.
 - Les torrents publics, qui gardent leur swarm d'origine, ne font pas l'objet
