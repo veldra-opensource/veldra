@@ -8,17 +8,24 @@ use AtlasTorrent\Core\Env;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Core\Log\Logger;
 use AtlasTorrent\Repositories\HitAndRunRepository;
+use AtlasTorrent\Repositories\SettingRepository;
+use AtlasTorrent\Repositories\TorrentRepository;
 use AtlasTorrent\Repositories\NotificationRepository;
 use AtlasTorrent\Repositories\UserPreferenceRepository;
 use AtlasTorrent\Repositories\UserRepository;
+use AtlasTorrent\Services\FreeleechService;
 use AtlasTorrent\Services\HitAndRunReminderService;
+use AtlasTorrent\Services\HitAndRunService;
 use AtlasTorrent\Services\NotificationService;
 use AtlasTorrent\Services\PreferenceService;
+use AtlasTorrent\Services\TrackerClient;
 
 /**
  * Hit & Run côté staff : filtre par membre, historique du profil, rappel
  * avant échéance (une seule fois, remis à zéro par un sursis).
  */
+require_once __DIR__ . '/../Unit/TrackerClientTest.php';
+
 return static function (TestRunner $test): void {
     $basePath = dirname(__DIR__, 2);
 
@@ -135,7 +142,27 @@ return static function (TestRunner $test): void {
             new NotificationRepository($connection),
             new PreferenceService(new UserPreferenceRepository($connection)),
         );
-        $rappels = new HitAndRunReminderService($config, $hitAndRuns, $notifications);
+        $config->set('tracker.api.url', 'https://tracker.test');
+        $config->set('tracker.api.key', 'une-cle-de-test-assez-longue');
+        $http = new FakeHttpClient();
+        $tracker = new TrackerClient($config, $http, $logger);
+        $service = new HitAndRunService(
+            $config,
+            $hitAndRuns,
+            $tracker,
+            $notifications,
+            new TorrentRepository($connection),
+            new UserRepository($connection),
+            new FreeleechService(new SettingRepository($connection)),
+        );
+        $rappels = new HitAndRunReminderService($config, $hitAndRuns, $notifications, $tracker, $service);
+
+        // Le tracker dit que le membre a téléchargé les deux torrents en entier.
+        $reponseTelechargement = static fn (int $a, int $b): string => json_encode(['torrents' => [
+            (string) $a => ['uploaded' => 0, 'downloaded' => 1048576, 'seedtime_seconds' => 60, 'first_seen_at' => '2026-01-01 10:00:00', 'last_seen_at' => '2026-01-01 11:00:00'],
+            (string) $b => ['uploaded' => 0, 'downloaded' => 1048576, 'seedtime_seconds' => 60, 'first_seen_at' => '2026-01-01 10:00:00', 'last_seen_at' => '2026-01-01 11:00:00'],
+        ]], JSON_THROW_ON_ERROR);
+        $http->next = ['ok' => true, 'status' => 200, 'body' => $reponseTelechargement($t1, $t2)];
 
         $connection->execute('DELETE FROM `hit_and_runs` WHERE `user_id` = :id', ['id' => $alice]);
         $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $alice]);
@@ -153,10 +180,28 @@ return static function (TestRunner $test): void {
         $test->same('le rappel nomme le torrent', true, str_contains($titre, "Torrent staff 1 {$suffixe}"));
         $test->same('le rappel annonce 72 h de seed', true, str_contains($titre, '72 h'));
 
+        $lien = (string) $connection->scalar(
+            'SELECT `url` FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.hit_and_run\' LIMIT 1',
+            ['id' => $alice],
+        );
+        $test->same('le rappel mène au torrent', '/torrents/' . $t1, $lien);
+
         // Un sursis donne une nouvelle échéance, donc un nouveau rappel.
         $idRappele = (int) $connection->scalar('SELECT `id` FROM `hit_and_runs` WHERE `user_id` = :u AND `torrent_id` = :t', ['u' => $alice, 't' => $t1]);
         $hitAndRuns->extendGrace($idRappele, $demain);
         $test->same('le sursis remet le rappel à zéro', 1, $rappels->remindDue());
+
+        // Cross-seed : le .torrent a été récupéré, mais le tracker n'a vu aucun
+        // octet téléchargé. L'obligation sera levée : pas de rappel trompeur.
+        $connection->execute('UPDATE `hit_and_runs` SET `reminded_at` = NULL WHERE `user_id` = :id', ['id' => $alice]);
+        $http->next = ['ok' => true, 'status' => 200, 'body' => json_encode(['torrents' => [
+            (string) $t1 => ['uploaded' => 0, 'downloaded' => 0, 'seedtime_seconds' => 0, 'first_seen_at' => '2026-01-01 10:00:00', 'last_seen_at' => '2026-01-01 11:00:00'],
+        ]], JSON_THROW_ON_ERROR)];
+        $test->same('aucun téléchargement vu : pas de rappel', 0, $rappels->remindDue());
+
+        // Le téléchargement apparaît ensuite : le rappel, jamais marqué, part.
+        $http->next = ['ok' => true, 'status' => 200, 'body' => $reponseTelechargement($t1, $t2)];
+        $test->same('le rappel part dès que le téléchargement est vu', 1, $rappels->remindDue());
 
         // Une obligation déjà close ne reçoit pas de rappel.
         $connection->execute('UPDATE `hit_and_runs` SET `status` = \'cleared\', `reminded_at` = NULL WHERE `user_id` = :id', ['id' => $alice]);

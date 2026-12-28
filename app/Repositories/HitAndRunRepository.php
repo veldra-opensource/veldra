@@ -484,8 +484,8 @@ final class HitAndRunRepository extends Repository
     public function dueForReminder(int $hoursBefore): array
     {
         return $this->connection->select(
-            'SELECT hr.`id`, hr.`user_id`, hr.`seedtime_required_seconds`, hr.`deadline_at`,
-                    t.`title` AS `torrent_title`
+            'SELECT hr.`id`, hr.`user_id`, hr.`torrent_id`, hr.`seedtime_required_seconds`, hr.`deadline_at`,
+                    t.`title` AS `torrent_title`, t.`size_bytes` AS `torrent_size`
              FROM `hit_and_runs` hr
              JOIN `torrents` t ON t.`id` = hr.`torrent_id`
              WHERE hr.`status` = :status
