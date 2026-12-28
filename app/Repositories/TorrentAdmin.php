@@ -19,12 +19,12 @@ trait TorrentAdmin
      * compteurs du tracker, et charger les descriptions rendues de tout le
      * catalogue pour n'afficher qu'un titre serait du gaspillage.
      *
-     * @return list<array{id: int, title: string, info_hash: string, is_public: bool, is_freeleech: bool, freeleech_auto: bool, swarm_alerted_at: string|null, public_seeders: int, public_leechers: int, created_at: string}>
+     * @return list<array{id: int, uploader_id: int, title: string, info_hash: string, is_public: bool, is_freeleech: bool, freeleech_auto: bool, swarm_alerted_at: string|null, public_seeders: int, public_leechers: int, created_at: string}>
      */
     public function allActiveForDiagnostic(): array
     {
         $rows = $this->connection->select(
-            "SELECT `id`, `title`, `info_hash`, `is_public`, `is_freeleech`, `freeleech_auto`,
+            "SELECT `id`, `uploader_id`, `title`, `info_hash`, `is_public`, `is_freeleech`, `freeleech_auto`,
                     `swarm_alerted_at`, `public_seeders`, `public_leechers`, `created_at`
              FROM `torrents`
              WHERE `status` = 'active'
@@ -33,6 +33,7 @@ trait TorrentAdmin
 
         return array_map(static fn (array $row): array => [
             'id' => (int) $row['id'],
+            'uploader_id' => (int) $row['uploader_id'],
             'title' => (string) $row['title'],
             'info_hash' => (string) $row['info_hash'],
             'is_public' => (bool) $row['is_public'],
