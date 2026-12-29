@@ -223,6 +223,11 @@
     min-width: 0;
 }
 
+/* Un seul repère de focus : la bordure suffit, l'anneau ajouté par .field__input faisait un double contour. */
+.global-chat__form .global-chat__input:focus {
+    box-shadow: none;
+}
+
 /* Présents dans le salon, en petit rond à gauche de son nom. */
 .global-chat__tab {
     display: inline-flex;
