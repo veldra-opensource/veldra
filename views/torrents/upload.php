@@ -231,6 +231,12 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
                 <input class="field__input" id="title" type="text" name="title" maxlength="255"
                        value="<?= e((string) ($old['title'] ?? '')) ?>"
                        placeholder="Laissez vide pour reprendre le nom du fichier">
+                <p class="field__hint">
+                    Ordre : titre, saison/épisode ou année, langue, résolution, plateforme (facultative, source WEB),
+                    source, codecs, <code>-GROUPE</code>. Exemple :
+                    <code>Titre.S01E12.VOSTFR.1080p.CR.WEB-DL.AAC.H264-GROUPE</code>.
+                    <a href="/wiki/publier" target="_blank" rel="noopener">Voir la convention</a>
+                </p>
                 <?php // Conseil de nommage : jamais appliqué sans clic du membre. ?>
                 <div class="title-advice" data-title-advice hidden>
                     <p class="title-advice__text" data-title-advice-text></p>
