@@ -35,8 +35,11 @@
     cursor: pointer;
 }
 
+/* Chat ouvert : simple liseré, sans le fond plein de la page en cours — sinon deux
+   entrées du menu semblent sélectionnées en même temps. */
 .sidebar__chat[aria-expanded="true"] {
-    background-color: color-mix(in srgb, var(--color-primary) 14%, transparent);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 45%, transparent);
     color: var(--color-text);
 }
 
