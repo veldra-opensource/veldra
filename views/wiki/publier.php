@@ -101,6 +101,7 @@ ob_start();
         'code' => "Film — même codec audio sur les deux pistes\n  Titre.Original.2024.MULTi.2160p.BluRay.DDP5.1.HEVC-GROUPE\n\n"
             . "Film — codecs audio différents selon les pistes\n  Titre.Original.2024.MULTi.1080p.BluRay.x265-GROUPE\n\n"
             . "Série — un épisode\n  Titre.Serie.S02E05.MULTi.1080p.WEB-DL.x264-GROUPE\n\n"
+            . "Série — un épisode d'une plateforme (ici Crunchyroll)\n  Titre.Serie.S01E12.VOSTFR.1080p.CR.WEB-DL.AAC.H264-GROUPE\n\n"
             . "Série — une saison complète\n  Titre.Serie.S02.MULTi.1080p.WEB-DL.x264-GROUPE",
         'language' => 'text',
         'label' => 'les exemples de nommage',
@@ -111,6 +112,7 @@ ob_start();
         <li><strong>Année pour les films</strong> : elle départage les remakes et les titres homonymes.</li>
         <li><strong>Des points, pas des espaces</strong>, et pas de caractères accentués dans le nom de release.</li>
         <li><strong>Ordre des éléments</strong> — titre, année ou numéro de saison et d’épisode, langue, résolution, plateforme si connue, source, profondeur si indiquée, codec audio commun si connu, codec vidéo, puis groupe d’origine en suffixe si connu.</li>
+        <li><strong>Plateforme</strong> — facultative, et seulement pour une source WEB (pas de plateforme sur un BluRay). Si vous la connaissez, mettez-la juste après la résolution et avant la source : <code>NF</code> (Netflix), <code>AMZN</code> (Amazon), <code>DSNP</code> (Disney+), <code>HMAX</code> (Max), <code>ATVP</code> (Apple TV+), <code>CR</code> (Crunchyroll). Le site ne peut pas la deviner : si vous l'omettez, personne ne la rajoutera à votre place.</li>
         <li><strong>Plusieurs langues</strong> — utilisez <code>MULTi</code> si les pistes sont dans plusieurs langues. Le choix de <code>MULTi</code> dépend des langues présentes.</li>
         <li><strong>Même codec audio sur toutes les pistes</strong> — indiquez-le une seule fois, avant le codec vidéo. Ajoutez la configuration des canaux lorsqu’elle est commune et vérifiée, comme <code>DDP5.1</code>.</li>
         <li><strong>Codecs audio différents selon les pistes</strong> — omettez la mention du codec audio dans le titre. Renseignez chaque codec dans les attributs et détaillez les pistes dans le NFO, le rapport technique ou la description.</li>
