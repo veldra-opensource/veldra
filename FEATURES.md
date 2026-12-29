@@ -794,6 +794,13 @@ d'un torrent du site.
   mise en ligne d'une publication en attente) : la fiche montre dès le premier
   instant les seedeurs réels — ceux du tracker du site comme ceux des trackers
   d'origine — sans attendre le prochain passage du cron.
+- **Freeleech de sauvetage plafonné** : la tâche `swarm-rescue` ne met en freeleech
+  automatique que les torrents les plus en danger (le moins de seedeurs d'abord), dans
+  la limite de `swarm.rescue_max_percent` du catalogue actif (5 % par défaut, 0 = sans
+  plafond ; `RescueQuota`). Sans cela, un tracker jeune, où presque tout a un ou deux
+  seedeurs, voyait tout son catalogue passer en freeleech. Un freeleech automatique
+  qui sort du plafond est levé à la passe suivante (le bilan l'indique « hors
+  plafond ») ; un freeleech décidé par le staff n'est jamais touché.
 - **Essaim éteint** : quand un torrent en ligne tombe à zéro seedeur (tâche
   `swarm-rescue`, toutes les 6 h), les membres qui l'ont en favori sont prévenus,
   **et son auteur aussi** (réglage `swarm.alert_uploader`, activé par défaut) :

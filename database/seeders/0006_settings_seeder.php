@@ -69,6 +69,7 @@ return static function (Connection $connection): int {
         ['swarm.rescue_enabled', '1', 'boolean', 'swarm', 1, 'Poser le freeleech automatiquement sur les essaims en difficulté'],
         ['swarm.rescue_max_seeders', '2', 'integer', 'swarm', 1, 'Nombre de seedeurs au-dessous duquel un torrent est secouru'],
         ['swarm.rescue_drop_percent', '60', 'integer', 'swarm', 1, 'Chute de seedeurs, en pourcentage du sommet récent, qui déclenche aussi le secours'],
+        ['swarm.rescue_max_percent', '5', 'integer', 'swarm', 1, 'Part maximale du catalogue en freeleech automatique de sauvetage, en pourcentage (0 = sans plafond)'],
         ['swarm.rescue_lift', '1', 'boolean', 'swarm', 0, 'Lever le freeleech automatique quand l\'essaim est rétabli'],
 
         ['swarm.alert_enabled', '1', 'boolean', 'swarm', 1, 'Prévenir les membres qu\'un torrent de leurs favoris n\'a plus de seedeur'],
