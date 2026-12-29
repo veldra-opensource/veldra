@@ -23,10 +23,10 @@ return [
     // servir de la page pour sonder les API tierces (ANTI_ABUSE.md). Les
     // affiches ajoutées aux captures comptent dans la même fenêtre, à part ;
     // les miniatures d'aperçu des cartes ont leur propre quota, plus élevé
-    // car elles sont petites et éphémères (jusqu'à cinq par recherche).
+    // car elles sont petites et éphémères (jusqu'à dix par recherche).
     'rate_limit_per_hour' => 20,
     'max_images_per_hour' => 12,
-    'max_thumbnails_per_hour' => 60,
+    'max_thumbnails_per_hour' => 120,
 
     // Clé gratuite de themoviedb.org (films et séries, pochettes comprises).
     // Sans clé, le service retombe sur TVMaze (séries) et iTunes (films).
