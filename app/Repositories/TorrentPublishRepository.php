@@ -393,8 +393,8 @@ final class TorrentPublishRepository extends Repository
      *
      * Un torrent repris de l'ancien site compte son délai depuis sa reprise
      * (`migration_seed_started_at`), pas depuis sa date d'origine rendue à
-     * `created_at` ; une reprise différée, que le membre complète quand il
-     * veut, n'est jamais refusée faute de seed.
+     * `created_at`. Une reprise différée suit la même règle : son délai part du
+     * jour où le membre publie la fiche, pas de la migration du compte.
      *
      * @return list<array{id: int, uploader_id: int}>
      */
@@ -403,7 +403,6 @@ final class TorrentPublishRepository extends Repository
         $rows = $this->connection->select(
             'SELECT t.`id`, t.`uploader_id` FROM `torrents` t
              WHERE t.`status` = \'pending\'
-               AND t.`deferred_migration` = 0
                AND COALESCE(t.`migration_seed_started_at`, t.`created_at`) < (NOW() - INTERVAL :hours HOUR)
                AND NOT EXISTS (
                    SELECT 1 FROM `validated_torrent_publications` v

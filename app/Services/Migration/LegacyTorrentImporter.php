@@ -33,6 +33,9 @@ final class LegacyTorrentImporter
     public const INCOMPLETE = 'incomplete';
     public const SKIPPED = 'skipped';
 
+    /** Raison donnée quand l'ancien site ne comptait aucun seeder : la fiche n'est pas reprise. */
+    public const NO_SEED = 'Aucun seeder sur l’ancien site : fiche non reprise.';
+
     public function __construct(
         private readonly TorrentFileReader $reader,
         private readonly TorrentPublishService $publisher,
@@ -68,6 +71,13 @@ final class LegacyTorrentImporter
 
         if ($existing !== null) {
             return $this->result(self::LINKED, (int) $existing['id'], false, null);
+        }
+
+        // Un torrent que personne ne seedait ne revient pas sur Veldra : le
+        // compte est migré, sans cette fiche. Une fiche déjà présente reste
+        // rattachée (cas ci-dessus).
+        if (!self::hasSeeders($legacy)) {
+            return $this->result(self::SKIPPED, null, false, self::NO_SEED);
         }
 
         $data = $answers !== null
@@ -140,11 +150,15 @@ final class LegacyTorrentImporter
         if (isset($meta['info_hash']) && $expectedHash !== '' && strcasecmp($expectedHash, $meta['info_hash']) !== 0) {
             $fileIssue = 'Le fichier torrent ne correspond pas à la fiche de l’ancien site.';
         }
+        $exists = !isset($fileIssue) && $this->publications->findDuplicate($meta['info_hash']) !== null;
+        if (!isset($fileIssue) && !$exists && !self::hasSeeders($legacy)) {
+            $fileIssue = self::NO_SEED;
+        }
         $data = $this->guess($legacy, $meta);
 
         return [
             'file_issue' => $fileIssue ?? null,
-            'already_exists' => !isset($fileIssue) && $this->publications->findDuplicate($meta['info_hash']) !== null,
+            'already_exists' => $exists,
             'category_id' => $data['category_id'],
             'title' => $data['title'],
             'description' => $data['description'],
@@ -215,6 +229,12 @@ final class LegacyTorrentImporter
         ];
     }
 
+
+    /** Vrai quand l'ancien site comptait au moins un seeder (valeur de la dernière synchronisation). */
+    private static function hasSeeders(array $legacy): bool
+    {
+        return (int) ($legacy['seeders'] ?? 0) > 0;
+    }
 
     /** @return array{status: string, torrent_id: int|null, pending: bool, detail: string|null} */
     private function result(string $status, ?int $torrentId, bool $pending, ?string $detail): array

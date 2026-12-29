@@ -157,8 +157,8 @@ return static function (TestRunner $test): void {
             file_put_contents($dossier . '/' . $fichier, BencodeEncoder::encode(['announce' => 'http://exemple.invalid/a', 'info' => $info]));
             $hash = sha1(BencodeEncoder::encode($info));
             $legacy->execute(
-                'INSERT INTO `torrents` (`id`, `name`, `info_hash`, `category`, `sub_category`, `file_size`, `uploaded_at`, `file`, `description`)
-                 VALUES (:id, :n, :h, 1, 1, 1048576, \'2019-05-04 10:00:00\', :f, :d)',
+                'INSERT INTO `torrents` (`id`, `name`, `info_hash`, `category`, `sub_category`, `file_size`, `uploaded_at`, `seeders`, `file`, `description`)
+                 VALUES (:id, :n, :h, 1, 1, 1048576, \'2019-05-04 10:00:00\', 3, :f, :d)',
                 ['id' => $id, 'n' => "Fiche test {$id} {$suffixe}", 'h' => $hash, 'f' => $fichier, 'd' => 'Une description assez longue pour passer.'],
             );
             $legacy->execute('INSERT INTO `migration_torrents_disponibles` (`torrent_id`) VALUES (:id)', ['id' => $id]);
@@ -293,6 +293,15 @@ return static function (TestRunner $test): void {
         $autre = $service()->complete($bob, $pendant(301), []);
         $test->same('une fiche d\'un autre compte n\'est jamais reprise', LegacyTorrentImporter::SKIPPED, $autre['status']);
         $test->same('aucune fiche de l\'autre compte n\'est créée', 0, $combien($fiches[301]));
+
+        // --- Sans seeder sur l'ancien site : la fiche n'est pas reprise ---
+        $test->suite('Reprise des fiches à compléter : torrent sans seeder');
+
+        $legacy->execute('UPDATE `torrents` SET `seeders` = 0 WHERE `id` = 201');
+        $sansSeed = $service()->complete($bob, $pendant(201), []);
+        $test->same('une fiche sans seeder n\'est pas reprise, avec sa raison', [LegacyTorrentImporter::SKIPPED, LegacyTorrentImporter::NO_SEED, 0], [$sansSeed['status'], $sansSeed['detail'], $combien($fiches[201])]);
+        $test->same('l\'aperçu la signale et ne permet pas de la cocher', [LegacyTorrentImporter::NO_SEED, false], [$apercu->forUser($bob)[0]['proposal']['file_issue'], $apercu->forUser($bob)[0]['include']]);
+        $legacy->execute('UPDATE `torrents` SET `seeders` = 3 WHERE `id` = 201');
 
         // --- Réessayer les fiches en erreur ---
         $test->suite('Reprise des fiches à compléter : réessai des fiches en erreur');

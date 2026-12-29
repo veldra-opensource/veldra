@@ -843,8 +843,9 @@ déjà validée une fois puis repassée en attente après modification n'est pas
 concernée. **Torrents repris de l'ancien site** (socle de la migration, aucune
 interface encore) : le délai part de `torrents.migration_seed_started_at`
 (jour de la reprise) et non de `created_at`, qui reprend la date d'origine ;
-une reprise différée (`torrents.deferred_migration`), que le membre complète
-quand il le souhaite, n'est jamais refusée faute de seed. Seul l'import
+une reprise différée (`torrents.deferred_migration`) suit la même règle : son
+délai part du jour où le membre publie la fiche, et sans seed confirmé dans les
+48 heures elle est refusée comme les autres (plus aucune exemption). Seul l'import
 interne (`TorrentPublishService::publish(..., legacyImport: true)`) pose ces
 colonnes et lit les anciens fichiers jusqu'à 3 Mo ; un envoi ordinaire ne le
 peut pas. Le hash d'un torrent en
@@ -867,6 +868,13 @@ Quand le lot est terminé et que des fiches sont restées en erreur (non reprise
 ou incomplètes, par exemple un `.torrent` défectueux remplacé depuis), le bouton
 « Réessayer les fiches en erreur » les remet seules en file, sans toucher aux
 fiches déjà publiées : elles ne sont ni dupliquées ni recomptées.
+**Pas de seeder, pas de reprise.** Une fiche dont l'ancien site ne comptait aucun
+seeder (`seeders = 0`, valeur de la dernière synchronisation) n'est pas reprise :
+l'aperçu la signale (« Aucun seeder sur l'ancien site : fiche non reprise »), la case
+est grisée et `LegacyTorrentImporter::import()` la refuse (`SKIPPED`). Le compte est
+migré normalement, sans cette fiche. Une fiche déjà présente sur Veldra reste
+rattachée. La migration initiale tourne sur le serveur de migration : la même règle
+doit y être appliquée.
 Page **désactivée par défaut** (`MIGRATION_DEFERRED_ENABLED`, introuvable
 sinon), puis **réservée aux administrateurs, contrôle côté serveur**
 (`RequireDeferredMigration`, permission `admin.access`) tant que
