@@ -57,6 +57,7 @@ final class SuggestionFactory
         37 => 'Western',
         10759 => 'Action',
         10765 => 'Science-fiction',
+        10764 => 'Téléréalité',
     ];
 
     /** CDN des images TMDB : seule provenance acceptée pour les affiches. */

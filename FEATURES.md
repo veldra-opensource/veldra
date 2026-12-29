@@ -1425,3 +1425,10 @@ Chaque fonctionnalité doit améliorer l'expérience utilisateur.
 Les deux vitrines de l'accueil (exclusivités et dernières sorties) masquent les
 torrents sans aucun seeder. Ils restent dans le catalogue et sur leur fiche, et
 reviennent à l'accueil après la recopie des compteurs (tâche `torrent-swarm`).
+
+**Recherche de fiches (publication et modification)** : jusqu'à dix fiches par
+source (`suggestions.max_results`), car une série à plusieurs éditions nationales
+(LEGO Masters : USA, Australie, Royaume-Uni, Allemagne, Pays-Bas, France…) en
+dépassait cinq et l'édition cherchée restait cachée. Les genres TMDB sont traduits
+vers le classement du site, « Reality » devenant « Téléréalité » ; un genre sans
+équivalent est omis et les cases se cochent à la main.
