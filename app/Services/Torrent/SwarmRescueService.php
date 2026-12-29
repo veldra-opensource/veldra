@@ -53,11 +53,11 @@ final class SwarmRescueService
     /**
      * Passe le catalogue en revue et agit.
      *
-     * @return array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool}
+     * @return array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool, hors_quota: int}
      */
     public function run(): array
     {
-        $bilan = ['secourus' => 0, 'leves' => 0, 'alertes' => 0, 'auteurs' => 0, 'ignore' => false];
+        $bilan = ['secourus' => 0, 'leves' => 0, 'alertes' => 0, 'auteurs' => 0, 'ignore' => false, 'hors_quota' => 0];
 
         $catalogue = $this->torrents->allActiveForDiagnostic();
 
@@ -79,16 +79,37 @@ final class SwarmRescueService
         $enChute = $this->declining();
         $parAuteur = [];
 
+        $seedeurs = [];
+        $enDanger = [];
         foreach ($catalogue as $torrent) {
             if (!isset($stats[$torrent['id']])) {
                 continue;
             }
 
-            $seeders = (int) $stats[$torrent['id']]['seeders']
-                + ($torrent['is_public'] ? $torrent['public_seeders'] : 0);
+            $id = (int) $torrent['id'];
+            $seedeurs[$id] = (int) $stats[$id]['seeders'] + ($torrent['is_public'] ? $torrent['public_seeders'] : 0);
 
-            $this->rescue($torrent, $seeders, isset($enChute[$torrent['id']]), $bilan);
-            $this->alert($torrent, $seeders, $bilan, $parAuteur);
+            if ($this->inDanger($seedeurs[$id], isset($enChute[$id]))) {
+                $enDanger[$id] = $seedeurs[$id];
+            }
+        }
+
+        // Le plafond s'applique à ceux qui en ont besoin : sans lui, un tracker
+        // jeune verrait presque tout son catalogue passer en freeleech.
+        $retenus = RescueQuota::select($enDanger, RescueQuota::limit(
+            count($catalogue),
+            $this->settings->integer('swarm.rescue_max_percent', 5),
+        ));
+
+        foreach ($catalogue as $torrent) {
+            $id = (int) $torrent['id'];
+
+            if (!isset($seedeurs[$id])) {
+                continue;
+            }
+
+            $this->rescue($torrent, $seedeurs[$id], isset($enDanger[$id]), isset($retenus[$id]), $bilan);
+            $this->alert($torrent, $seedeurs[$id], $bilan, $parAuteur);
         }
 
         $bilan['auteurs'] = $this->uploaderAlert->send($parAuteur);
@@ -96,29 +117,36 @@ final class SwarmRescueService
         return $bilan;
     }
 
+    /** Un torrent est en danger sous le plancher de seedeurs, ou en chute ; sans seedeur il relève de l'alerte. */
+    private function inDanger(int $seeders, bool $enChute): bool
+    {
+        // Un torrent sans le moindre seedeur ne se secourt pas : le freeleech
+        // n'attire personne vers un fichier que plus personne ne détient. Il
+        // relève de l'alerte, pas de la prime.
+        if ($seeders === 0) {
+            return false;
+        }
+
+        $plancher = max(0, $this->settings->integer('swarm.rescue_max_seeders', 2));
+
+        return $seeders <= $plancher || $enChute;
+    }
+
     /**
      * Pose ou lève le freeleech automatique d'un torrent.
      *
      * @param array<string, mixed> $torrent
-     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool} $bilan
+     * @param bool $enDanger Torrent en difficulté.
+     * @param bool $retenu Torrent en danger gardé par le plafond de sauvetage.
+     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool, hors_quota: int} $bilan
      */
-    private function rescue(array $torrent, int $seeders, bool $enChute, array &$bilan): void
+    private function rescue(array $torrent, int $seeders, bool $enDanger, bool $retenu, array &$bilan): void
     {
         if (!$this->settings->boolean('swarm.rescue_enabled', true)) {
             return;
         }
 
-        $plancher = max(0, $this->settings->integer('swarm.rescue_max_seeders', 2));
-        $enDanger = $seeders <= $plancher || $enChute;
-
-        // Un torrent sans le moindre seedeur ne se secourt pas : le freeleech
-        // n'attire personne vers un fichier que plus personne ne détient. Il
-        // relève de l'alerte, pas de la prime.
-        if ($seeders === 0) {
-            $enDanger = false;
-        }
-
-        if ($enDanger && !$torrent['is_freeleech']) {
+        if ($enDanger && $retenu && !$torrent['is_freeleech']) {
             $this->applyFreeleech($torrent, true);
             ++$bilan['secourus'];
 
@@ -135,18 +163,23 @@ final class SwarmRescueService
 
         // Seul ce que la tâche a posé se lève tout seul : un freeleech décidé
         // par le staff ne lui appartient pas.
-        if (!$enDanger && $torrent['freeleech_auto']
+        if (!($enDanger && $retenu) && $torrent['freeleech_auto']
             && $this->settings->boolean('swarm.rescue_lift', true)
         ) {
             $this->applyFreeleech($torrent, false);
             ++$bilan['leves'];
+            if ($enDanger) {
+                ++$bilan['hors_quota'];
+            }
 
             $this->log->record(
                 null,
                 'torrent.freeleech_auto_off',
                 'torrent',
                 (int) $torrent['id'],
-                sprintf('« %s » — essaim rétabli (%d seedeurs)', (string) $torrent['title'], $seeders),
+                $enDanger
+                    ? sprintf('« %s » — hors plafond de sauvetage (%d seedeur(s))', (string) $torrent['title'], $seeders)
+                    : sprintf('« %s » — essaim rétabli (%d seedeurs)', (string) $torrent['title'], $seeders),
             );
         }
     }
@@ -175,7 +208,7 @@ final class SwarmRescueService
      * `$parAuteur`, envoyé en une notification groupée à la fin de la passe.
      *
      * @param array<string, mixed> $torrent
-     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool} $bilan
+     * @param array{secourus: int, leves: int, alertes: int, auteurs: int, ignore: bool, hors_quota: int} $bilan
      * @param array<int, list<array{id: int, title: string}>> $parAuteur
      */
     private function alert(array $torrent, int $seeders, array &$bilan, array &$parAuteur): void
