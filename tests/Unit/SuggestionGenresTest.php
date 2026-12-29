@@ -20,4 +20,9 @@ return static function (TestRunner $test): void {
 
     $config = require dirname(__DIR__, 2) . '/config/suggestions.php';
     $test->same('au moins dix fiches par source', true, (int) $config['max_results'] >= 10);
+    $test->same(
+        'le quota de miniatures couvre au moins douze recherches',
+        true,
+        (int) $config['max_thumbnails_per_hour'] >= 12 * (int) $config['max_results'],
+    );
 };
