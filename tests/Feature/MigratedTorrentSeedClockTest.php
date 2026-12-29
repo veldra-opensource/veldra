@@ -94,6 +94,7 @@ return static function (TestRunner $test): void {
         'migre-repris-il-y-a-longtemps' => [5000, 100, 0],
         'differe-vieux' => [5000, null, 1],
         'differe-repris-il-y-a-longtemps' => [5000, 100, 1],
+        'differe-repris-hier' => [5000, 10, 1],
     ];
     $ids = [];
 
@@ -128,8 +129,9 @@ return static function (TestRunner $test): void {
         $test->same('publication ordinaire vieille de 100 h : concernée', true, $pour('ordinaire-vieux'));
         $test->same('migré repris il y a 10 h : épargné malgré sa date d\'origine', false, $pour('migre-repris-hier'));
         $test->same('migré repris il y a 100 h : concerné', true, $pour('migre-repris-il-y-a-longtemps'));
-        $test->same('reprise différée : jamais concernée', false, $pour('differe-vieux'));
-        $test->same('reprise différée même repris il y a longtemps : jamais concernée', false, $pour('differe-repris-il-y-a-longtemps'));
+        $test->same('reprise différée sans date de reprise : concernée comme une publication ordinaire', true, $pour('differe-vieux'));
+        $test->same('reprise différée publiée il y a 100 h : concernée', true, $pour('differe-repris-il-y-a-longtemps'));
+        $test->same('reprise différée publiée il y a 10 h : épargnée malgré sa date d\'origine', false, $pour('differe-repris-hier'));
 
         // La création enregistre le drapeau de reprise différée.
         $data = [
