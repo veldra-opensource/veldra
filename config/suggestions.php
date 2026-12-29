@@ -16,7 +16,7 @@ return [
     'enabled' => true,
 
     // Nombre de résultats par source, et longueur maximale de la requête.
-    'max_results' => 5,
+    'max_results' => 10,
     'max_query_chars' => 120,
 
     // Garde-fou par session et par heure : un membre ne doit pas pouvoir se
