@@ -266,7 +266,7 @@ $reactionDefs = [
             <?= $view->include('components.editor', [
                 'name' => 'content',
                 'label' => 'Votre réponse',
-                'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images, vidéos, centrage et couleurs (boutons de la barre d'outils).',
+                'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images, vidéos, centrage et couleurs (boutons de la barre d’outils).',
                 'required' => true,
                 'draftKey' => 'forum-reply-' . $topic['id'],
             ]) ?>
