@@ -207,6 +207,13 @@ $lienFile = static function (string $seed) use ($authorFilter): string {
                                     </span>
                                 </p>
                             <?php endif; ?>
+                            <?php if (($item['naming_site'] ?? null) !== null) : ?>
+                                <p class="queue__meta">
+                                    <span class="badge badge--warning" title="Un site n'est pas un groupe de publication">
+                                        Nom de site à la place du groupe : <?= e($item['naming_site']) ?>
+                                    </span>
+                                </p>
+                            <?php endif; ?>
                             <p class="queue__meta">
                                 <?= e($item['category_name']) ?>
                                 · <?= e(format_bytes((int) $item['size_bytes'])) ?>

@@ -97,6 +97,7 @@ final class PendingQueueService
             $item['sheet_mismatch'] = TitleSheetChecker::mismatches((string) $item['title'], $item['sheet']);
             $item['sheet_source_fix'] = TitleSheetChecker::sourceFix((string) $item['title'], $item['sheet']);
             $item['naming_missing'] = TitleConventionChecker::missing((string) $item['title']);
+            $item['naming_site'] = TitleConventionChecker::siteAsGroup((string) $item['title']);
             $item['naming_suggestion'] = TitleConventionChecker::suggestion((string) $item['title']);
         }
         unset($item);

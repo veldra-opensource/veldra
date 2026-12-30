@@ -98,6 +98,12 @@ final class CorrectionRequestService
             $problemes[] = 'Il manque dans le titre : ' . implode(', ', $manque) . '.';
         }
 
+        $site = TitleConventionChecker::siteAsGroup($title);
+
+        if ($site !== null) {
+            $problemes[] = TitleConventionChecker::siteSentence($site);
+        }
+
         $conseil = TitleConventionChecker::suggestion($title);
 
         if ($conseil !== null) {
