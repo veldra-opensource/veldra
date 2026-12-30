@@ -68,6 +68,12 @@ return static function (TestRunner $test): void {
     );
     $test->same('titre déjà bien rangé : aucun conseil', null, TitleConventionChecker::suggestion('Film.2020.MULTi.1080p.BluRay.x264-GRP'));
     $test->same('livre : aucun conseil', null, TitleConventionChecker::suggestion('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
+    $test->same('film sans codec vidéo', ['codec vidéo'], TitleConventionChecker::missing('Maudits.2025.VFF.1080p.WEB-DL'));
+    $test->same('film sans année ni codec vidéo', ['année', 'codec vidéo'], TitleConventionChecker::missing('Malevil.VFF.1080p.WEBRip'));
+    $test->same('codec audio seul : le codec vidéo manque toujours', ['codec vidéo'], TitleConventionChecker::missing('Film.2020.MULTi.1080p.BluRay.EAC3.5.1-GRP'));
+    $test->same('H.264 et AV1 reconnus', [], TitleConventionChecker::missing('Film.2020.MULTi.1080p.WEB-DL.H.264-GRP'));
+    $test->same('AV1 reconnu', [], TitleConventionChecker::missing('Film.2020.MULTi.2160p.WEB-DL.AV1-GRP'));
+    $test->same('phrase avec le codec', 'Nommage incomplet : il manque codec vidéo.', TitleConventionChecker::sentence('Maudits.2025.VFF.1080p.WEB-DL'));
     $test->same('livre : pas une vidéo, aucun avertissement', [], TitleConventionChecker::missing('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
     $test->same('musique : aucun avertissement', [], TitleConventionChecker::missing('Artiste - Album (2020) FLAC'));
     $test->same('titre vide', [], TitleConventionChecker::missing('  '));
