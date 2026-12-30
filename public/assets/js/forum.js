@@ -18,6 +18,14 @@ function previewLabel(active) {
     return active ? 'Cacher l\'aperçu' : 'Aperçu';
 }
 
+/**
+ * setRangeText ne déclenche pas d'événement « input » : on le signale pour que
+ * l'aperçu en direct et le brouillon suivent les boutons de l'éditeur.
+ */
+function notifyChange(textarea) {
+    textarea.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 /** Insère autour de la sélection, ou un modèle si la sélection est vide. */
 function wrapSelection(textarea, before, after = before, placeholder = 'texte') {
     const { selectionStart, selectionEnd, value } = textarea;
@@ -26,6 +34,7 @@ function wrapSelection(textarea, before, after = before, placeholder = 'texte') 
     const insertion = before + text + after;
 
     textarea.setRangeText(insertion, selectionStart, selectionEnd, 'end');
+    notifyChange(textarea);
     textarea.focus();
 
     if (!selected) {
@@ -53,6 +62,7 @@ function colorSelection(textarea, style) {
         .join('\n');
 
     textarea.setRangeText(colored, selectionStart, selectionEnd, 'end');
+    notifyChange(textarea);
 }
 
 /** Ajoute un marqueur au début de chaque ligne de la sélection. */
@@ -65,6 +75,7 @@ function prefixLines(textarea, prefix) {
         .join('\n');
 
     textarea.setRangeText(text, selectionStart, selectionEnd, 'end');
+    notifyChange(textarea);
     textarea.focus();
 }
 
@@ -72,6 +83,7 @@ function prefixLines(textarea, prefix) {
 function insertAtCursor(textarea, text) {
     const { selectionStart, selectionEnd } = textarea;
     textarea.setRangeText(text, selectionStart, selectionEnd, 'end');
+    notifyChange(textarea);
     textarea.focus();
 }
 
