@@ -38,6 +38,15 @@ La double authentification par application (TOTP) est obligatoire pour le staff
 (administration, modération) et facultative pour les membres : Paramètres →
 Sécurité → Double authentification. Voir SECURITY.md.
 
+### Lien vers la migration des anciens comptes
+
+Sous le formulaire de connexion, un lien « Migrer mon ancien compte » mène à la
+page de migration du serveur dédié (la migration elle-même ne se fait pas sur ce
+site). Il n'apparaît que si `MIGRATION_PUBLIC_URL` contient une adresse HTTPS
+nette (`MigrationLink`) : vide, ou illisible (HTTP, identifiants dans l'adresse,
+guillemets…), le lien disparaît. Le contrôle d'accès au pilote reste sur le
+serveur de migration, après l'identification.
+
 ### Connexion par téléphone
 
 Facultative : Paramètres → Sécurité → « Connexion avec le téléphone ». Depuis la

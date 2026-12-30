@@ -230,6 +230,10 @@
     text-align: center;
 }
 
+.auth-card__migration {
+    margin: var(--space-3) 0 0;
+}
+
 /* --- Champs --------------------------------------------------------------- */
 
 /*

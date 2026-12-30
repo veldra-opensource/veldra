@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Controllers\Auth;
 
+use AtlasTorrent\Core\Config;
 use AtlasTorrent\Core\Controller;
 use AtlasTorrent\Core\Exceptions\ForbiddenException;
 use AtlasTorrent\Core\Http\Request;
@@ -15,6 +16,7 @@ use AtlasTorrent\Services\Auth\IntendedDestination;
 use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\InvitationService;
 use AtlasTorrent\Services\LoginGate;
+use AtlasTorrent\Services\Migration\MigrationLink;
 use AtlasTorrent\Repositories\SettingRepository;
 use AtlasTorrent\Validators\CredentialsInput;
 
@@ -34,6 +36,7 @@ final class LoginController extends Controller
         private readonly SettingRepository $settingRepository,
         private readonly \AtlasTorrent\Services\RememberLoginService $remember,
         private readonly IntendedDestination $intended,
+        private readonly Config $config,
     ) {
         parent::__construct($view, $session);
     }
@@ -56,6 +59,7 @@ final class LoginController extends Controller
             'registrationOpen' => $this->invitations->registrationOpen(),
             'inviteOnly' => $this->invitations->inviteOnly(),
             'previewUser' => $this->settingRepository->boolean('site.preview_user', false),
+            'migrationUrl' => MigrationLink::normalize((string) $this->config->get('migration.public_url', '')),
         ]);
     }
 

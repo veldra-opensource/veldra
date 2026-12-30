@@ -12,6 +12,11 @@ use AtlasTorrent\Core\Env;
  * ce site ne fait que reprendre les fiches que le membre doit compléter.
  */
 return [
+    // Adresse HTTPS publique de la page de migration (serveur dédié). Le lien
+    // « Migrer mon ancien compte » n'apparaît sous le formulaire de connexion
+    // que si elle est renseignée et valide ; vide, il disparaît.
+    'public_url' => (string) Env::get('MIGRATION_PUBLIC_URL', ''),
+
     // Page « À compléter » : introuvable tant que ce réglage est faux.
     'deferred_enabled' => filter_var(Env::get('MIGRATION_DEFERRED_ENABLED', false), FILTER_VALIDATE_BOOL),
 
