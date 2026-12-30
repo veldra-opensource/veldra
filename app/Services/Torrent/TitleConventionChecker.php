@@ -6,7 +6,7 @@ namespace AtlasTorrent\Services\Torrent;
 
 /**
  * Repère ce qui manque au nom d'une publication vidéo pour suivre la convention
- * (langue, source, année d'un film ; le groupe est facultatif).
+ * (langue, source, codec vidéo, année d'un film ; le groupe est facultatif).
  *
  *   Titre.Numéro.Langue.Résolution.Plateforme.Source.Profondeur.Audio.Codec-GROUPE
  *
@@ -21,6 +21,7 @@ final class TitleConventionChecker
     private const LANGUAGE = '/(?<![A-Za-z0-9])(?:MULTi\d?|VFF|VFQ|VFB|VFI|VF2|VOF|VOQ|VOB|VOSTFR|VOST|VO|VF|FRENCH|TRUEFRENCH|SUBFRENCH|FASTSUB|ENGLISH)(?![A-Za-z0-9])/i';
     private const SOURCE = '/(?<![A-Za-z0-9])(?:WEB|WEB-DL|WEBDL|WEBRip|BluRay|BDRip|BRRip|HDTV|DVDRip|REMUX|HDLight|HDRip|DVD|UHD|AMZN|NF|DSNP)(?![A-Za-z0-9])/i';
     private const YEAR = '/(?<!\d)(?:19|20)\d{2}(?!\d)/';
+    private const VIDEO_CODEC = '/(?<![A-Za-z0-9])(?:x26[45]|H\.?26[45]|HEVC|AVC|XviD|DivX|AV1|VP9|MPEG-?[24])(?![A-Za-z0-9])/i';
 
     /**
      * Libellés des éléments absents, dans l'ordre de la convention.
@@ -44,6 +45,9 @@ final class TitleConventionChecker
         }
         if (preg_match(self::SOURCE, $title) !== 1) {
             $manque[] = 'source';
+        }
+        if (preg_match(self::VIDEO_CODEC, $title) !== 1) {
+            $manque[] = 'codec vidéo';
         }
 
         return $manque;
