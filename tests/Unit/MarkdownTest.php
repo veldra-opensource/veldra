@@ -127,6 +127,23 @@ return static function (TestRunner $test): void {
     $test->assert('texte après le bloc : hors du bloc', str_ends_with($centre, '</div>' . "\n" . '<p class="markdown__p">Suite</p>'));
     $test->assert('bloc centré après un paragraphe sans ligne vide', str_contains($markdown->render("Avant\n:::centre\nmilieu\n:::"), '<p class="markdown__p">Avant</p>'));
     $test->assert('HTML dans un bloc centré : échappé', !str_contains($markdown->render(":::centre\n<img src=x onerror=alert(1)>\n:::"), '<img'));
+
+    $test->suite('Markdown : alignement, tailles, souligné et spoiler');
+
+    $test->assert('bloc à gauche', str_starts_with($markdown->render(":::gauche\nabc\n:::"), '<div class="markdown__left">'));
+    $test->assert('bloc à droite', str_starts_with($markdown->render(":::droite\nabc\n:::"), '<div class="markdown__right">'));
+    $test->assert('texte grand', str_contains($markdown->render('{grand|Titre}'), '<span class="markdown__fx markdown__fx--grand">Titre</span>'));
+    $test->assert('texte petit', str_contains($markdown->render('{petit|note}'), 'markdown__fx--petit'));
+    $test->assert('texte souligné', str_contains($markdown->render('{souligne|ici}'), 'markdown__fx--souligne'));
+    $test->assert('style inconnu : laissé tel quel', !str_contains($markdown->render('{gigantesque|x}'), '<span'));
+
+    $spoiler = $markdown->render(":::spoiler Mon titre\ncaché **fort**\n:::\nSuite");
+    $test->assert('spoiler : details avec titre', str_starts_with($spoiler, '<details class="markdown__spoiler"><summary class="markdown__spoiler-title">Mon titre</summary>'));
+    $test->assert('spoiler : contenu rendu', str_contains($spoiler, '<strong>fort</strong>'));
+    $test->assert('spoiler : suite hors du bloc', str_ends_with($spoiler, '</details>' . "\n" . '<p class="markdown__p">Suite</p>'));
+    $test->assert('spoiler sans titre', str_contains($markdown->render(":::spoiler\nx\n:::"), '>Spoiler</summary>'));
+    $test->assert('spoiler : titre échappé', !str_contains($markdown->render(":::spoiler <script>alert(1)</script>\nx\n:::"), '<script>'));
+    $test->assert('fermeture seule : ignorée', !str_contains($markdown->render("avant\n:::\naprès"), ':::'));
     $test->same('deux-points seuls : texte', '<p class="markdown__p">:::autre</p>', $markdown->render(':::autre'));
 
     $test->suite('VideoEmbed');

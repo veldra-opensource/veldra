@@ -101,8 +101,9 @@ final class BbCode
         $text = preg_replace('#\[/t[dh]\]|\[/tr\]#i', "\n", $text) ?? $text;
         $text = preg_replace('#\[t[dh](?:=[^\]\n]*|\s+[a-z-]+=[^\]\n]*)?\]#i', '', $text) ?? $text;
         $text = preg_replace('#\[hr\]#i', "\n---\n", $text) ?? $text;
-        $text = self::center($text);
+        $text = self::blocks($text);
         $text = self::colors($text);
+        $text = self::underline($text);
         $text = preg_replace('#\[/?(?:' . self::STRIPPED . ')(?:=[^\]\n]*|\s+[a-z-]+=[^\]\n]*)?\]#i', '', $text) ?? $text;
 
         // Les balises orphelines (fermeture sans ouverture) ne doivent pas
@@ -114,13 +115,38 @@ final class BbCode
     }
 
     /**
-     * `[center]…[/center]` devient un bloc centré. Une balise seule (citée dans
-     * un message qui parle de BBCode, par exemple) ne centre rien : elle est
-     * retirée plus loin avec les autres balises ignorées.
+     * `[center]`, `[left]`, `[right]` et `[spoiler]` deviennent des blocs `:::`.
+     * Une balise sans sa fermeture (citée dans un message qui parle de BBCode,
+     * par exemple) ne fait rien : elle est retirée plus loin avec les autres
+     * balises ignorées.
      */
-    private static function center(string $text): string
+    private static function blocks(string $text): string
     {
-        return preg_replace('#\[center\](.*?)\[/center\]#is', "\n:::centre\n$1\n:::\n", $text) ?? $text;
+        foreach (['center' => 'centre', 'left' => 'gauche', 'right' => 'droite'] as $tag => $block) {
+            $text = preg_replace(
+                '#\[' . $tag . '\](.*?)\[/' . $tag . '\]#is',
+                "\n:::" . $block . "\n$1\n:::\n",
+                $text,
+            ) ?? $text;
+        }
+
+        return preg_replace_callback(
+            '#\[spoiler(?:=["\']?([^\]\n]*?)["\']?)?\](.*?)\[/spoiler\]#is',
+            static fn (array $m): string => rtrim("\n:::spoiler " . trim($m[1] ?? '')) . "\n" . $m[2] . "\n:::\n",
+            $text,
+        ) ?? $text;
+    }
+
+    /** `[u]…[/u]` (sur une ligne) devient `{souligne|…}`. */
+    private static function underline(string $text): string
+    {
+        return preg_replace_callback(
+            '#\[u\]([^\n]*?)\[/u\]#i',
+            static fn (array $m): string => $m[1] === '' || preg_match('/[{}|]/', $m[1]) === 1
+                ? $m[1]
+                : '{souligne|' . $m[1] . '}',
+            $text,
+        ) ?? $text;
     }
 
     /**

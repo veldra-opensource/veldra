@@ -37,7 +37,7 @@ $view->start('content');
         <?= $view->include('components.editor', [
             'name' => 'content',
             'label' => 'Message',
-            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images, vidéos, centrage et couleurs (boutons de la barre d’outils).',
+            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images, vidéos, alignement, couleurs, tailles et spoiler (boutons de la barre d’outils).',
             'required' => true,
             'value' => (string) $post['content'],
         ]) ?>

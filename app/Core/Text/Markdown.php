@@ -132,23 +132,29 @@ final class Markdown
                 continue;
             }
 
-            // Bloc centré : le contenu est rendu comme n'importe quel texte.
-            if (MarkdownStyle::isCenterOpen($line)) {
+            // Bloc de mise en forme (centré, aligné, spoiler) : le contenu est
+            // rendu comme n'importe quel texte.
+            $open = MarkdownStyle::blockOpen($line);
+
+            if ($open !== null) {
                 $inner = [];
                 ++$i;
 
                 for (; $i < $count; ++$i) {
-                    if (MarkdownStyle::isCenterClose($lines[$i])) {
+                    if (MarkdownStyle::isBlockClose($lines[$i])) {
                         break;
                     }
 
                     $inner[] = $lines[$i];
                 }
 
-                $html .= '<div class="markdown__center">'
-                    . $this->blocks(implode("\n", $inner), $knownUsernames)
-                    . "</div>\n";
+                $html .= MarkdownStyle::wrapBlock($open, $this->blocks(implode("\n", $inner), $knownUsernames));
 
+                continue;
+            }
+
+            // Fermeture sans ouverture : ignorée plutôt qu'affichée.
+            if (MarkdownStyle::isBlockClose($line)) {
                 continue;
             }
 
@@ -244,7 +250,8 @@ final class Markdown
                 $j < $count
                 && trim($lines[$j]) !== ''
                 && !$this->startsCodeFence($lines[$j])
-                && !MarkdownStyle::isCenterOpen($lines[$j])
+                && MarkdownStyle::blockOpen($lines[$j]) === null
+                && !MarkdownStyle::isBlockClose($lines[$j])
                 && str_starts_with($lines[$j], '&gt;')
                 === false
                 && preg_match('/^(?:#{1,3}\s+|[-*+]\s+|\d+\.\s+|\s*---\s*$)/u', $lines[$j]) !== 1

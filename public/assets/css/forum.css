@@ -555,6 +555,14 @@
     text-align: center;
 }
 
+.markdown__left {
+    text-align: left;
+}
+
+.markdown__right {
+    text-align: right;
+}
+
 .markdown__center .markdown__list {
     display: inline-block;
     text-align: left;
@@ -578,6 +586,35 @@
 
 .markdown__color--discret {
     color: var(--color-text-muted);
+}
+
+.markdown__fx--petit {
+    font-size: 0.85em;
+}
+
+.markdown__fx--grand {
+    font-size: 1.35em;
+}
+
+.markdown__fx--souligne {
+    text-decoration: underline;
+}
+
+.markdown__spoiler {
+    margin: 0.75rem 0;
+    border: 1px solid var(--color-border);
+    border-radius: 6px;
+    background: var(--color-surface-raised);
+}
+
+.markdown__spoiler-title {
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.markdown__spoiler-body {
+    padding: 0 0.75rem 0.5rem;
 }
 
 .markdown__quote {

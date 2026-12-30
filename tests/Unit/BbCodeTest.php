@@ -22,6 +22,13 @@ return static function (TestRunner $test): void {
     $test->same('couleur avec accolades : texte seul', 'a{b}', BbCode::toMarkdown('[color=red]a{b}[/color]'));
     $test->same('centrage : bloc centré', "\n:::centre\nTitre\n:::\n", BbCode::toMarkdown('[center]Titre[/center]'));
     $test->same('centrage : une balise seule ne centre rien', 'le texte centré () fin', BbCode::toMarkdown('le texte centré ([center]) fin'));
+    $test->same('alignement à gauche', "\n:::gauche\nabc\n:::\n", BbCode::toMarkdown('[left]abc[/left]'));
+    $test->same('alignement à droite', "\n:::droite\nabc\n:::\n", BbCode::toMarkdown('[right]abc[/right]'));
+    $test->same('spoiler avec titre', "\n:::spoiler Mon titre\ncaché\n:::\n", BbCode::toMarkdown('[spoiler=Mon titre]caché[/spoiler]'));
+    $test->same('spoiler sans titre', "\n:::spoiler\ncaché\n:::\n", BbCode::toMarkdown('[spoiler]caché[/spoiler]'));
+    $test->same('souligné', '{souligne|mot}', BbCode::toMarkdown('[u]mot[/u]'));
+    $test->same('souligné avec accolade : texte seul', 'a{b', BbCode::toMarkdown('[u]a{b[/u]'));
+    $test->same('left seul : retiré', 'abc', BbCode::toMarkdown('[left]abc'));
     $test->same('grand titre', '# **Titre**', BbCode::toMarkdown('[size=6][b][color=#fff]Titre[/color][/b][/size]'));
     $test->same('grand titre avec fins de ligne Windows', "# **Titre**\nTexte\n", BbCode::toMarkdown("[size=6][b]Titre[/b][/size]\r\nTexte\r\n"));
     $test->same('sous-titre', '## Synopsis', BbCode::toMarkdown('[size=5]Synopsis[/size]'));
