@@ -7,6 +7,7 @@ declare(strict_types=1);
  *
  * @var AtlasTorrent\Core\View\View $view
  * @var string $csrfToken
+ * @var string $migrationUrl Adresse HTTPS de la page de migration (vide : pas de lien).
  */
 
 $view->extend('layouts.auth');
@@ -87,6 +88,12 @@ $view->start('content');
             <?php endif; ?>
         <?php else : ?>
             Les inscriptions sont fermées pour le moment.
+        <?php endif; ?>
+
+        <?php if (($migrationUrl ?? '') !== '') : ?>
+            <p class="auth-card__migration">
+                <a href="<?= e($migrationUrl) ?>" rel="noopener noreferrer">Migrer mon ancien compte</a>
+            </p>
         <?php endif; ?>
     </div>
 </section>
