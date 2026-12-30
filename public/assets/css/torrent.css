@@ -2642,3 +2642,23 @@ a.torrent-attrs__value:hover {
 .sheets__fix {
     margin-top: var(--space-1);
 }
+
+/* --- Mes envois : recherche dans ses propres envois ----------------------- */
+
+.uploads-search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+}
+
+.uploads-search .field {
+    flex: 1 1 18rem;
+    min-width: 12rem;
+    margin: 0;
+}
+
+.uploads-search .button {
+    flex-shrink: 0;
+}

@@ -157,6 +157,12 @@ uploadé, quel que soit l'état (en ligne, en attente, refusé ou retiré). Elle
 montre jamais les envois d'un autre membre. Lien depuis le profil et depuis la
 page de publication.
 
+Un champ de recherche cherche dans les titres de ses propres envois : tous les mots
+doivent y figurer, séparateurs ignorés (« c'est la famille » retrouve
+`C.Est.La.Famille.S08E01…`). Le filtre « Sans seedeur » (`?filtre=sans-seedeur`)
+n'affiche que les envois en ligne à zéro seedeur ; c'est la page vers laquelle
+renvoie l'alerte d'essaim groupée, pour voir lesquels sont concernés.
+
 ### Personnalisation profil
 
 Dans Paramètres → Profil, un membre peut changer son pseudo après confirmation

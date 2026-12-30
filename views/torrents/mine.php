@@ -10,23 +10,52 @@ declare(strict_types=1);
  * @var int $total
  * @var int $page
  * @var int $pages
+ * @var string $search Mots cherchés dans les titres (vide : pas de recherche).
+ * @var bool $withoutSeeders Ne montrer que les envois en ligne sans seedeur.
  */
 
 $view->extend('layouts.app');
 $view->start('content');
+
+$filtre = $search !== '' || $withoutSeeders;
+$conserve = array_filter([
+    'q' => $search,
+    'filtre' => $withoutSeeders ? 'sans-seedeur' : '',
+], static fn (string $valeur): bool => $valeur !== '');
 ?>
 <header class="page__header">
     <div>
         <h1 class="page__title">Mes envois</h1>
         <p class="page__subtitle">
-            <?= e($total) ?> torrent<?= $total > 1 ? 's' : '' ?> uploadé<?= $total > 1 ? 's' : '' ?> · visible par vous seul.
+            <?= e($total) ?> torrent<?= $total > 1 ? 's' : '' ?> <?= $filtre ? 'trouvé' : 'uploadé' ?><?= $total > 1 ? 's' : '' ?> · visible par vous seul.
         </p>
     </div>
     <a class="button button--ghost button--small" href="/upload">Publier un torrent</a>
 </header>
 
+<form class="uploads-search" method="get" action="/mes-envois" role="search">
+    <div class="field">
+        <label class="sr-only" for="envois-recherche">Titre</label>
+        <input class="field__input" id="envois-recherche" type="search" name="q"
+               value="<?= e($search) ?>" maxlength="80" placeholder="Rechercher dans mes envois">
+    </div>
+    <?php if ($withoutSeeders) : ?>
+        <input type="hidden" name="filtre" value="sans-seedeur">
+    <?php endif; ?>
+    <button class="button button--primary" type="submit">Rechercher</button>
+</form>
+
+<div class="btn-group" role="group" aria-label="Filtres">
+    <a class="button button--small <?= $withoutSeeders ? 'button--ghost' : 'button--primary' ?>"
+       href="/mes-envois<?= $search !== '' ? '?' . e(http_build_query(['q' => $search])) : '' ?>">Tous</a>
+    <a class="button button--small <?= $withoutSeeders ? 'button--primary' : 'button--ghost' ?>"
+       href="/mes-envois?<?= e(http_build_query(array_filter(['q' => $search, 'filtre' => 'sans-seedeur']))) ?>">Sans seedeur</a>
+</div>
+
 <?php if ($uploads === []) : ?>
-    <p class="empty__text">Vous n'avez encore rien uploadé.</p>
+    <p class="empty__text">
+        <?= $filtre ? 'Aucun envoi ne correspond.' : 'Vous n\'avez encore rien uploadé.' ?>
+    </p>
 <?php else : ?>
     <section class="card">
         <ul class="upload__queue">
@@ -59,6 +88,7 @@ $view->start('content');
 
     <?= $view->include('components.pagination', [
         'url' => '/mes-envois',
+        'query' => $conserve,
         'page' => $page,
         'pages' => $pages,
     ]) ?>
