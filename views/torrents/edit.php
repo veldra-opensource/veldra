@@ -172,7 +172,7 @@ $categorieActuelle = (int) $torrent['category_id'];
             <?= $view->include('components.editor', [
                 'name' => 'description',
                 'label' => 'Description',
-                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens. 20 caractères minimum.',
+                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens, alignement, couleurs, tailles et spoiler (boutons de la barre d’outils). 20 caractères minimum.',
                 'required' => true,
                 'rows' => 12,
                 // Pas de brouillon en modification : il écraserait le texte
