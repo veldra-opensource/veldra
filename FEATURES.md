@@ -1304,6 +1304,12 @@ Recherche :
 Chaque section est bornée et renvoie vers la recherche détaillée de son module
 quand il y a plus de résultats.
 
+Les propositions de titres à la frappe cherchent chaque mot à part, séparateurs
+ignorés, et tous doivent figurer dans le titre : « c'est la famille » retrouve
+`C.Est.La.Famille.S08E01…` (avant, la phrase entière était cherchée telle quelle,
+sans jamais correspondre aux points des noms de release). Même règle pour
+l'autocomplétion de titres du staff et pour « Mes envois » (`TitleWords`).
+
 ---
 
 ## Système intelligent

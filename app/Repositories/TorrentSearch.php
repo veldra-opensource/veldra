@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Repositories;
 
+use AtlasTorrent\Support\TitleWords;
+
 /**
  * Lecture et recherche du catalogue : fiche, titres, recherche globale, résumés et NFO.
  *
@@ -79,31 +81,42 @@ trait TorrentSearch
      */
     public function searchActiveByTitle(string $pattern, int $limit): array
     {
-        $like = '%' . addcslashes($pattern, '\\%_') . '%';
+        [$mots, $bindings] = TitleWords::conditions('t.`title`', $pattern);
+
+        if ($mots === []) {
+            return [];
+        }
 
         return $this->connection->select(
             'SELECT t.`id`, t.`title`
              FROM `torrents` t
-             WHERE t.`title` LIKE :q AND t.`status` = \'active\'
+             WHERE ' . implode(' AND ', $mots) . ' AND t.`status` = \'active\'
              ORDER BY t.`created_at` DESC
              LIMIT ' . max(1, $limit),
-            ['q' => $like],
+            $bindings,
         );
     }
     /**
      * Titres proposés à la frappe, dans la barre de recherche.
      *
      * Le `LIKE` est préféré au moteur plein texte : à deux ou trois lettres,
-     * un mot n'est pas encore un mot, et FULLTEXT ne retrouverait rien. La
-     * liste est courte et bornée, et le masquage adulte du demandeur vaut ici
-     * comme partout ailleurs.
+     * un mot n'est pas encore un mot, et FULLTEXT ne retrouverait rien. Chaque
+     * mot est cherché à part (TitleWords) : « c'est la famille » doit retrouver
+     * « C.Est.La.Famille ». La liste est courte
+     * et bornée, et le masquage adulte du demandeur vaut ici comme partout
+     * ailleurs.
      *
      * @return list<array{id: int, title: string, category_name: string}>
      */
     public function suggestTitles(string $pattern, int $limit, bool $hideAdult = false): array
     {
-        $like = '%' . addcslashes($pattern, '\\%_') . '%';
-        $where = ["t.`status` = 'active'", 't.`title` LIKE :q'];
+        [$mots, $bindings] = TitleWords::conditions('t.`title`', $pattern);
+
+        if ($mots === []) {
+            return [];
+        }
+
+        $where = ["t.`status` = 'active'", ...$mots];
 
         if ($hideAdult) {
             $where = [...$where, ...$this->adultClause(true)];
@@ -116,7 +129,7 @@ trait TorrentSearch
              WHERE ' . implode(' AND ', $where) . '
              ORDER BY t.`created_at` DESC
              LIMIT ' . max(1, $limit),
-            ['q' => $like],
+            $bindings,
         );
     }
 
