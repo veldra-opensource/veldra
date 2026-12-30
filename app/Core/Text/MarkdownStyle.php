@@ -5,15 +5,19 @@ declare(strict_types=1);
 namespace AtlasTorrent\Core\Text;
 
 /**
- * Mise en forme limitée du Markdown du site : centrage et couleurs du thème.
+ * Mise en forme limitée du Markdown du site : alignement, couleurs du thème,
+ * tailles, soulignement et blocs à déplier.
  *
- * Aucune couleur ni police libre : la couleur se choisit dans une courte liste
- * (COLORS), rendue par des classes CSS liées aux variables du thème. Rien de
- * ce que saisit un membre n'arrive dans un attribut `style`.
+ * Aucune couleur, taille ni police libre : tout se choisit dans une courte
+ * liste, rendue par des classes CSS liées aux variables du thème. Rien de ce
+ * que saisit un membre n'arrive dans un attribut `style`.
  *
- *   {danger|texte}        texte coloré (accent, succes, attention, danger, discret)
- *   :::centre … :::       bloc centré (sans imbrication)
+ *   {danger|texte}          texte coloré (COLORS)
+ *   {grand|texte}           petit, grand ou souligne (FORMATS)
+ *   :::centre … :::         bloc centré ; de même :::gauche et :::droite
+ *   :::spoiler Titre … :::  bloc caché, à déplier
  *
+ * Les blocs `:::` ne s'imbriquent pas : la première ligne `:::` ferme le bloc.
  * Les méthodes travaillent sur du texte déjà échappé par Markdown.
  */
 final class MarkdownStyle
@@ -21,26 +25,81 @@ final class MarkdownStyle
     /** Couleurs autorisées, dans l'ordre affiché par l'éditeur. */
     public const COLORS = ['accent', 'succes', 'attention', 'danger', 'discret'];
 
-    private const COLOR_PATTERN = '/\{(accent|succes|attention|danger|discret)\|([^{}\n]+)\}/u';
+    /** Autres styles de texte, dans l'ordre affiché par l'éditeur. */
+    public const FORMATS = ['petit', 'grand', 'souligne'];
 
-    /** Ligne qui ouvre un bloc centré. */
-    public static function isCenterOpen(string $line): bool
+    /** Libellés affichés par l'éditeur. */
+    public const LABELS = [
+        'accent' => 'Accent',
+        'succes' => 'Succès',
+        'attention' => 'Attention',
+        'danger' => 'Danger',
+        'discret' => 'Discret',
+        'petit' => 'Petit',
+        'grand' => 'Grand',
+        'souligne' => 'Souligné',
+    ];
+
+    private const INLINE_PATTERN = '/\{(accent|succes|attention|danger|discret|petit|grand|souligne)\|([^{}\n]+)\}/u';
+
+    private const ALIGNMENTS = ['centre' => 'center', 'gauche' => 'left', 'droite' => 'right'];
+
+    private const SPOILER_TITLE_MAX = 80;
+
+    /**
+     * Ouverture d'un bloc `:::` : renvoie son type (centre, gauche, droite ou
+     * spoiler) et son titre (spoiler seulement), ou null si ce n'est pas une
+     * ouverture.
+     *
+     * @return array{type: string, title: string}|null
+     */
+    public static function blockOpen(string $line): ?array
     {
-        return preg_match('/^:::\s*centre\s*$/u', $line) === 1;
+        if (preg_match('/^:::\s*(centre|gauche|droite)\s*$/u', $line, $m) === 1) {
+            return ['type' => $m[1], 'title' => ''];
+        }
+
+        if (preg_match('/^:::\s*spoiler(?:\s+(.*))?$/u', $line, $m) === 1) {
+            $title = trim($m[1] ?? '');
+
+            return ['type' => 'spoiler', 'title' => mb_substr($title, 0, self::SPOILER_TITLE_MAX)];
+        }
+
+        return null;
     }
 
-    /** Ligne qui ferme un bloc centré. */
-    public static function isCenterClose(string $line): bool
+    /** Ligne qui ferme un bloc `:::`. */
+    public static function isBlockClose(string $line): bool
     {
         return preg_match('/^:::\s*$/u', $line) === 1;
     }
 
-    /** Remplace `{couleur|texte}` par un span à classe ; le texte est déjà échappé. */
+    /** Habille le contenu déjà rendu d'un bloc ouvert par blockOpen(). */
+    public static function wrapBlock(array $open, string $innerHtml): string
+    {
+        if ($open['type'] === 'spoiler') {
+            $title = $open['title'] !== '' ? $open['title'] : 'Spoiler';
+
+            return '<details class="markdown__spoiler"><summary class="markdown__spoiler-title">'
+                . $title . '</summary><div class="markdown__spoiler-body">'
+                . $innerHtml . "</div></details>\n";
+        }
+
+        return '<div class="markdown__' . self::ALIGNMENTS[$open['type']] . '">' . $innerHtml . "</div>\n";
+    }
+
+    /** Remplace `{style|texte}` par un span à classe ; le texte est déjà échappé. */
     public static function colorize(string $line): string
     {
-        return preg_replace(
-            self::COLOR_PATTERN,
-            '<span class="markdown__color markdown__color--$1">$2</span>',
+        return preg_replace_callback(
+            self::INLINE_PATTERN,
+            static function (array $m): string {
+                $class = in_array($m[1], self::COLORS, true)
+                    ? 'markdown__color markdown__color--' . $m[1]
+                    : 'markdown__fx markdown__fx--' . $m[1];
+
+                return '<span class="' . $class . '">' . $m[2] . '</span>';
+            },
             $line,
         ) ?? $line;
     }

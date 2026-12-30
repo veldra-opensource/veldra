@@ -54,13 +54,22 @@ $fileId = 'champ-' . preg_replace('/[^a-z0-9_-]/i', '-', $name) . '-fichier';
         <button type="button" class="editor__btn" data-editor-action="list-ul" title="Liste à puces">• liste</button>
         <button type="button" class="editor__btn" data-editor-action="list-ol" title="Liste numérotée">1. liste</button>
         <button type="button" class="editor__btn" data-editor-action="quote" title="Citation">❞</button>
+        <button type="button" class="editor__btn" data-editor-action="left" title="Aligner à gauche">gauche</button>
         <button type="button" class="editor__btn" data-editor-action="center" title="Centrer le texte">centré</button>
-        <select class="editor__btn editor__select" data-editor-color aria-label="Couleur du texte" title="Couleur du texte">
+        <button type="button" class="editor__btn" data-editor-action="right" title="Aligner à droite">droite</button>
+        <select class="editor__btn editor__select" data-editor-style aria-label="Couleur du texte" title="Couleur du texte">
             <option value="">Couleur</option>
-            <?php foreach (\AtlasTorrent\Core\Text\MarkdownStyle::COLORS as $color) : ?>
-                <option value="<?= e($color) ?>"><?= e(ucfirst($color)) ?></option>
+            <?php foreach (\AtlasTorrent\Core\Text\MarkdownStyle::COLORS as $style) : ?>
+                <option value="<?= e($style) ?>"><?= e(\AtlasTorrent\Core\Text\MarkdownStyle::LABELS[$style]) ?></option>
             <?php endforeach; ?>
         </select>
+        <select class="editor__btn editor__select" data-editor-style aria-label="Taille ou soulignement" title="Taille ou soulignement">
+            <option value="">Style</option>
+            <?php foreach (\AtlasTorrent\Core\Text\MarkdownStyle::FORMATS as $style) : ?>
+                <option value="<?= e($style) ?>"><?= e(\AtlasTorrent\Core\Text\MarkdownStyle::LABELS[$style]) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <button type="button" class="editor__btn" data-editor-action="spoiler" title="Texte caché à déplier">spoiler</button>
         <span class="editor__spacer" aria-hidden="true"></span>
         <button type="button" class="editor__btn" data-editor-action="code" title="Code">code</button>
         <button type="button" class="editor__btn" data-editor-action="link" title="Lien">lien</button>

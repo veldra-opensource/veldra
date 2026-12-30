@@ -36,20 +36,20 @@ function wrapSelection(textarea, before, after = before, placeholder = 'texte') 
     }
 }
 
-/** Colore la sélection ; une couleur ne traverse pas les lignes, donc une balise par ligne. */
-function colorSelection(textarea, color) {
+/** Applique un style de texte (couleur, taille…) ; il ne traverse pas les lignes, donc une balise par ligne. */
+function colorSelection(textarea, style) {
     const { selectionStart, selectionEnd, value } = textarea;
     const selected = value.slice(selectionStart, selectionEnd);
 
     if (!selected.includes('\n')) {
-        wrapSelection(textarea, '{' + color + '|', '}');
+        wrapSelection(textarea, '{' + style + '|', '}');
 
         return;
     }
 
     const colored = selected
         .split('\n')
-        .map((line) => (line.trim() === '' ? line : '{' + color + '|' + line + '}'))
+        .map((line) => (line.trim() === '' ? line : '{' + style + '|' + line + '}'))
         .join('\n');
 
     textarea.setRangeText(colored, selectionStart, selectionEnd, 'end');
@@ -113,8 +113,17 @@ function applyToolbarAction(editor, action) {
         case 'quote':
             prefixLines(textarea, '>');
             break;
+        case 'left':
+            wrapSelection(textarea, '\n:::gauche\n', '\n:::\n', 'texte à gauche');
+            break;
         case 'center':
             wrapSelection(textarea, '\n:::centre\n', '\n:::\n', 'texte centré');
+            break;
+        case 'right':
+            wrapSelection(textarea, '\n:::droite\n', '\n:::\n', 'texte à droite');
+            break;
+        case 'spoiler':
+            wrapSelection(textarea, '\n:::spoiler Titre\n', '\n:::\n', 'texte caché');
             break;
         case 'mention':
             insertAtCursor(textarea, '@');
@@ -316,15 +325,16 @@ function initEditor(editor) {
         });
     });
 
-    const colorSelect = editor.querySelector('[data-editor-color]');
-    colorSelect?.addEventListener('change', () => {
-        if (colorSelect.value !== '' && textarea) {
-            textarea.focus();
-            colorSelection(textarea, colorSelect.value);
-            saveDraft(editor);
-        }
+    editor.querySelectorAll('[data-editor-style]').forEach((styleSelect) => {
+        styleSelect.addEventListener('change', () => {
+            if (styleSelect.value !== '' && textarea) {
+                textarea.focus();
+                colorSelection(textarea, styleSelect.value);
+                saveDraft(editor);
+            }
 
-        colorSelect.value = '';
+            styleSelect.value = '';
+        });
     });
 
     const fileInput = editor.querySelector('[data-editor-file]');
