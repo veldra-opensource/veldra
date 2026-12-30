@@ -113,12 +113,14 @@ final class BbCode
         return preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text;
     }
 
-    /** `[center]…[/center]` devient un bloc centré. */
+    /**
+     * `[center]…[/center]` devient un bloc centré. Une balise seule (citée dans
+     * un message qui parle de BBCode, par exemple) ne centre rien : elle est
+     * retirée plus loin avec les autres balises ignorées.
+     */
     private static function center(string $text): string
     {
-        $text = preg_replace('#\[center\]#i', "\n:::centre\n", $text) ?? $text;
-
-        return preg_replace('#\[/center\]#i', "\n:::\n", $text) ?? $text;
+        return preg_replace('#\[center\](.*?)\[/center\]#is', "\n:::centre\n$1\n:::\n", $text) ?? $text;
     }
 
     /**
