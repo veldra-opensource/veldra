@@ -16,6 +16,11 @@ return static function (TestRunner $test): void {
     $test->same('italique et barré', '*a* ~~b~~', BbCode::toMarkdown('[i]a[/i] [s]b[/s]'));
     $test->same('gras sur plusieurs lignes', "**a**\n**b**", BbCode::toMarkdown("[b]a\nb[/b]"));
     $test->same('couleur et taille retirées', 'Texte', BbCode::toMarkdown('[size=3][color=#888888]Texte[/color][/size]'));
+    $test->same('couleur usuelle : couleur du thème', '{danger|Alerte}', BbCode::toMarkdown('[color=red]Alerte[/color]'));
+    $test->same('couleur entre guillemets', '{succes|Ok}', BbCode::toMarkdown('[color="green"]Ok[/color]'));
+    $test->same('couleur inconnue : retirée', 'Texte', BbCode::toMarkdown('[color=fuchsia]Texte[/color]'));
+    $test->same('couleur avec accolades : texte seul', 'a{b}', BbCode::toMarkdown('[color=red]a{b}[/color]'));
+    $test->same('centrage : bloc centré', "\n:::centre\nTitre\n:::\n", BbCode::toMarkdown('[center]Titre[/center]'));
     $test->same('grand titre', '# **Titre**', BbCode::toMarkdown('[size=6][b][color=#fff]Titre[/color][/b][/size]'));
     $test->same('grand titre avec fins de ligne Windows', "# **Titre**\nTexte\n", BbCode::toMarkdown("[size=6][b]Titre[/b][/size]\r\nTexte\r\n"));
     $test->same('sous-titre', '## Synopsis', BbCode::toMarkdown('[size=5]Synopsis[/size]'));

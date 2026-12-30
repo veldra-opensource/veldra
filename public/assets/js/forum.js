@@ -94,6 +94,9 @@ function applyToolbarAction(editor, action) {
         case 'quote':
             prefixLines(textarea, '>');
             break;
+        case 'center':
+            wrapSelection(textarea, '\n:::centre\n', '\n:::\n', 'texte centré');
+            break;
         case 'mention':
             insertAtCursor(textarea, '@');
             break;
@@ -292,6 +295,17 @@ function initEditor(editor) {
             applyToolbarAction(editor, button.dataset.editorAction);
             saveDraft(editor);
         });
+    });
+
+    const colorSelect = editor.querySelector('[data-editor-color]');
+    colorSelect?.addEventListener('change', () => {
+        if (colorSelect.value !== '' && textarea) {
+            textarea.focus();
+            wrapSelection(textarea, '{' + colorSelect.value + '|', '}');
+            saveDraft(editor);
+        }
+
+        colorSelect.value = '';
     });
 
     const fileInput = editor.querySelector('[data-editor-file]');

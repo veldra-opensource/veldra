@@ -17,6 +17,7 @@ namespace AtlasTorrent\Core\Text;
  * Sous-ensemble supporté : titres, listes, citations, code (bloc et en ligne),
  * gras, italique, barré `~~texte~~`, liens `[texte](url)` ou URL nues http(s),
  * mentions `@membre`, images `![alt](url)` et vidéos `![video](url)`.
+ * Centrage et couleurs du thème : voir MarkdownStyle.
  *
  * Règles média (SECURITY.md) :
  * - une image n'est rendue que si elle pointe vers une pièce jointe du forum
@@ -131,6 +132,26 @@ final class Markdown
                 continue;
             }
 
+            // Bloc centré : le contenu est rendu comme n'importe quel texte.
+            if (MarkdownStyle::isCenterOpen($line)) {
+                $inner = [];
+                ++$i;
+
+                for (; $i < $count; ++$i) {
+                    if (MarkdownStyle::isCenterClose($lines[$i])) {
+                        break;
+                    }
+
+                    $inner[] = $lines[$i];
+                }
+
+                $html .= '<div class="markdown__center">'
+                    . $this->blocks(implode("\n", $inner), $knownUsernames)
+                    . "</div>\n";
+
+                continue;
+            }
+
             // Citation : collection des lignes consécutives.
             if (str_starts_with($line, '&gt;')) {
                 $quotes = [];
@@ -223,6 +244,7 @@ final class Markdown
                 $j < $count
                 && trim($lines[$j]) !== ''
                 && !$this->startsCodeFence($lines[$j])
+                && !MarkdownStyle::isCenterOpen($lines[$j])
                 && str_starts_with($lines[$j], '&gt;')
                 === false
                 && preg_match('/^(?:#{1,3}\s+|[-*+]\s+|\d+\.\s+|\s*---\s*$)/u', $lines[$j]) !== 1
@@ -290,7 +312,7 @@ final class Markdown
             $line,
         );
 
-        $line = $this->emphasis($line);
+        $line = MarkdownStyle::colorize($this->emphasis($line));
 
         // URL nues.
         $line = preg_replace_callback(

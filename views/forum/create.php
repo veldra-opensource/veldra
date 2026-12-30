@@ -43,7 +43,7 @@ $view->start('content');
         <?= $view->include('components.editor', [
             'name' => 'content',
             'label' => 'Message',
-            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images et vidéos.',
+            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, @mention, images, vidéos, centrage et couleurs (boutons de la barre d'outils).',
             'required' => true,
             'draftKey' => 'forum-create-' . $forum['id'],
         ]) ?>
