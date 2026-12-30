@@ -118,7 +118,7 @@ $title = $subject !== ''
         <?= $view->include('components.editor', [
             'name' => 'content',
             'label' => 'Votre réponse',
-            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens et images.',
+            'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, images, alignement, couleurs, tailles et spoiler.',
             'required' => true,
             'draftKey' => 'messages-reply-' . $conversationId,
             'previewUrl' => '/messages/preview',

@@ -374,7 +374,7 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
             <?= $view->include('components.editor', [
                 'name' => 'description',
                 'label' => 'Description',
-                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens. 20 caractères minimum.',
+                'hint' => 'Markdown accepté : **gras**, *italique*, titres, listes, `code`, liens, alignement, couleurs, tailles et spoiler (boutons de la barre d’outils). 20 caractères minimum.',
                 'required' => true,
                 'rows' => 12,
                 // Pas de brouillon ici : sur le forum il rattrape un message

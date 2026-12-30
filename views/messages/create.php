@@ -47,7 +47,7 @@ $view->start('content');
     <?= $view->include('components.editor', [
         'name' => 'content',
         'label' => 'Votre message',
-        'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens et images.',
+        'hint' => 'Markdown accepté : **gras**, *italique*, ~~barré~~, `code`, liens, images, alignement, couleurs, tailles et spoiler.',
         'required' => true,
         'draftKey' => 'messages-new',
         'previewUrl' => '/messages/preview',
