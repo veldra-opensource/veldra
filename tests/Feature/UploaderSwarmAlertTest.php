@@ -76,6 +76,10 @@ return static function (TestRunner $test): void {
             'SELECT COUNT(*) FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.swarm_dead\'',
             ['id' => $id],
         ));
+        $test->same('la notification groupée ouvre la liste sans seedeur', '/mes-envois?filtre=sans-seedeur', (string) $connection->scalar(
+            'SELECT `url` FROM `notifications` WHERE `user_id` = :id AND `type` = \'torrent.swarm_dead\'',
+            ['id' => $id],
+        ));
         $test->same('aucun auteur, aucune notification', 0, $alerte->send([]));
     } finally {
         $connection->execute('DELETE FROM `notifications` WHERE `user_id` = :id', ['id' => $id]);

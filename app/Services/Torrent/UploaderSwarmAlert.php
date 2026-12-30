@@ -39,7 +39,7 @@ final class UploaderSwarmAlert
                 $auteurId,
                 SwarmRescueService::NOTIFICATION,
                 self::message($torrents),
-                $seul ? '/torrents/' . $torrents[0]['id'] : '/upload#mes-envois',
+                $seul ? '/torrents/' . $torrents[0]['id'] : '/mes-envois?filtre=sans-seedeur',
                 null,
                 $seul ? 'torrent' : null,
                 $seul ? $torrents[0]['id'] : null,

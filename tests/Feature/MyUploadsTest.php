@@ -7,11 +7,12 @@ use AtlasTorrent\Core\Database\Connection;
 use AtlasTorrent\Core\Env;
 use AtlasTorrent\Core\Exceptions\DatabaseException;
 use AtlasTorrent\Core\Log\Logger;
-use AtlasTorrent\Repositories\TorrentPublishRepository;
+use AtlasTorrent\Repositories\OwnUploadsRepository;
 use AtlasTorrent\Repositories\UserRepository;
 
 /**
- * Mes envois : tous les torrents d'un membre, tous états, paginés.
+ * Mes envois : tous les torrents d'un membre, tous états, paginés, avec
+ * recherche par titre et filtre « sans seedeur».
  */
 return static function (TestRunner $test): void {
     $basePath = dirname(__DIR__, 2);
@@ -53,7 +54,7 @@ return static function (TestRunner $test): void {
             ['user' => $user, 'titre' => $titre, 'hash' => bin2hex(random_bytes(20)), 'statut' => $statut],
         );
     };
-    $repo = new TorrentPublishRepository($connection);
+    $repo = new OwnUploadsRepository($connection);
 
     try {
         $ajouter($userId, 'a', 'active');
@@ -61,11 +62,29 @@ return static function (TestRunner $test): void {
         $ajouter($userId, 'c', 'removed');
         $ajouter($autreId, 'd', 'active');
 
-        $test->assert('compte tous les états, pas ceux des autres', $repo->countOwn($userId) === 3);
-        $test->assert('liste les trois envois', count($repo->paginateOwn($userId, 25, 0)) === 3);
-        $test->assert('pagination : 2 par page', count($repo->paginateOwn($userId, 2, 0)) === 2);
-        $test->assert('pagination : page 2', count($repo->paginateOwn($userId, 2, 2)) === 1);
-        $test->assert('rien pour un membre sans envoi', $repo->paginateOwn($autreId + 999999, 25, 0) === []);
+        $test->assert('compte tous les états, pas ceux des autres', $repo->count($userId) === 3);
+        $test->assert('liste les trois envois', count($repo->paginate($userId, 25, 0)) === 3);
+        $test->assert('pagination : 2 par page', count($repo->paginate($userId, 2, 0)) === 2);
+        $test->assert('pagination : page 2', count($repo->paginate($userId, 2, 2)) === 1);
+        $titre = static fn (string $q, bool $sans = false): array => array_column($repo->paginate($userId, 25, 0, $q, $sans), 'title');
+
+        $ajouter($userId, 'C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC', 'active');
+        $ajouter($userId, 'Bad.Monkey.S01E01.MULTi.1080p-JTBC', 'active');
+        $connection->execute(
+            'UPDATE `torrents` SET `seeders` = 2 WHERE `uploader_id` = :u AND `title` LIKE \'Bad.Monkey%\'',
+            ['u' => $userId],
+        );
+
+        $test->same("recherche : « c'est la famille » retrouve les points", ['C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC'], $titre("c'est la famille"));
+        $test->same('recherche : un seul mot suffit', ['C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC'], $titre('famille'));
+        $test->same('recherche : casse ignorée', ['C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC'], $titre('FAMILLE'));
+        $test->same('recherche : tous les mots doivent être présents', [], $titre('famille monkey'));
+        $test->same('recherche : compte cohérent', 1, $repo->count($userId, 'famille'));
+        $test->same('recherche : sans mot utilisable, aucun filtre', 5, $repo->count($userId, '%%'));
+        $test->same('sans seedeur : en ligne à zéro seulement', ['a', 'C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC'], array_reverse($titre('', true)));
+        $test->same('sans seedeur : compte cohérent', 2, $repo->count($userId, '', true));
+        $test->same('sans seedeur et recherche combinés', ['C.Est.La.Famille.S08E01.FRENCH.1080p-JTBC'], $titre('famille', true));
+        $test->assert('rien pour un membre sans envoi', $repo->paginate($autreId + 999999, 25, 0) === []);
     } finally {
         $connection->execute('DELETE FROM `torrents` WHERE `uploader_id` IN (:a, :b)', ['a' => $userId, 'b' => $autreId]);
         $connection->execute('DELETE FROM `users` WHERE `id` IN (:a, :b)', ['a' => $userId, 'b' => $autreId]);
