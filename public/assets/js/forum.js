@@ -36,6 +36,25 @@ function wrapSelection(textarea, before, after = before, placeholder = 'texte') 
     }
 }
 
+/** Colore la sélection ; une couleur ne traverse pas les lignes, donc une balise par ligne. */
+function colorSelection(textarea, color) {
+    const { selectionStart, selectionEnd, value } = textarea;
+    const selected = value.slice(selectionStart, selectionEnd);
+
+    if (!selected.includes('\n')) {
+        wrapSelection(textarea, '{' + color + '|', '}');
+
+        return;
+    }
+
+    const colored = selected
+        .split('\n')
+        .map((line) => (line.trim() === '' ? line : '{' + color + '|' + line + '}'))
+        .join('\n');
+
+    textarea.setRangeText(colored, selectionStart, selectionEnd, 'end');
+}
+
 /** Ajoute un marqueur au début de chaque ligne de la sélection. */
 function prefixLines(textarea, prefix) {
     const { selectionStart, selectionEnd, value } = textarea;
@@ -301,7 +320,7 @@ function initEditor(editor) {
     colorSelect?.addEventListener('change', () => {
         if (colorSelect.value !== '' && textarea) {
             textarea.focus();
-            wrapSelection(textarea, '{' + colorSelect.value + '|', '}');
+            colorSelection(textarea, colorSelect.value);
             saveDraft(editor);
         }
 

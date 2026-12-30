@@ -21,6 +21,7 @@ return static function (TestRunner $test): void {
     $test->same('couleur inconnue : retirée', 'Texte', BbCode::toMarkdown('[color=fuchsia]Texte[/color]'));
     $test->same('couleur avec accolades : texte seul', 'a{b}', BbCode::toMarkdown('[color=red]a{b}[/color]'));
     $test->same('centrage : bloc centré', "\n:::centre\nTitre\n:::\n", BbCode::toMarkdown('[center]Titre[/center]'));
+    $test->same('centrage : une balise seule ne centre rien', 'le texte centré () fin', BbCode::toMarkdown('le texte centré ([center]) fin'));
     $test->same('grand titre', '# **Titre**', BbCode::toMarkdown('[size=6][b][color=#fff]Titre[/color][/b][/size]'));
     $test->same('grand titre avec fins de ligne Windows', "# **Titre**\nTexte\n", BbCode::toMarkdown("[size=6][b]Titre[/b][/size]\r\nTexte\r\n"));
     $test->same('sous-titre', '## Synopsis', BbCode::toMarkdown('[size=5]Synopsis[/size]'));

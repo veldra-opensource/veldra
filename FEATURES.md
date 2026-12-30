@@ -1455,3 +1455,6 @@ source (`suggestions.max_results`), car une série à plusieurs éditions nation
 dépassait cinq et l'édition cherchée restait cachée. Les genres TMDB sont traduits
 vers le classement du site, « Reality » devenant « Téléréalité » ; un genre sans
 équivalent est omis et les cases se cochent à la main.
+
+### Couleurs sur plusieurs lignes et balise `[center]` seule
+Le menu « Couleur » de l'éditeur ajoute une balise par ligne quand la sélection couvre plusieurs lignes (une couleur ne traverse pas les paragraphes). Une balise BBCode `[center]` sans `[/center]` n'ouvre plus de bloc centré : elle est ignorée.
