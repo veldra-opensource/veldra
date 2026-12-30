@@ -551,6 +551,35 @@
     margin-block: var(--space-1);
 }
 
+.markdown__center {
+    text-align: center;
+}
+
+.markdown__center .markdown__list {
+    display: inline-block;
+    text-align: left;
+}
+
+.markdown__color--accent {
+    color: var(--color-primary);
+}
+
+.markdown__color--succes {
+    color: var(--color-success);
+}
+
+.markdown__color--attention {
+    color: var(--color-warning);
+}
+
+.markdown__color--danger {
+    color: var(--color-danger);
+}
+
+.markdown__color--discret {
+    color: var(--color-text-muted);
+}
+
 .markdown__quote {
     margin: 0 0 var(--space-4);
     padding: var(--space-2) var(--space-4);
@@ -670,6 +699,12 @@
 .editor__btn:hover {
     background-color: var(--color-surface);
     color: var(--color-text);
+}
+
+.editor__select {
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
 }
 
 .editor__spacer {

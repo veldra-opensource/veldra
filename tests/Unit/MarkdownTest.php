@@ -110,6 +110,25 @@ return static function (TestRunner $test): void {
     $fake = $markdown->render("https://www.youtube.com.evil.example/watch?v=dQw4w9WgXcQ");
     $test->same('faux domaine YouTube : aucun lecteur', 0, substr_count($fake, '<iframe'));
 
+    $test->suite('Markdown : centrage et couleurs du thème');
+
+    $couleur = $markdown->render('Un {danger|mot} rouge');
+    $test->assert('couleur du thème : span à classe', str_contains($couleur, '<span class="markdown__color markdown__color--danger">mot</span>'));
+    $test->assert('couleur : aucun attribut style', !str_contains($couleur, 'style='));
+    $test->same('couleur inconnue : texte brut', '<p class="markdown__p">Un {rose|mot}</p>', $markdown->render('Un {rose|mot}'));
+    $test->same('couleur libre refusée', '<p class="markdown__p">{#ff0000|mot}</p>', $markdown->render('{#ff0000|mot}'));
+    $test->assert('gras dans une couleur', str_contains($markdown->render('{succes|**ok**}'), '<span class="markdown__color markdown__color--succes"><strong>ok</strong></span>'));
+    $test->assert('HTML dans une couleur : échappé', str_contains($markdown->render('{accent|<script>x</script>}'), '&lt;script&gt;'));
+    $test->assert('couleur dans du code en ligne : intacte', str_contains($markdown->render('`{danger|mot}`'), '<code class="markdown__inline-code">{danger|mot}</code>'));
+
+    $centre = $markdown->render(":::centre\n**Titre**\n\n- un\n:::\nSuite");
+    $test->assert('bloc centré', str_starts_with($centre, '<div class="markdown__center"><p class="markdown__p"><strong>Titre</strong></p>'));
+    $test->assert('liste dans le bloc centré', str_contains($centre, '<ul class="markdown__list"><li>un</li></ul></div>'));
+    $test->assert('texte après le bloc : hors du bloc', str_ends_with($centre, '</div>' . "\n" . '<p class="markdown__p">Suite</p>'));
+    $test->assert('bloc centré après un paragraphe sans ligne vide', str_contains($markdown->render("Avant\n:::centre\nmilieu\n:::"), '<p class="markdown__p">Avant</p>'));
+    $test->assert('HTML dans un bloc centré : échappé', !str_contains($markdown->render(":::centre\n<img src=x onerror=alert(1)>\n:::"), '<img'));
+    $test->same('deux-points seuls : texte', '<p class="markdown__p">:::autre</p>', $markdown->render(':::autre'));
+
     $test->suite('VideoEmbed');
 
     $test->same('URL YouTube canonique', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', VideoEmbed::embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));

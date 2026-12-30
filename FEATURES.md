@@ -624,6 +624,12 @@ c'était la seule façon de la voir.
 - **Année entre parenthèses** : un titre « Film (2023) 2160p » est proposé en `Film.2023.2160p` ; les parenthèses autour de l'année ne restent plus dans le titre proposé (`MigratedTitleCatchUp::fromReleaseName()`).
 - **Onglet « Titres non convertis »** (`/moderation/fiches/titres`, droit de validation des torrents) : pour un membre choisi, liste les fiches reprises dont le titre n'est pas à la convention (`UnconvertedTitleService`, même analyse que `bin/titles-preview`). Les fiches « à corriger » viennent d'abord, avec le titre proposé déjà dans le champ ; les « à vérifier » donnent la raison. « Renommer » passe par `PublishedSheetAuditService::rename()` (journal `torrent.title_renamed`) ; la fiche sort de la liste dès que son titre est conforme. Un seul membre est analysé à la fois pour rester léger.
 
+### Mise en forme : centrage et couleurs du thème
+
+- Le Markdown du site (forum, messages, fiches) accepte deux mises en forme de plus, sans jamais laisser passer de HTML ni de style libre (`MarkdownStyle`) : `:::centre` … `:::` pour un bloc centré (sans imbrication), et `{couleur|texte}` pour colorer un texte parmi `accent`, `succes`, `attention`, `danger`, `discret`. Les couleurs sont des classes CSS liées aux variables du thème (`.markdown__color--…`), donc lisibles en thème clair comme sombre. Une couleur inconnue ou libre (`{#ff0000|…}`) reste du texte brut. Pas de police au choix.
+- Barre d'outils de l'éditeur : bouton « centré » et menu « Couleur » (ils insèrent la syntaxe, le rendu reste côté serveur).
+- Les présentations BBCode collées depuis d'autres trackers gardent leur structure : `[center]` devient un bloc centré, `[color=red]` (et les couleurs usuelles : orange, jaune, vert, bleu, gris…) devient la couleur du thème la plus proche ; toute autre couleur est retirée en gardant le texte. Police, taille hors titres et alignement à gauche ou à droite restent retirés.
+
 ### Avertissement de nommage
 
 - **Plateforme expliquée** : la plateforme (`NF`, `AMZN`, `DSNP`, `HMAX`, `ATVP`, `CR`) reste facultative et propre aux sources WEB, mais elle est maintenant décrite dans le wiki « Publier un torrent » (exemple Crunchyroll, abréviations) et rappelée sous le champ « Titre affiché » de la page d'upload avec un lien vers la convention. Aucune règle de contrôle ne change.

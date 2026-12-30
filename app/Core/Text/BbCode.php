@@ -14,8 +14,9 @@ namespace AtlasTorrent\Core\Text;
  *
  * La sortie est du Markdown ordinaire, rendu ensuite par Markdown — mêmes
  * échappements, mêmes règles d'images et de vidéos (SECURITY.md). Ce qui n'a
- * pas d'équivalent (couleur, police, alignement, souligné) est retiré en
- * gardant le texte. Les blocs de code ``` ne sont jamais touchés.
+ * pas d'équivalent (police, alignement à gauche ou à droite, souligné) est
+ * retiré en gardant le texte ; `[center]` et les couleurs usuelles deviennent
+ * le centrage et les couleurs du thème (MarkdownStyle). Les blocs de code ``` ne sont jamais touchés.
  */
 final class BbCode
 {
@@ -27,6 +28,15 @@ final class BbCode
 
     /** Gras, italique, barré : balise BBCode → marqueur Markdown. */
     private const EMPHASIS = ['b' => '**', 'i' => '*', 's' => '~~', 'strike' => '~~', 'del' => '~~'];
+
+    /** Couleurs BBCode usuelles → couleur du thème (MarkdownStyle). Les autres sont retirées. */
+    private const COLOR_MAP = [
+        'red' => 'danger', 'darkred' => 'danger', 'crimson' => 'danger', 'firebrick' => 'danger',
+        'orange' => 'attention', 'yellow' => 'attention', 'gold' => 'attention', 'darkorange' => 'attention',
+        'green' => 'succes', 'lime' => 'succes', 'limegreen' => 'succes', 'darkgreen' => 'succes',
+        'blue' => 'accent', 'royalblue' => 'accent', 'skyblue' => 'accent', 'cyan' => 'accent', 'darkblue' => 'accent',
+        'gray' => 'discret', 'grey' => 'discret', 'silver' => 'discret', 'darkgray' => 'discret',
+    ];
 
     /** Garde-fou contre une imbrication pathologique. */
     private const MAX_PASSES = 20;
@@ -91,6 +101,8 @@ final class BbCode
         $text = preg_replace('#\[/t[dh]\]|\[/tr\]#i', "\n", $text) ?? $text;
         $text = preg_replace('#\[t[dh](?:=[^\]\n]*|\s+[a-z-]+=[^\]\n]*)?\]#i', '', $text) ?? $text;
         $text = preg_replace('#\[hr\]#i', "\n---\n", $text) ?? $text;
+        $text = self::center($text);
+        $text = self::colors($text);
         $text = preg_replace('#\[/?(?:' . self::STRIPPED . ')(?:=[^\]\n]*|\s+[a-z-]+=[^\]\n]*)?\]#i', '', $text) ?? $text;
 
         // Les balises orphelines (fermeture sans ouverture) ne doivent pas
@@ -99,6 +111,37 @@ final class BbCode
 
         // Pas plus d'une ligne vide d'affilée : les tableaux en laissent beaucoup.
         return preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text;
+    }
+
+    /** `[center]…[/center]` devient un bloc centré. */
+    private static function center(string $text): string
+    {
+        $text = preg_replace('#\[center\]#i', "\n:::centre\n", $text) ?? $text;
+
+        return preg_replace('#\[/center\]#i', "\n:::\n", $text) ?? $text;
+    }
+
+    /**
+     * `[color=red]…[/color]` devient `{danger|…}` pour les couleurs usuelles ;
+     * toute autre couleur est retirée en gardant le texte (le retrait des
+     * balises sans équivalent s'en charge ensuite).
+     */
+    private static function colors(string $text): string
+    {
+        return preg_replace_callback(
+            '#\[colou?r=\s*["\']?([a-z]+)["\']?\s*\]([^\n]*?)\[/colou?r\]#i',
+            static function (array $m): string {
+                $theme = self::COLOR_MAP[strtolower($m[1])] ?? null;
+
+                // Les accolades ou la barre du texte casseraient la syntaxe : on garde le texte seul.
+                if ($theme === null || $m[2] === '' || preg_match('/[{}|]/', $m[2]) === 1) {
+                    return $m[2];
+                }
+
+                return '{' . $theme . '|' . $m[2] . '}';
+            },
+            $text,
+        ) ?? $text;
     }
 
     /** `[code]…[/code]` devient un bloc ``` ; son contenu n'est plus traduit. */
