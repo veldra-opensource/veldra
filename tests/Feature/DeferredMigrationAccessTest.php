@@ -24,6 +24,7 @@ use AtlasTorrent\Services\AuthService;
 use AtlasTorrent\Services\PasskeyGenerator;
 use AtlasTorrent\Services\PermissionService;
 use AtlasTorrent\Services\RecoveryCodeService;
+use AtlasTorrent\Support\ExplicitOff;
 
 /**
  * Accès à la page « À compléter » : introuvable tant qu'elle n'est pas
@@ -40,21 +41,18 @@ return static function (TestRunner $test): void {
     // --- Réglages : fermé par défaut, ouvert seulement par un « false » explicite ---
     $test->suite('Page « À compléter » : réglages');
 
-    $reglage = static function (?string $valeur) use ($basePath): bool {
-        $valeur === null ? putenv('MIGRATION_DEFERRED_ADMIN_ONLY') : putenv('MIGRATION_DEFERRED_ADMIN_ONLY=' . $valeur);
-        $lu = (array) require $basePath . '/config/migration.php';
-        putenv('MIGRATION_DEFERRED_ADMIN_ONLY');
-
-        return (bool) $lu['deferred_admin_only'];
-    };
+    // La règle est testée sur la valeur lue, pas sur l'environnement : sur GitHub
+    // le .env copié de .env.example impose sa propre valeur, que putenv() ne
+    // supplante pas.
+    $reglage = static fn (mixed $valeur): bool => !ExplicitOff::is($valeur);
 
     $test->same('par défaut, la page est désactivée', false, (bool) ($config->get('migration.deferred_enabled')));
-    $test->same('par défaut, réservée aux administrateurs', true, $reglage(null));
-    foreach (['true', '1', 'oui', 'yes', 'n\'importe quoi'] as $valeur) {
-        $test->same("« {$valeur} » garde la page réservée", true, $reglage($valeur));
+    $test->same('par défaut, réservée aux administrateurs', true, (bool) $config->get('migration.deferred_admin_only'));
+    foreach (['true', '1', 'oui', 'yes', 'n\'importe quoi', true, 1] as $valeur) {
+        $test->same('« ' . var_export($valeur, true) . ' » garde la page réservée', true, $reglage($valeur));
     }
-    foreach (['false', '0', 'off'] as $valeur) {
-        $test->same("« {$valeur} » ouvre la page aux membres", false, $reglage($valeur));
+    foreach (['false', '0', 'off', 'no', ' FALSE ', '', false, 0] as $valeur) {
+        $test->same('« ' . var_export($valeur, true) . ' » ouvre la page aux membres', false, $reglage($valeur));
     }
 
     // --- Garde côté serveur ---

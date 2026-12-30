@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use AtlasTorrent\Core\Env;
+use AtlasTorrent\Support\ExplicitOff;
 
 /**
  * Reprise des fiches « à compléter » de l'ancien site (Les Rescapés de YGG).
@@ -24,7 +25,7 @@ return [
     // n'est pas explicitement faux. Une valeur illisible garde la page
     // réservée : on n'ouvre la page aux membres que par un « false » ou « 0 »
     // écrit tel quel.
-    'deferred_admin_only' => !in_array(strtolower(trim((string) Env::get('MIGRATION_DEFERRED_ADMIN_ONLY', true))), ['0', 'false', 'no', 'off', ''], true),
+    'deferred_admin_only' => !ExplicitOff::is(Env::get('MIGRATION_DEFERRED_ADMIN_ONLY', true)),
 
     // Fichiers .torrent et images gardés de l'ancien site. Une fiche dont le
     // fichier n'y figure pas n'est jamais reprise.
