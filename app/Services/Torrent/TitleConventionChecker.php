@@ -24,6 +24,16 @@ final class TitleConventionChecker
     private const VIDEO_CODEC = '/(?<![A-Za-z0-9])(?:x26[45]|H\.?26[45]|HEVC|AVC|XviD|DivX|AV1|VP9|MPEG-?[24])(?![A-Za-z0-9])/i';
 
     /**
+     * Noms de sites de téléchargement parfois recopiés à la place du groupe
+     * (« …x264-Wawacity.red »). Un site n'est pas une équipe de publication.
+     * Liste prudente (casse ignorée) ; à compléter ici.
+     */
+    private const SITE_NAMES = [
+        'wawacity', 'zonetelechargement', 'zone-telechargement', 'zone-téléchargement', 'torrent9', 'torrent911',
+        'cpasbien', 'yggtorrent', 'oxtorrent', 'sharewood', 'darkiworld', 'lacale',
+    ];
+
+    /**
      * Libellés des éléments absents, dans l'ordre de la convention.
      *
      * @return list<string>
@@ -180,7 +190,47 @@ final class TitleConventionChecker
     public static function sentence(string $title): string
     {
         $manque = self::missing($title);
+        $phrases = [];
 
-        return $manque === [] ? '' : 'Nommage incomplet : il manque ' . implode(', ', $manque) . '.';
+        if ($manque !== []) {
+            $phrases[] = 'Nommage incomplet : il manque ' . implode(', ', $manque) . '.';
+        }
+
+        $site = self::siteAsGroup($title);
+
+        if ($site !== null) {
+            $phrases[] = self::siteSentence($site);
+        }
+
+        return implode(' ', $phrases);
+    }
+
+    /**
+     * Nom de site écrit à la place du groupe (texte après le dernier tiret), tel
+     * qu'il apparaît dans le titre, ou null. Seule une publication vidéo est
+     * concernée, et le nom doit être exactement celui d'un site connu (avec ou
+     * sans extension : « Wawacity », « Wawacity.red »).
+     */
+    public static function siteAsGroup(string $title): ?string
+    {
+        $title = trim($title);
+
+        if (!self::isVideo($title)) {
+            return null;
+        }
+
+        $noms = implode('|', array_map(static fn (string $nom): string => preg_quote($nom, '/'), self::SITE_NAMES));
+
+        if (preg_match('/-((?:' . $noms . ')(?:\.[a-z]{2,6})?)$/iu', $title, $m) !== 1) {
+            return null;
+        }
+
+        return $m[1];
+    }
+
+    /** Phrase d'avertissement pour un nom de site à la place du groupe. */
+    public static function siteSentence(string $site): string
+    {
+        return 'Nom de site à la place du groupe : « ' . $site . ' » n\'est pas une équipe de publication, retire-le ou mets le vrai groupe.';
     }
 }

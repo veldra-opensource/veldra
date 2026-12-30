@@ -114,4 +114,19 @@ return static function (TestRunner $test): void {
     );
     $test->same('titre déjà propre : rien', null, TitleConventionChecker::cosmeticFix('Film.2020.MULTi.1080p.BluRay.x264-GRP'));
     $test->same('livre : rien', null, TitleConventionChecker::cosmeticFix('Auteur.Titre.2024.FRENCH.EPUB-GROUPE'));
+
+    $test->suite('Nommage : nom de site à la place du groupe');
+
+    $test->same('Wawacity.red', 'Wawacity.red', TitleConventionChecker::siteAsGroup('Speak.No.Evil.2024.MULTi.1080p.WEB.x264-Wawacity.red'));
+    $test->same('sans extension', 'WAWACITY', TitleConventionChecker::siteAsGroup('Film.2020.MULTi.1080p.BluRay.x264-WAWACITY'));
+    $test->same('nom avec tiret', 'Zone-Telechargement', TitleConventionChecker::siteAsGroup('Film.2020.MULTi.1080p.BluRay.x264-Zone-Telechargement'));
+    $test->same('vrai groupe : rien', null, TitleConventionChecker::siteAsGroup('Film.2020.MULTi.1080p.BluRay.x264-QTZ'));
+    $test->same('site ailleurs que dans le groupe : rien', null, TitleConventionChecker::siteAsGroup('Wawacity.2020.MULTi.1080p.BluRay.x264-QTZ'));
+    $test->same('mot qui commence comme un site : rien', null, TitleConventionChecker::siteAsGroup('Film.2020.MULTi.1080p.BluRay.x264-Wawacityfan'));
+    $test->same('pas une vidéo : rien', null, TitleConventionChecker::siteAsGroup('Livre-Wawacity.red'));
+    $test->assert(
+        'phrase d\'avertissement',
+        str_contains(TitleConventionChecker::sentence('Film.2020.MULTi.1080p.BluRay.x264-Wawacity.red'), 'Nom de site à la place du groupe : « Wawacity.red »'),
+    );
+    $test->same('titre correct : phrase vide', '', TitleConventionChecker::sentence('Film.2020.MULTi.1080p.BluRay.x264-QTZ'));
 };
