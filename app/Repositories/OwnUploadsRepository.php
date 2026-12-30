@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace AtlasTorrent\Repositories;
 
 use AtlasTorrent\Core\Database\Connection;
+use AtlasTorrent\Support\TitleWords;
 
 /**
  * « Mes envois » : les torrents d'un membre, tous états, avec recherche et
@@ -15,9 +16,6 @@ use AtlasTorrent\Core\Database\Connection;
  */
 final class OwnUploadsRepository
 {
-    /** Au-delà, une recherche n'est plus une recherche de titre. */
-    private const MAX_WORDS = 8;
-
     public function __construct(private readonly Connection $connection)
     {
     }
@@ -55,10 +53,7 @@ final class OwnUploadsRepository
     }
 
     /**
-     * Les mots de la recherche doivent tous figurer dans le titre, séparateurs
-     * ignorés : « c'est la famille » retrouve « C.Est.La.Famille.S08E01 ». Un
-     * LIKE par mot plutôt que la phrase entière, que les points des noms de
-     * release empêcheraient de retrouver.
+     * Les mots de la recherche doivent tous figurer dans le titre (voir TitleWords).
      *
      * @return array{0: string, 1: array<string, mixed>}
      */
@@ -67,30 +62,14 @@ final class OwnUploadsRepository
         $where = ['t.`uploader_id` = :user_id'];
         $bindings = ['user_id' => $userId];
 
-        foreach ($this->words($search) as $i => $word) {
-            $where[] = 't.`title` LIKE :word' . $i;
-            $bindings['word' . $i] = '%' . addcslashes($word, '\\%_') . '%';
-        }
+        [$mots, $parametres] = TitleWords::conditions('t.`title`', $search);
+        $where = [...$where, ...$mots];
+        $bindings += $parametres;
 
         if ($withoutSeeders) {
             $where[] = "t.`status` = 'active' AND (t.`seeders` + t.`public_seeders`) = 0";
         }
 
         return [implode(' AND ', $where), $bindings];
-    }
-
-    /**
-     * Les lettres isolées (le « c » de « c'est ») sont écartées : elles sont
-     * dans presque tous les titres et ne départagent rien. Une recherche qui
-     * n'en contient que garde les siennes.
-     *
-     * @return list<string>
-     */
-    private function words(string $search): array
-    {
-        $words = preg_split('/[^\p{L}\p{N}]+/u', $search, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $longs = array_values(array_filter($words, static fn (string $word): bool => mb_strlen($word) >= 2));
-
-        return array_slice($longs !== [] ? $longs : array_values($words), 0, self::MAX_WORDS);
     }
 }
