@@ -134,6 +134,9 @@ function applyToolbarAction(editor, action) {
         case 'right':
             wrapSelection(textarea, '\n:::droite\n', '\n:::\n', 'texte à droite');
             break;
+        case 'gallery':
+            wrapSelection(textarea, '\n:::galerie\n', '\n:::\n', '![photo](adresse de l’image)\n![photo](adresse de l’image)');
+            break;
         case 'spoiler':
             wrapSelection(textarea, '\n:::spoiler Titre\n', '\n:::\n', 'texte caché');
             break;

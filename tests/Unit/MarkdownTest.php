@@ -146,6 +146,21 @@ return static function (TestRunner $test): void {
     $test->assert('fermeture seule : ignorée', !str_contains($markdown->render("avant\n:::\naprès"), ':::'));
     $test->same('deux-points seuls : texte', '<p class="markdown__p">:::autre</p>', $markdown->render(':::autre'));
 
+    $test->suite('Markdown : galerie');
+
+    $galerie = $markdown->render(
+        ":::galerie\n![a](https://image.tmdb.org/t/p/w185/abc.jpg)\n![b](https://image.tmdb.org/t/p/w185/def.jpg)\n:::\nSuite",
+    );
+    $test->assert('galerie : conteneur dédié', str_starts_with($galerie, '<div class="markdown__gallery">'));
+    $test->same('galerie : deux images rendues', 2, substr_count($galerie, '<img class="markdown__img"'));
+    $test->assert('galerie : suite hors du bloc', str_ends_with($galerie, '</div>' . "\n" . '<p class="markdown__p">Suite</p>'));
+
+    $galerieExterne = $markdown->render(":::galerie\n![x](https://example.com/photo.jpg)\n![y](javascript:alert(1))\n:::");
+    $test->assert('galerie : image tierce jamais chargée', !str_contains($galerieExterne, 'src="https://example.com'));
+    $test->assert('galerie : protocole javascript neutralisé', !str_contains($galerieExterne, 'javascript:'));
+    $test->assert('galerie : aucun style en ligne', !str_contains($galerie, 'style='));
+    $test->assert('galerie : fermeture seule ignorée', !str_contains($markdown->render(":::galerie\n:::\n:::"), ':::'));
+
     $test->suite('VideoEmbed');
 
     $test->same('URL YouTube canonique', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', VideoEmbed::embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
