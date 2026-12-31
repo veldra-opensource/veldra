@@ -16,6 +16,34 @@ import {
     suggestionCard,
 } from './suggestions.js';
 
+const simplifier = (texte) => texte
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/**
+ * Le titre cherché, sans l'année ni ce qui la suit (nom de release collé tel
+ * quel dans le champ : « Assaut.2026.MULTi.1080p… » donne « assaut »).
+ */
+export function titreCherche(texte) {
+    const mots = simplifier(texte).split(/[^a-z0-9]+/).filter(Boolean);
+    const annee = mots.findIndex((mot) => /^(19|20)\d{2}$/.test(mot));
+
+    return (annee > 0 ? mots.slice(0, annee) : mots).join(' ');
+}
+
+/**
+ * Vrai quand aucune correspondance ne porte le titre cherché : un film récent
+ * ou étranger n'a souvent, côté TMDB, que son titre original.
+ */
+export function aucunTitreProche(texte, resultats) {
+    const cherche = titreCherche(texte);
+
+    return cherche !== '' && !resultats.some(
+        (r) => simplifier(String(r.title ?? '')).replace(/[^a-z0-9]+/g, ' ').trim().startsWith(cherche),
+    );
+}
+
 export function initTmdbPanel() {
     const panneau = document.querySelector('[data-tmdb-panel]');
     const formulaire = document.querySelector('.upload__form');
@@ -80,6 +108,11 @@ export function initTmdbPanel() {
         }
 
         statut.textContent = `${resultats.length} correspondance(s). Choisissez la bonne.`;
+
+        if (aucunTitreProche(texte, resultats)) {
+            statut.textContent += ' Aucun titre ne commence par votre recherche : essayez le titre original (souvent en anglais).';
+        }
+
         resultats.forEach((s) => liste.append(suggestionCard(s, jeton, miniatures, choisir)));
     };
 
