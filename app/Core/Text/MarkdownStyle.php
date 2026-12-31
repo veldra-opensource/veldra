@@ -16,6 +16,8 @@ namespace AtlasTorrent\Core\Text;
  *   {grand|texte}           petit, grand ou souligne (FORMATS)
  *   :::centre … :::         bloc centré ; de même :::gauche et :::droite
  *   :::spoiler Titre … :::  bloc caché, à déplier
+ *   :::galerie … :::        images placées côte à côte (retour à la ligne si
+ *                           l'écran est étroit), une image par ligne
  *
  * Les blocs `:::` ne s'imbriquent pas : la première ligne `:::` ferme le bloc.
  * Les méthodes travaillent sur du texte déjà échappé par Markdown.
@@ -47,15 +49,15 @@ final class MarkdownStyle
     private const SPOILER_TITLE_MAX = 80;
 
     /**
-     * Ouverture d'un bloc `:::` : renvoie son type (centre, gauche, droite ou
-     * spoiler) et son titre (spoiler seulement), ou null si ce n'est pas une
+     * Ouverture d'un bloc `:::` : renvoie son type (centre, gauche, droite,
+     * galerie ou spoiler) et son titre (spoiler seulement), ou null si ce n'est pas une
      * ouverture.
      *
      * @return array{type: string, title: string}|null
      */
     public static function blockOpen(string $line): ?array
     {
-        if (preg_match('/^:::\s*(centre|gauche|droite)\s*$/u', $line, $m) === 1) {
+        if (preg_match('/^:::\s*(centre|gauche|droite|galerie)\s*$/u', $line, $m) === 1) {
             return ['type' => $m[1], 'title' => ''];
         }
 
@@ -83,6 +85,10 @@ final class MarkdownStyle
             return '<details class="markdown__spoiler"><summary class="markdown__spoiler-title">'
                 . $title . '</summary><div class="markdown__spoiler-body">'
                 . $innerHtml . "</div></details>\n";
+        }
+
+        if ($open['type'] === 'galerie') {
+            return '<div class="markdown__gallery">' . $innerHtml . "</div>\n";
         }
 
         return '<div class="markdown__' . self::ALIGNMENTS[$open['type']] . '">' . $innerHtml . "</div>\n";

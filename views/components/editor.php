@@ -69,6 +69,7 @@ $fileId = 'champ-' . preg_replace('/[^a-z0-9_-]/i', '-', $name) . '-fichier';
                 <option value="<?= e($style) ?>"><?= e(\AtlasTorrent\Core\Text\MarkdownStyle::LABELS[$style]) ?></option>
             <?php endforeach; ?>
         </select>
+        <button type="button" class="editor__btn" data-editor-action="gallery" title="Images côte à côte : une image par ligne">galerie</button>
         <button type="button" class="editor__btn" data-editor-action="spoiler" title="Texte caché à déplier">spoiler</button>
         <span class="editor__spacer" aria-hidden="true"></span>
         <button type="button" class="editor__btn" data-editor-action="code" title="Code">code</button>
