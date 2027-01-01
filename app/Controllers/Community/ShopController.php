@@ -51,6 +51,7 @@ final class ShopController extends Controller
             'freeleechJusqua' => $this->users->freeleechUntil($userId),
             'invitations' => $user?->invites ?? 0,
             'invitationsMax' => $this->catalog->inviteMax(),
+            'inviteIndisponible' => $this->shop->inviteUnavailable($userId),
             'creditedUpload' => $user?->creditedUpload ?? 0,
             'donActif' => $this->catalog->giftEnabled(),
             'donMinimum' => $this->catalog->giftMinimum(),

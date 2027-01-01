@@ -89,6 +89,25 @@ return static function (TestRunner $test): void {
             ),
         ),
         new HitAndRunRepository($connection),
+        new \AtlasTorrent\Services\InvitationService(
+            new \AtlasTorrent\Repositories\InvitationRepository($connection),
+            $users,
+            $settings,
+            new \AtlasTorrent\Services\PermissionService(
+                new \AtlasTorrent\Repositories\PermissionRepository($connection),
+                new \AtlasTorrent\Repositories\RoleRepository($connection),
+                new \AtlasTorrent\Core\Cache\ArrayCache(),
+                $config,
+            ),
+            new \AtlasTorrent\Services\NotificationService(
+                new \AtlasTorrent\Repositories\NotificationRepository($connection),
+                new \AtlasTorrent\Services\PreferenceService(
+                    new \AtlasTorrent\Repositories\UserPreferenceRepository($connection),
+                ),
+            ),
+            new \AtlasTorrent\Repositories\RoleRepository($connection),
+            $connection,
+        ),
     );
     $hitAndRuns = new HitAndRunRepository($connection);
 
@@ -102,6 +121,7 @@ return static function (TestRunner $test): void {
         'shop.gift_min' => '50',
         'shop.gift_fee_percent' => '10',
         'shop.hnr_buyback_cost' => '750',
+        'site.invite_only' => '1',
     ];
 
     $saved = [];
@@ -121,9 +141,14 @@ return static function (TestRunner $test): void {
         ['n' => 'member'],
     );
 
+    $rolePower = (int) $connection->scalar(
+        'SELECT `id` FROM `roles` WHERE `name` = :n',
+        ['n' => 'power_user'],
+    );
+
     $crees = [];
 
-    $creer = static function (float $points) use ($connection, $roleId, $ledger, $bonus, &$crees): int {
+    $creer = static function (float $points, ?int $role = null) use ($connection, $roleId, $ledger, $bonus, &$crees): int {
         $username = 'shoptest_' . bin2hex(random_bytes(4));
         $connection->execute(
             'INSERT INTO `users` (`username`, `username_canonical`, `password_hash`, `secret_code_hash`, `passkey`, `primary_role_id`)
@@ -134,7 +159,7 @@ return static function (TestRunner $test): void {
                 'p' => password_hash('x', PASSWORD_DEFAULT),
                 's' => password_hash('x', PASSWORD_DEFAULT),
                 'k' => bin2hex(random_bytes(32)),
-                'r' => $roleId,
+                'r' => $role ?? $roleId,
             ],
         );
 
@@ -184,7 +209,10 @@ return static function (TestRunner $test): void {
     $test->assert('solde insuffisant : aucun freeleech', $users->freeleechUntil($pauvre) === null);
 
     // --- Invitations ---------------------------------------------------------
-    $acheteur = $creer(2000.0);
+    // Seul un rôle qui peut inviter, sur un site où l'inscription exige une
+    // invitation, a une raison d'en acheter : sinon les points partiraient pour
+    // un crédit qu'on ne pourrait jamais dépenser.
+    $acheteur = $creer(2000.0, $rolePower);
     $test->assert('invitation : achat accepté', $shop->buyInvite($acheteur)['ok']);
     $test->same('invitation : créditée', 1, (int) ($users->findById($acheteur)?->invites ?? 0));
     $test->same('invitation : 500 points débités', 1500.0, $solde($acheteur));
@@ -197,6 +225,21 @@ return static function (TestRunner $test): void {
 
     $test->assert('invitation : plafond respecté', !$trop['ok']);
     $test->same('invitation : le plafond n’a rien débité', 3, (int) ($users->findById($acheteur)?->invites ?? 0));
+
+    $simple = $creer(2000.0);
+    $sansDroit = $shop->buyInvite($simple);
+    $test->assert('invitation : refusée sans permission d’inviter', !$sansDroit['ok']);
+    $test->same('invitation : sans permission, rien débité', 2000.0, $solde($simple));
+    $test->same('invitation : sans permission, aucun crédit', 0, (int) ($users->findById($simple)?->invites ?? 0));
+    $test->assert('invitation : motif donné sans permission', $shop->inviteUnavailable($simple) !== null);
+    $test->assert('invitation : aucun motif pour un rôle qui peut inviter', $shop->inviteUnavailable($acheteur) === null);
+
+    $connection->execute("UPDATE `settings` SET `value` = '0' WHERE `key` = 'site.invite_only'");
+    $libre = $creer(2000.0, $rolePower);
+    $inutile = $shop->buyInvite($libre);
+    $test->assert('invitation : refusée quand l’inscription est libre', !$inutile['ok']);
+    $test->same('invitation : inscription libre, rien débité', 2000.0, $solde($libre));
+    $connection->execute("UPDATE `settings` SET `value` = '1' WHERE `key` = 'site.invite_only'");
 
     // --- Don entre membres ---------------------------------------------------
     $donateur = $creer(500.0);

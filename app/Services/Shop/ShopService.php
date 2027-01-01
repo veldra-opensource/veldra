@@ -10,6 +10,7 @@ use AtlasTorrent\Repositories\BonusRepository;
 use AtlasTorrent\Repositories\HitAndRunRepository;
 use AtlasTorrent\Repositories\UserRepository;
 use AtlasTorrent\Services\BonusService;
+use AtlasTorrent\Services\InvitationService;
 use AtlasTorrent\Services\TrackerSyncService;
 
 /**
@@ -41,6 +42,7 @@ final class ShopService
         private readonly TrackerSyncService $tracker,
         private readonly NotificationService $notifications,
         private readonly HitAndRunRepository $hitAndRuns,
+        private readonly InvitationService $invitations,
     ) {
     }
 
@@ -118,6 +120,26 @@ final class ShopService
     }
 
     /**
+     * Pourquoi ce membre ne peut pas acheter d'invitation, ou null s'il le peut.
+     *
+     * Acheter un crédit qu'on ne pourra jamais dépenser fait perdre des points
+     * pour rien : tant que l'inscription est libre, une invitation n'ouvre
+     * rien, et sans la permission d'inviter, la page d'envoi reste fermée.
+     */
+    public function inviteUnavailable(int $userId): ?string
+    {
+        if (!$this->invitations->inviteOnly()) {
+            return 'Les inscriptions sont libres : une invitation n’est pas nécessaire pour l’instant.';
+        }
+
+        if (!$this->invitations->canInvite($userId)) {
+            return 'Votre rôle ne permet pas d’envoyer des invitations : il n’y a rien à acheter.';
+        }
+
+        return null;
+    }
+
+    /**
      * Achète un crédit d'invitation.
      *
      * @return array{ok: bool, message: string}
@@ -128,6 +150,12 @@ final class ShopService
 
         if ($user === null) {
             return $this->refus('Compte introuvable.');
+        }
+
+        $indisponible = $this->inviteUnavailable($userId);
+
+        if ($indisponible !== null) {
+            return $this->refus($indisponible);
         }
 
         $plafond = $this->catalog->inviteMax();
