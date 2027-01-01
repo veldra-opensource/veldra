@@ -563,6 +563,14 @@
     text-align: right;
 }
 
+.markdown__center .markdown__img {
+    margin-inline: auto;
+}
+
+.markdown__right .markdown__img {
+    margin-inline-start: auto;
+}
+
 .markdown__center .markdown__list {
     display: inline-block;
     text-align: left;
@@ -692,12 +700,25 @@
     display: none;
 }
 
+.markdown__center .markdown__gallery .markdown__p {
+    justify-content: center;
+}
+
+.markdown__right .markdown__gallery .markdown__p {
+    justify-content: flex-end;
+}
+
 .markdown__gallery .markdown__img {
     width: auto;
     max-width: 100%;
     height: 12rem;
     margin: 0;
     object-fit: cover;
+}
+
+.markdown__center .markdown__gallery .markdown__img,
+.markdown__right .markdown__gallery .markdown__img {
+    margin: 0;
 }
 
 .markdown__video {

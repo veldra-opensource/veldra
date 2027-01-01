@@ -14,6 +14,7 @@ namespace AtlasTorrent\Core\Text;
  *
  *   {danger|texte}          texte coloré (COLORS)
  *   {grand|texte}           petit, grand ou souligne (FORMATS)
+ *   {grand|{danger|texte}}  styles combinés
  *   :::centre … :::         bloc centré ; de même :::gauche et :::droite
  *   :::spoiler Titre … :::  bloc caché, à déplier
  *   :::galerie … :::        images placées côte à côte (retour à la ligne si
@@ -47,6 +48,9 @@ final class MarkdownStyle
     private const ALIGNMENTS = ['centre' => 'center', 'gauche' => 'left', 'droite' => 'right'];
 
     private const SPOILER_TITLE_MAX = 80;
+
+    /** Styles emboîtés au plus (couleur, taille, soulignement). */
+    private const MAX_NESTING = 4;
 
     /**
      * Ouverture d'un bloc `:::` : renvoie son type (centre, gauche, droite,
@@ -94,19 +98,34 @@ final class MarkdownStyle
         return '<div class="markdown__' . self::ALIGNMENTS[$open['type']] . '">' . $innerHtml . "</div>\n";
     }
 
-    /** Remplace `{style|texte}` par un span à classe ; le texte est déjà échappé. */
+    /**
+     * Remplace `{style|texte}` par un span à classe ; le texte est déjà échappé.
+     *
+     * Les styles s'emboîtent (`{grand|{danger|texte}}`) : on traite d'abord le
+     * plus interne, puis l'enveloppe, sur quelques passes au plus.
+     */
     public static function colorize(string $line): string
     {
-        return preg_replace_callback(
-            self::INLINE_PATTERN,
-            static function (array $m): string {
-                $class = in_array($m[1], self::COLORS, true)
-                    ? 'markdown__color markdown__color--' . $m[1]
-                    : 'markdown__fx markdown__fx--' . $m[1];
+        for ($pass = 0; $pass < self::MAX_NESTING; ++$pass) {
+            $next = preg_replace_callback(
+                self::INLINE_PATTERN,
+                static function (array $m): string {
+                    $class = in_array($m[1], self::COLORS, true)
+                        ? 'markdown__color markdown__color--' . $m[1]
+                        : 'markdown__fx markdown__fx--' . $m[1];
 
-                return '<span class="' . $class . '">' . $m[2] . '</span>';
-            },
-            $line,
-        ) ?? $line;
+                    return '<span class="' . $class . '">' . $m[2] . '</span>';
+                },
+                $line,
+            ) ?? $line;
+
+            if ($next === $line) {
+                break;
+            }
+
+            $line = $next;
+        }
+
+        return $line;
     }
 }
