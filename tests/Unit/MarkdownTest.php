@@ -161,6 +161,21 @@ return static function (TestRunner $test): void {
     $test->assert('galerie : aucun style en ligne', !str_contains($galerie, 'style='));
     $test->assert('galerie : fermeture seule ignorée', !str_contains($markdown->render(":::galerie\n:::\n:::"), ':::'));
 
+    $test->suite('Markdown : styles combinés et galerie centrée');
+
+    $combine = $markdown->render('{grand|{danger|texte}}');
+    $test->assert('taille et couleur combinées', str_contains(
+        $combine,
+        '<span class="markdown__fx markdown__fx--grand"><span class="markdown__color markdown__color--danger">texte</span></span>',
+    ));
+    $test->assert('style inconnu jamais rendu en span', !str_contains($markdown->render('{rouge|x}'), '<span'));
+    $test->assert('accolades en trop laissées telles quelles', !str_contains($markdown->render('{grand|{grand|{grand|{grand|{grand|x}}}}}'), '{grand|x}'));
+    $test->assert('aucun style en ligne', !str_contains($combine, 'style='));
+
+    $centre = $markdown->render(":::centre\n![a](https://image.tmdb.org/t/p/w185/abc.jpg)\n:::galerie\n![b](https://image.tmdb.org/t/p/w185/def.jpg)\n![c](https://image.tmdb.org/t/p/w185/ghi.jpg)\n:::\n:::");
+    $test->assert('galerie dans un bloc centré : rendue dans le bloc', str_starts_with($centre, '<div class="markdown__center">') && str_contains($centre, '<div class="markdown__gallery">'));
+    $test->same('galerie dans un bloc centré : trois images', 3, substr_count($centre, '<img class="markdown__img"'));
+
     $test->suite('VideoEmbed');
 
     $test->same('URL YouTube canonique', 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ', VideoEmbed::embedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ'));
