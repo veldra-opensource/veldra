@@ -18,6 +18,7 @@ declare(strict_types=1);
  * @var int $donRetenue
  * @var array<int, array<string, mixed>> $hitAndRuns H&R expirés du membre
  * @var int $hitAndRunCost
+ * @var string|null $inviteIndisponible
  * @var string $csrfToken
  */
 
@@ -99,8 +100,10 @@ $goMax = $pointsParGo > 0 ? (int) floor($solde / $pointsParGo) : 0;
             $plafonne = $rayon['id'] === 'invite'
                 && $invitationsMax > 0
                 && $invitations >= $invitationsMax;
+            $indisponible = $rayon['id'] === 'invite' ? $inviteIndisponible : null;
+            $achetable = $abordable && !$plafonne && $indisponible === null;
             ?>
-            <article class="card shop__item<?= $abordable && !$plafonne ? '' : ' shop__item--locked' ?>">
+            <article class="card shop__item<?= $achetable ? '' : ' shop__item--locked' ?>">
                 <header class="shop__item-head">
                     <h2 class="shop__item-title"><?= e($rayon['name']) ?></h2>
                     <p class="shop__item-price">
@@ -133,15 +136,17 @@ $goMax = $pointsParGo > 0 ? (int) floor($solde / $pointsParGo) : 0;
                         </div>
                     <?php endif; ?>
 
-                    <?php if ($plafonne) : ?>
+                    <?php if ($indisponible !== null) : ?>
+                        <p class="shop__item-note"><?= e($indisponible) ?></p>
+                    <?php elseif ($plafonne) : ?>
                         <p class="shop__item-note">
                             Vous détenez déjà le maximum d’invitations. Utilisez-les avant d’en reprendre.
                         </p>
                     <?php endif; ?>
 
                     <button class="button button--primary shop__buy" type="submit"
-                            <?= $abordable && !$plafonne ? '' : 'disabled' ?>>
-                        <?= $abordable ? 'Acheter' : 'Points insuffisants' ?>
+                            <?= $achetable ? '' : 'disabled' ?>>
+                        <?= $indisponible !== null ? 'Indisponible' : ($abordable ? 'Acheter' : 'Points insuffisants') ?>
                     </button>
                 </form>
             </article>

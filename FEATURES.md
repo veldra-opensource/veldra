@@ -1184,6 +1184,16 @@ aux inscriptions (`site.registration_open` = 1, `site.invite_only` = 0). Le
 champ `user.default_invites` est conservé mais inutilisé. Aucun code
 d'invitation, aucune limite, aucun historique à créer.
 
+### Achat d'une invitation en boutique
+
+Le code d'invitation existe malgré tout (page Paramètres → Invitations, crédit
+par compte, permission `user.invite`), et la boutique en vend un crédit. La
+boutique ne le vend que si cela sert à quelque chose : l'inscription doit
+exiger une invitation (`site.invite_only` = 1) et le rôle du membre doit avoir
+la permission `user.invite`. Sinon l'article est grisé avec le motif, et
+l'achat est refusé côté serveur sans rien débiter. Un crédit acheté sans
+pouvoir l'envoyer faisait perdre des points pour rien.
+
 ---
 
 ## Administration
