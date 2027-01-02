@@ -762,6 +762,7 @@ $router->group(
         $router->post('/{id:\d+}/valider', [TorrentQueueController::class, 'approve'])->setName('moderation.torrents.approve');
         $router->post('/{id:\d+}/refuser', [TorrentQueueController::class, 'reject'])->setName('moderation.torrents.reject');
         $router->post('/{id:\d+}/titre', [TorrentQueueController::class, 'applyTitle'])->setName('moderation.torrents.title');
+        $router->post('/{id:\d+}/renommer', [TorrentQueueController::class, 'renameTitle'])->setName('moderation.torrents.rename');
         $router->post('/{id:\d+}/titre-et-valider', [TorrentQueueController::class, 'applyTitleAndApprove'])->setName('moderation.torrents.title_approve');
         $router->post('/{id:\d+}/aligner-source', [SheetSourceController::class, 'align'])->setName('moderation.torrents.align_source');
         $router->post('/aligner-source-masse', [SheetSourceController::class, 'alignMany'])->setName('moderation.torrents.align_source_bulk');

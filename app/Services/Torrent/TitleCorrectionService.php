@@ -10,8 +10,9 @@ use AtlasTorrent\Services\Staff\ModerationLogService;
 /**
  * Remet le titre d'une publication dans l'ordre de la convention, avec trace.
  *
- * Deux usages : un modérateur applique le titre conseillé d'une publication en
- * attente, ou le site corrige seul le titre au moment de la publication. Dans
+ * Trois usages : un modérateur applique le titre conseillé d'une publication en
+ * attente, ou en saisit un lui-même, ou le site corrige seul le titre au moment
+ * de la publication. Dans
  * les deux cas le titre précédent est journalisé, donc le staff peut relire
  * chaque correction et la défaire.
  *
@@ -24,6 +25,10 @@ final class TitleCorrectionService
     public const NOTHING = 'nothing';
     public const TAKEN = 'taken';
     public const GONE = 'gone';
+    public const RENAMED = 'renamed';
+    public const INVALID = 'invalid';
+    public const UNCHANGED = 'unchanged';
+    public const STALE = 'stale';
 
     public function __construct(
         private readonly TorrentRepository $torrents,
@@ -35,6 +40,44 @@ final class TitleCorrectionService
     public function applyByModerator(int $torrentId, int $moderatorId): string
     {
         return $this->correct($torrentId, ['pending'], $moderatorId, 'torrent.title_corrected');
+    }
+
+    /**
+     * Titre saisi par un modérateur sur une publication en attente : pour ce que
+     * le titre conseillé ne devine pas (espaces au lieu de points, mot manquant).
+     *
+     * « previous » est le titre que le modérateur avait sous les yeux : si
+     * l'auteur l'a changé entre-temps, rien n'est écrasé. L'ancien titre est
+     * journalisé avec le nouveau.
+     */
+    public function renameByModerator(int $torrentId, string $previous, string $new, int $moderatorId): string
+    {
+        $new = trim(preg_replace('/\s+/u', ' ', $new) ?? '');
+        $actuel = $this->torrents->titleAndStatus($torrentId);
+
+        if ($actuel === null || $actuel['status'] !== 'pending') {
+            return self::GONE;
+        }
+
+        if ($new === '' || mb_strlen($new) > 255) {
+            return self::INVALID;
+        }
+
+        if ($new === $actuel['title']) {
+            return self::UNCHANGED;
+        }
+
+        if ($this->torrents->titleTakenByOther($torrentId, $new)) {
+            return self::TAKEN;
+        }
+
+        if (!$this->torrents->correctTitle($torrentId, $previous, $new)) {
+            return self::STALE;
+        }
+
+        $this->log->record($moderatorId, 'torrent.title_renamed', 'torrent', $torrentId, $actuel['title'] . ' → ' . $new);
+
+        return self::RENAMED;
     }
 
     /**
