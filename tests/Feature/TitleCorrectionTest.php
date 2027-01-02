@@ -103,6 +103,16 @@ return static function (TestRunner $test): void {
 
         $test->assert('publication directe en ligne corrigée aussi', $service->applyOnPublication($enLigne) !== null);
 
+        // Le bouton du modérateur remet aussi les points manquants ; le site seul ne touche pas aux espaces.
+        $colle = $insert('Mistletoe.Murders.2024.S03E03.MULTi.VFF.1080p.WEBRip.DDP2.0x265-JTBC', 'pending');
+        $test->same('bouton : point oublie avant le codec', TitleCorrectionService::APPLIED, $service->applyByModerator($colle, $userId));
+        $test->same('bouton : titre corrige', 'Mistletoe.Murders.2024.S03E03.MULTi.VFF.1080p.WEBRip.DDP2.0.x265-JTBC', $titreDe($colle));
+
+        $espacesBouton = $insert('Indochine - Arena Tour (2026) VFF 2160p UHD BluRay x265 10bit TrueHD Atmos 7.1-Tristanna', 'pending');
+        $test->same('publication : titre a espaces laisse tel quel', null, $service->applyOnPublication($espacesBouton));
+        $test->same('bouton : espaces remplaces par des points', TitleCorrectionService::APPLIED, $service->applyByModerator($espacesBouton, $userId));
+        $test->same('bouton : titre a points', 'Indochine.Arena.Tour.2026.VFF.2160p.UHD.BluRay.x265.10bit.TrueHD.Atmos.7.1-Tristanna', $titreDe($espacesBouton));
+
         // Titre saisi à la main par un modérateur.
         $espaces = $insert('Indochine - Arena Tour 2026 VFF 2160p', 'pending');
         $voulu = 'Indochine.Arena.Tour.2026.VFF.2160p.UHD.BluRay-Tristanna';
