@@ -1301,6 +1301,11 @@ modération : les actions de modération sont suffisamment rares et engageantes
 pour justifier une interaction explicite à la souris, et un raccourci
 involontaire sur une action de sanction serait contre-productif.
 
+**Garde automatique des routes du staff** : un test (`StaffRoutesAccessTest`)
+lit toutes les routes de `/administration` et `/moderation` et échoue si l'une
+n'a pas de garde de permission. Exceptions voulues : la saisie du code 2FA et
+l'accueil de la modération (qui répond 403 s'il n'a aucun module à montrer).
+
 ---
 
 ## Statistiques
