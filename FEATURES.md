@@ -1306,6 +1306,12 @@ lit toutes les routes de `/administration` et `/moderation` et échoue si l'une
 n'a pas de garde de permission. Exceptions voulues : la saisie du code 2FA et
 l'accueil de la modération (qui répond 403 s'il n'a aucun module à montrer).
 
+**Permissions du staff réservées au staff** : un second test
+(`StaffPermissionsTest`) relève les permissions exigées par ces routes et
+vérifie que, telles que les migrations créent les rôles, aucun rôle hors staff
+(du visiteur au super-uploader) n'en détient une. Il ne voit pas les réglages
+faits ensuite depuis l'administration.
+
 ---
 
 ## Statistiques
