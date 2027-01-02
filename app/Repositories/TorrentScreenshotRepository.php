@@ -80,6 +80,40 @@ final class TorrentScreenshotRepository extends Repository
         );
     }
 
+    /**
+     * Torrents de musique en ligne qui n'ont aucune image.
+     *
+     * Contrairement aux films, toute image compte : une pochette est carrée, et
+     * celle d'un auteur ne doit pas être doublée. Un torrent déjà essayé revient
+     * après `$retryDays`.
+     *
+     * @return list<array{id: int, title: string}>
+     */
+    public function musicWithoutImage(int $limit, int $retryDays = 14): array
+    {
+        return $this->connection->select(
+            "SELECT t.`id`, t.`title`
+             FROM `torrents` t
+             JOIN `torrent_categories` c ON c.`id` = t.`category_id`
+             LEFT JOIN `torrent_categories` p ON p.`id` = c.`parent_id`
+             WHERE t.`status` = 'active'
+               AND (c.`slug` = 'musique' OR p.`slug` = 'musique')
+               AND NOT EXISTS (SELECT 1 FROM `torrent_screenshots` s WHERE s.`torrent_id` = t.`id`)
+               AND (t.`cover_checked_at` IS NULL
+                    OR t.`cover_checked_at` < NOW() - INTERVAL " . max(1, $retryDays) . " DAY)
+             ORDER BY (t.`cover_checked_at` IS NULL) DESC, t.`id` DESC
+             LIMIT " . max(1, $limit),
+        );
+    }
+
+    public function markCoverChecked(int $torrentId): void
+    {
+        $this->connection->execute(
+            'UPDATE `torrents` SET `cover_checked_at` = NOW() WHERE `id` = :id',
+            ['id' => $torrentId],
+        );
+    }
+
     public function markPosterChecked(int $torrentId): void
     {
         $this->connection->execute(
