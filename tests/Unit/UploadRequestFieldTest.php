@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use AtlasTorrent\Controllers\Torrent\TorrentEditController;
 use AtlasTorrent\Controllers\Torrent\UploadController;
 
 /**
@@ -27,9 +28,10 @@ return static function (TestRunner $test): void {
         str_contains($corps, "'request_id' => \$data['request_id'] ?? null"),
     );
 
-    $modification = new ReflectionMethod(UploadController::class, 'update');
+    $fichierModification = file((string) (new ReflectionMethod(TorrentEditController::class, 'update'))->getFileName()) ?: [];
+    $modification = new ReflectionMethod(TorrentEditController::class, 'update');
     $source = implode('', array_slice(
-        $lignes,
+        $fichierModification,
         $modification->getStartLine() - 1,
         $modification->getEndLine() - $modification->getStartLine() + 1,
     ));
