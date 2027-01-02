@@ -100,6 +100,24 @@ final class SuggestionFactory
         ];
     }
 
+    /**
+     * Pochette d'album iTunes en grand format, ou null si l'adresse n'a pas la
+     * forme attendue : seul le CDN d'Apple, en HTTPS, avec un chemin d'image
+     * classique, est accepté (le serveur télécharge ensuite cette adresse).
+     */
+    public function itunesArtwork(mixed $url): ?string
+    {
+        if (!is_string($url)) {
+            return null;
+        }
+
+        $grande = preg_replace('#/\d+x\d+bb\.jpg$#', '/600x600bb.jpg', $url) ?? $url;
+
+        return preg_match('#^https://is\d-ssl\.mzstatic\.com/image/thumb/[A-Za-z0-9/._-]+/600x600bb\.jpg$#', $grande) === 1
+            ? $grande
+            : null;
+    }
+
     /** Un identifiant MusicBrainz est un UUID : rien d'autre n'entre dans un lien. */
     public static function isMusicBrainzId(string $id): bool
     {

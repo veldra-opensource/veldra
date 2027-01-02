@@ -75,4 +75,15 @@ return static function (TestRunner $test): void {
     $http->queue = [$bon];
     $fetcher->download($url);
     $test->same('succès direct : un seul appel', 1, $http->calls);
+
+    // Pochettes d'albums : le CDN d'Apple est accepté, aucun autre hôte.
+    $http->queue = [$bon];
+    $pochette = $fetcher->download('https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/aa/bb/uuid/source/600x600bb.jpg');
+    $test->same('pochette Apple : téléchargée', 'image/jpeg', $pochette['mime'] ?? null);
+
+    $appels = $http->calls;
+    $test->same('autre hôte : refusé', null, $fetcher->download('https://evil.example/image/thumb/a/600x600bb.jpg'));
+    $test->same('hôte imité : refusé', null, $fetcher->download('https://is1-ssl.mzstatic.com.evil.example/image/thumb/a/600x600bb.jpg'));
+    $test->same('HTTP simple : refusé', null, $fetcher->download('http://is1-ssl.mzstatic.com/image/thumb/a/600x600bb.jpg'));
+    $test->same('refus : aucun appel réseau', $appels, $http->calls);
 };
