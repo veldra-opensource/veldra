@@ -10,7 +10,7 @@ declare(strict_types=1);
  *
  * @var string $body Fragment HTML déjà échappé par l'appelant.
  * @var string|null $title
- * @var string|null $action
+ * @var string|null $action Fragment HTML déjà échappé par l'appelant (jamais une saisie membre).
  * @var string|null $modifier
  * @var string|null $class
  */

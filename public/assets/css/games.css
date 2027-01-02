@@ -577,7 +577,7 @@
 .games__choice--rouge {
     background: var(--color-danger);
     border-color: var(--color-danger);
-    color: #fff;
+    color: var(--color-on-solid);
 }
 
 .games__choice--rouge:hover:not(:disabled) {
@@ -592,7 +592,7 @@
 .games__choice--vert {
     background: var(--color-success);
     border-color: var(--color-success);
-    color: #fff;
+    color: var(--color-on-solid);
 }
 
 .games__choice--vert:hover:not(:disabled) {
@@ -629,7 +629,7 @@
     font-weight: 700;
     cursor: pointer;
     transition: transform var(--duration-fast) var(--easing), border-color var(--duration-base) var(--easing);
-    color: #fff;
+    color: var(--color-on-solid);
 }
 
 .games__roulette-num:hover:not(:disabled) {
