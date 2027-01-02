@@ -158,8 +158,9 @@ final class TorrentSuggestionService
 
     /**
      * Musique : MusicBrainz d'abord, qui désigne l'album par un identifiant
-     * vérifiable ; iTunes Search prend le relais quand il ne trouve rien. Les
-     * deux sont gratuits et sans clé.
+     * vérifiable ; quand il ne répond pas (il limite parfois ses appels) ou ne
+     * trouve rien, iTunes Search prend le relais, d'abord par album avec sa
+     * pochette, puis par morceau. Les deux sont gratuits et sans clé.
      *
      * @return list<array<string, mixed>>
      */
@@ -173,6 +174,19 @@ final class TorrentSuggestionService
 
         if ($albums !== []) {
             return $albums;
+        }
+
+        // Albums d'abord, pochette comprise ; à défaut, la recherche par titre
+        // de morceau (un .mp3 seul n'a pas d'album à retrouver).
+        $albumsItunes = $this->mapper->mapItunesAlbums($this->get(self::ITUNES, [
+            'term' => $query,
+            'media' => 'music',
+            'entity' => 'album',
+            'limit' => $this->maxResults(),
+        ]), $this->maxResults());
+
+        if ($albumsItunes !== []) {
+            return $albumsItunes;
         }
 
         $response = $this->get(self::ITUNES, [

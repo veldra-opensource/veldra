@@ -106,6 +106,42 @@ final class SuggestionResultMapper
     }
 
     /**
+     * iTunes, recherche d'albums : le titre est l'album, le sous-titre l'artiste,
+     * et la pochette vient avec le résultat.
+     *
+     * @param array<string, mixed>|null $response
+     * @return list<array<string, mixed>>
+     */
+    public function mapItunesAlbums(?array $response, int $limit): array
+    {
+        $out = [];
+
+        foreach ($this->factory->results($response, 'results') as $row) {
+            $title = trim((string) ($row['collectionName'] ?? ''));
+
+            if ($title === '') {
+                continue;
+            }
+
+            $out[] = $this->factory->make(
+                'music',
+                $title,
+                $this->factory->yearOf((string) ($row['releaseDate'] ?? '')),
+                '',
+                'itunes',
+                trim((string) ($row['artistName'] ?? '')),
+                poster: $this->factory->itunesArtwork($row['artworkUrl100'] ?? null),
+            );
+
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * MusicBrainz : un résultat est un album (groupe de sorties), avec son
      * identifiant — celui qui permet de renvoyer vers sa page depuis la fiche.
      *

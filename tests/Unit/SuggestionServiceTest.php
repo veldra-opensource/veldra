@@ -260,11 +260,14 @@ return static function (TestRunner $test): void {
             . '"collectionName":"Abbey Road","releaseDate":"1970-01-01"}]}',
     );
 
-    // MusicBrainz d'abord : sans réponse (ici aucune route), iTunes prend le relais.
+    // MusicBrainz d'abord : sans réponse (ici aucune route), iTunes prend le relais,
+    // d'abord par album (rien ici), puis par morceau.
+    $http->respond('entity=album', '{"results":[]}');
     $musique = $service->suggest('The Beatles - Hey Jude.mp3');
 
     $test->same('musique : MusicBrainz interrogé en premier', true, str_contains($http->urls[4], 'musicbrainz.org'));
-    $test->same('musique : repli sur iTunes media=music', true, str_contains($http->urls[5], 'media=music'));
+    $test->same('musique : albums iTunes interrogés ensuite', true, str_contains($http->urls[5], 'entity=album'));
+    $test->same('musique : puis morceaux iTunes media=music', true, str_contains($http->urls[6], 'media=music'));
     $test->same('musique : type', 'music', $musique[0]['kind']);
     $test->same('musique : catégorie', 'musique', $musique[0]['category_slug']);
     $test->same('musique : artiste — album · année', 'The Beatles — Abbey Road · 1970', $musique[0]['subtitle']);
@@ -288,7 +291,27 @@ return static function (TestRunner $test): void {
     $test->same('album : identifiant', '5b11f4ce-a62d-471e-81fc-a69a8278c7da', $albums[0]['musicbrainz_id']);
     $test->same('album : artiste · année', 'The Beatles · 1969', $albums[0]['subtitle']);
     $test->same('album : catégorie', 'musique', $albums[0]['category_slug']);
-    $http->respond('musicbrainz.org', '', 503);
+    // MusicBrainz occupé (503) : iTunes répond par album, avec sa pochette.
+    $http->respond('musicbrainz.org', '{"error":"busy"}', 503);
+    $http->respond(
+        'entity=album',
+        '{"results":[{"collectionName":"Weezer (White Album)","artistName":"Weezer","releaseDate":"2016-04-01T07:00:00Z",'
+            . '"artworkUrl100":"https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/aa/bb/cc/uuid/source/100x100bb.jpg"},'
+            . '{"collectionName":"Piège","artistName":"X","releaseDate":"2016-01-01T00:00:00Z",'
+            . '"artworkUrl100":"https://evil.example/image/thumb/a/100x100bb.jpg"}]}',
+    );
+    $weezer = $service->suggest('Weezer.Weezer.(White.Album).2016.FLAC[16bit.44.1kHz]-NOTAG', 'musique');
+
+    $test->same('album iTunes : titre', 'Weezer (White Album)', $weezer[0]['title']);
+    $test->same('album iTunes : artiste · année', 'Weezer · 2016', $weezer[0]['subtitle']);
+    $test->same('album iTunes : source', 'itunes', $weezer[0]['source']);
+    $test->same(
+        'album iTunes : pochette en grand format',
+        'https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/aa/bb/cc/uuid/source/600x600bb.jpg',
+        $weezer[0]['poster'],
+    );
+    $test->same('album iTunes : pochette d\'un autre hôte écartée', null, $weezer[1]['poster']);
+    $http->respond('entity=album', '{"results":[]}');
     $count = count($http->urls);
 
     // 6. Livre forcé par la catégorie → Open Library.

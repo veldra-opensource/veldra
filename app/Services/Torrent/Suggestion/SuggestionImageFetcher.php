@@ -11,7 +11,8 @@ use AtlasTorrent\Core\Session\SessionStore;
 
 /**
  * Récupère, côté serveur et sous quota de session, les affiches et miniatures
- * des correspondances — depuis le seul CDN TMDB, type reconnu sur les octets.
+ * des correspondances — depuis le CDN TMDB (affiches) ou celui d'Apple
+ * (pochettes d'albums), type reconnu sur les octets.
  */
 final class SuggestionImageFetcher
 {
@@ -111,7 +112,7 @@ final class SuggestionImageFetcher
 
         if (!$result['ok']) {
             $this->logger->warning('Téléchargement d’affiche échoué', [
-                'source' => 'image.tmdb.org',
+                'source' => (string) parse_url($url, PHP_URL_HOST),
                 'status' => $result['status'],
             ]);
 
@@ -137,9 +138,11 @@ final class SuggestionImageFetcher
         return $status === 0 || $status === 429 || $status >= 500;
     }
 
+    /** CDN TMDB (affiches) ou CDN d'Apple (pochettes d'albums), et rien d'autre. */
     private function isTmdbImage(string $url): bool
     {
-        return preg_match('#^https://image\.tmdb\.org/t/p/[a-z0-9]+/[a-zA-Z0-9_-]+\.[a-z0-9]+$#i', $url) === 1;
+        return preg_match('#^https://image\.tmdb\.org/t/p/[a-z0-9]+/[a-zA-Z0-9_-]+\.[a-z0-9]+$#i', $url) === 1
+            || preg_match('#^https://is\d-ssl\.mzstatic\.com/image/thumb/[A-Za-z0-9/._-]+/\d+x\d+bb\.jpg$#', $url) === 1;
     }
 
     /**
