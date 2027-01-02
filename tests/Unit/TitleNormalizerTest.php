@@ -93,4 +93,31 @@ return static function (TestRunner $test): void {
     $test->same('une etiquette inventee disqualifie', false, $n->safe('Film.2020.1080p-GRP', 'Film.2020.1080p.VOSTFR-GRP'));
     $test->same('accents et ponctuation ne comptent pas', true, $n->safe('L’offre indécente 2025', 'L.offre.indecente.2025'));
     $test->same('titre trop long pour la base', false, $n->safe(str_repeat('a', 300), str_repeat('a', 300)));
+
+    // Point oublié avant le codec : le codec était invisible, le nom passait pour incomplet.
+    $test->same(
+        'point oublie entre l audio et le codec',
+        'Mistletoe.Murders.2024.S03E03.MULTi.VFF.1080p.WEBRip.DDP2.0.x265-JTBC',
+        $n->propose('Mistletoe.Murders.2024.S03E03.MULTi.VFF.1080p.WEBRip.DDP2.0x265-JTBC'),
+    );
+
+    // Version réservée au modérateur : espaces, tiret séparateur et
+    // parenthèses deviennent des points, sans rien déplacer ni retirer.
+    $test->same(
+        'modérateur : espaces, tiret et parentheses remplaces par des points',
+        'Indochine.Arena.Tour.2026.VFF.2160p.UHD.BluRay.x265.10bit.TrueHD.Atmos.7.1-Tristanna',
+        $n->dotted('Indochine - Arena Tour (2026) VFF 2160p UHD BluRay x265 10bit TrueHD Atmos 7.1-Tristanna'),
+    );
+    $test->same(
+        'modérateur : tiret devant le groupe, le groupe reste un groupe',
+        'Film.Sans.Rien.2020.1080p.x264-GRP',
+        $n->dotted('Film Sans Rien 2020 1080p x264 - GRP'),
+    );
+    $test->same('modérateur : titre sans espace, rien a faire', null, $n->dotted('Le.Grand.Bleu.1988.MULTi.1080p.BluRay.x264-TEAM'));
+    $test->same('le site seul ne touche pas a un titre a espaces ambigu', null, $n->propose('Kaamelott (2005) 1x07 FRENCH 720p WEB-DL h 264'));
+    $test->same(
+        'titre conforme : rien a corriger',
+        null,
+        $n->propose('Mistletoe.Murders.2024.S03E03.MULTi.VFF.1080p.WEBRip.DDP2.0.x265-JTBC'),
+    );
 };

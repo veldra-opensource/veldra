@@ -54,15 +54,51 @@ final class TitleNormalizer
      * Repli : ne corrige que la ponctuation, sans rien déplacer ni retirer.
      *
      * Points en double, « .-. » devant le groupe (« AAC.5.1.-.QTZ »),
-     * extension de fichier collée à la fin. Les titres écrits avec des espaces
-     * restent du ressort du rangement complet : ils sont laissés tels quels
-     * quand il est refusé, faute de certitude. Le
+     * extension de fichier collée à la fin, point oublié avant le codec
+     * (« DDP2.0x265 »). Les titres écrits avec des espaces restent du ressort
+     * du rangement complet (ou de `dotted()`, réservé au modérateur). Le
      * résultat n'est rendu que s'il garde exactement les mêmes mots.
      */
     private function tidyPunctuation(string $title): ?string
     {
         $titre = trim($title);
         $propre = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', $titre) ?? $titre;
+        $propre = $this->unglueCodec($propre);
+
+        $propre = preg_replace('/\.+-\.*|\.*-\.+/', '-', $propre) ?? $propre;
+        $propre = trim(preg_replace('/\.{2,}/', '.', $propre) ?? $propre, '.');
+
+        if ($propre === '' || $propre === $titre || !$this->safe($titre, $propre)) {
+            return null;
+        }
+
+        return $propre;
+    }
+
+    /**
+     * Le même titre avec des points à la place des espaces, des tirets
+     * séparateurs et des parenthèses — rien ne change d'ordre, rien n'est retiré.
+     *
+     * Réservé au modérateur, qui voit la proposition avant de l'appliquer : le
+     * site ne s'en sert jamais seul, car un titre à espaces qu'il ne sait pas
+     * ranger reste ambigu (« h 264 », « 1x07 »…).
+     */
+    public function dotted(string $title): ?string
+    {
+        $titre = trim($title);
+
+        if (!str_contains($titre, ' ')) {
+            return null;
+        }
+
+        $propre = preg_replace('/\.(?:mkv|mp4|avi|m4v|webm|ts|torrent)$/i', '', $titre) ?? $titre;
+        $propre = $this->unglueCodec($propre);
+        // « Titre - Groupe » en fin de nom reste un groupe ; ailleurs, le tiret
+        // entouré d'espaces n'est qu'un séparateur.
+        $propre = preg_replace('/\s+-\s*([A-Za-z0-9_]+)$/u', '-$1', $propre) ?? $propre;
+        $propre = preg_replace('/\s+-\s+/u', ' ', $propre) ?? $propre;
+        $propre = preg_replace('/[()\[\]]/u', ' ', $propre) ?? $propre;
+        $propre = preg_replace('/\s+/u', '.', trim($propre)) ?? $propre;
         $propre = preg_replace('/\.+-\.*|\.*-\.+/', '-', $propre) ?? $propre;
         $propre = trim(preg_replace('/\.{2,}/', '.', $propre) ?? $propre, '.');
 
@@ -82,6 +118,8 @@ final class TitleNormalizer
         if ($base === '') {
             return trim($title);
         }
+
+        $base = $this->unglueCodec($base);
 
         $episode = [];
         $serie = preg_match('/(?<![A-Za-z0-9])(?:S)?(\d{1,2})(?:[ ._-]*E|x)(\d{1,3})(?!\d)/i', $base, $episode, PREG_OFFSET_CAPTURE) === 1;
@@ -150,12 +188,22 @@ final class TitleNormalizer
         }
 
         $extension = '/\.(?:mkv|mp4|avi|m4v|webm|torrent)$/i';
-        $avant = $this->tokens(preg_replace($extension, '', trim($original)) ?? $original);
-        $apres = $this->tokens(preg_replace($extension, '', trim($propose)) ?? $propose);
+        $avant = $this->tokens($this->unglueCodec(preg_replace($extension, '', trim($original)) ?? $original));
+        $apres = $this->tokens($this->unglueCodec(preg_replace($extension, '', trim($propose)) ?? $propose));
         sort($avant);
         sort($apres);
 
         return $avant === $apres;
+    }
+
+    /**
+     * Remet le point oublié entre un chiffre et le codec vidéo qui le suit :
+     * « DDP2.0x265 » se lit « DDP2.0 » puis « x265 ». Sans cela, le codec
+     * est invisible et le nom passe pour incomplet.
+     */
+    private function unglueCodec(string $value): string
+    {
+        return preg_replace('/(?<=\d)(?=(?:x26[45]|XviD|HEVC|AV1)(?![A-Za-z0-9]))/i', '.', $value) ?? $value;
     }
 
     /** @return list<string> */

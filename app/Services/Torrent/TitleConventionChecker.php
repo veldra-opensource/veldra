@@ -162,6 +162,23 @@ final class TitleConventionChecker
     }
 
     /**
+     * Proposition faite au modérateur : le rangement sûr si le site en connaît
+     * un, sinon le même titre avec des points à la place des espaces.
+     *
+     * Le site n'applique jamais seul la seconde forme (voir `suggestion()`).
+     */
+    public static function moderatorSuggestion(string $title): ?string
+    {
+        $titre = trim($title);
+
+        if (!self::isVideo($titre)) {
+            return null;
+        }
+
+        return self::suggestion($titre) ?? (new TitleNormalizer())->dotted($titre);
+    }
+
+    /**
      * Le titre corrigé quand seule la casse change.
      *
      * « Multi » pour « MULTi », « Bluray » pour « BluRay » : aucune information

@@ -39,7 +39,7 @@ final class TitleCorrectionService
     /** Correction décidée par un modérateur, sur une publication en attente. */
     public function applyByModerator(int $torrentId, int $moderatorId): string
     {
-        return $this->correct($torrentId, ['pending'], $moderatorId, 'torrent.title_corrected');
+        return $this->correct($torrentId, ['pending'], $moderatorId, 'torrent.title_corrected', true);
     }
 
     /**
@@ -101,7 +101,7 @@ final class TitleCorrectionService
     /**
      * @param list<string> $statuses
      */
-    private function correct(int $torrentId, array $statuses, ?int $staffId, string $action): string
+    private function correct(int $torrentId, array $statuses, ?int $staffId, string $action, bool $dotted = false): string
     {
         $torrent = $this->torrents->titleAndStatus($torrentId);
 
@@ -110,7 +110,9 @@ final class TitleCorrectionService
         }
 
         $actuel = $torrent['title'];
-        $propose = TitleConventionChecker::suggestion($actuel);
+        $propose = $dotted
+            ? TitleConventionChecker::moderatorSuggestion($actuel)
+            : TitleConventionChecker::suggestion($actuel);
 
         if ($propose === null) {
             return self::NOTHING;

@@ -156,7 +156,7 @@ $lienFile = static function (string $seed) use ($authorFilter): string {
                             <h2 class="queue__title"><?= e($item['title']) ?></h2>
                             <?php if (($item['naming_suggestion'] ?? null) !== null) : ?>
                                 <p class="queue__meta">
-                                    <span class="badge badge--warning">Ordre à corriger</span>
+                                    <span class="badge badge--warning">Titre à corriger</span>
                                     Titre conseillé : <code><?= e($item['naming_suggestion']) ?></code>
                                 </p>
                                 <form class="queue__title-fix" method="post"
