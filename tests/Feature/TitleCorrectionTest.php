@@ -103,6 +103,22 @@ return static function (TestRunner $test): void {
 
         $test->assert('publication directe en ligne corrigée aussi', $service->applyOnPublication($enLigne) !== null);
 
+        // Titre saisi à la main par un modérateur.
+        $espaces = $insert('Indochine - Arena Tour 2026 VFF 2160p', 'pending');
+        $voulu = 'Indochine.Arena.Tour.2026.VFF.2160p.UHD.BluRay-Tristanna';
+        $test->same('renommer : titre vide refusé', TitleCorrectionService::INVALID, $service->renameByModerator($espaces, $titreDe($espaces), '   ', $userId));
+        $test->same('renommer : titre trop long refusé', TitleCorrectionService::INVALID, $service->renameByModerator($espaces, $titreDe($espaces), str_repeat('a', 256), $userId));
+        $test->same('renommer : identique, rien à faire', TitleCorrectionService::UNCHANGED, $service->renameByModerator($espaces, $titreDe($espaces), $titreDe($espaces), $userId));
+        $test->same('renommer : titre vu périmé, rien écrasé', TitleCorrectionService::STALE, $service->renameByModerator($espaces, 'Autre titre', $voulu, $userId));
+        $test->same('renommer : titre inchangé après refus', 'Indochine - Arena Tour 2026 VFF 2160p', $titreDe($espaces));
+        $test->same('renommer : accepté', TitleCorrectionService::RENAMED, $service->renameByModerator($espaces, $titreDe($espaces), $voulu, $userId));
+        $test->same('renommer : nouveau titre', $voulu, $titreDe($espaces));
+        $test->same('renommer : journalisé', 1, $journal($espaces, 'torrent.title_renamed'));
+
+        $jumeau = $insert('Autre.Titre.2026', 'pending');
+        $test->same('renommer : titre déjà pris', TitleCorrectionService::TAKEN, $service->renameByModerator($jumeau, 'Autre.Titre.2026', $voulu, $userId));
+        $test->same('renommer : hors file d\'attente refusé', TitleCorrectionService::GONE, $service->renameByModerator($enLigne, $titreDe($enLigne), 'Nouveau.Titre.2026', $userId));
+
         $retire = $insert('Film.Retire.2001.VOF.1080p.BluRay.HEVC.DTS.HD.MA.2.0-AZAZE', 'removed');
         $test->same('publication retirée : ignorée', null, $service->applyOnPublication($retire));
         $test->same('inconnu : ignoré', null, $service->applyOnPublication(0));

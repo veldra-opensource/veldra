@@ -165,6 +165,28 @@ final class TorrentQueueController extends Controller
         return $this->backToList($request, '/moderation/torrents');
     }
 
+    /** Titre saisi à la main par le modérateur, sur une publication en attente. */
+    public function renameTitle(Request $request): Response
+    {
+        $resultat = $this->titles->renameByModerator(
+            (int) $request->route('id'),
+            (string) $request->string('previous'),
+            (string) $request->string('title'),
+            (int) $this->auth->id(),
+        );
+
+        match ($resultat) {
+            TitleCorrectionService::RENAMED => $this->flash('success', 'Titre corrigé.'),
+            TitleCorrectionService::TAKEN => $this->flash('error', 'Un autre torrent porte déjà ce titre : rien n’est changé.'),
+            TitleCorrectionService::INVALID => $this->flash('error', 'Le titre est vide ou dépasse 255 caractères.'),
+            TitleCorrectionService::GONE => $this->flash('error', 'Cette publication n’est plus en attente.'),
+            TitleCorrectionService::STALE => $this->flash('error', 'L’auteur a modifié ce titre entre-temps : rechargez la page pour voir le titre actuel.'),
+            default => $this->flash('error', 'Le titre est identique à l’actuel : modifiez-le dans le champ avant de cliquer sur « Renommer ».'),
+        };
+
+        return $this->backToList($request, '/moderation/torrents');
+    }
+
     public function reject(Request $request): Response
     {
         $this->validation->reject(

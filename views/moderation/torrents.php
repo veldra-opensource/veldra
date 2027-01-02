@@ -176,6 +176,14 @@ $lienFile = static function (string $seed) use ($authorFilter): string {
                                     </form>
                                 <?php endif; ?>
                             <?php endif; ?>
+                            <form class="queue__rename" method="post"
+                                  action="/moderation/torrents/<?= e($item['id']) ?>/renommer">
+                                <input type="hidden" name="_token" value="<?= e($csrfToken) ?>">
+                                <input type="hidden" name="previous" value="<?= e($item['title']) ?>">
+                                <input class="field__input queue__rename-input" type="text" name="title" maxlength="255"
+                                       value="<?= e($item['title']) ?>" aria-label="Nouveau titre de <?= e($item['title']) ?>">
+                                <button class="button button--ghost button--small" type="submit">Renommer</button>
+                            </form>
                             <?php if (($item['correction_requested_at'] ?? null) !== null) : ?>
                                 <p class="queue__meta">
                                     <span class="badge badge--neutral" title="Un message a été envoyé à l’auteur ; la publication reste en attente de sa réponse">
