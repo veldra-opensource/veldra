@@ -175,6 +175,7 @@ export function applyExternalIds(formulaire, s) {
         '[data-tmdb-type]': s.tmdb_id ? nature : null,
         '[data-imdb-id]': s.imdb_id,
         '[data-tvdb-id]': s.tvdb_id,
+        '[data-musicbrainz-id]': s.musicbrainz_id,
     };
 
     Object.entries(champs).forEach(([selecteur, valeur]) => {

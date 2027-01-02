@@ -93,6 +93,7 @@ $doublon = is_array($duplicate ?? null) && isset($duplicate['id']) ? $duplicate 
         <input type="hidden" name="tmdb_type" value="" data-tmdb-type>
         <input type="hidden" name="imdb_id" value="" data-imdb-id>
         <input type="hidden" name="tvdb_id" value="" data-tvdb-id>
+        <input type="hidden" name="musicbrainz_id" value="" data-musicbrainz-id>
 
         <section class="card upload__versions" data-existing-versions aria-live="polite" hidden></section>
 

@@ -18,6 +18,7 @@ use AtlasTorrent\Repositories\TorrentAttributeRepository;
 use AtlasTorrent\Repositories\TorrentCategoryRepository;
 use AtlasTorrent\Repositories\TorrentPublishRepository;
 use AtlasTorrent\Services\PermissionService;
+use AtlasTorrent\Services\Torrent\Suggestion\SuggestionFactory;
 use AtlasTorrent\Services\Staff\ModerationLogService;
 
 
@@ -180,6 +181,7 @@ final class TorrentPublishService
                 'tmdb_type' => $this->tmdbType($data),
                 'imdb_id' => $data['imdb_id'] ?? null,
                 'tvdb_id' => $data['tvdb_id'] ?? null,
+                'musicbrainz_id' => $this->musicbrainzId($data),
                 'description' => $description,
                 'description_rendered' => $this->markdown->render($description),
                 'nfo' => $nfo,
@@ -433,6 +435,10 @@ final class TorrentPublishService
                     $this->tmdbType($data),
                 );
             }
+
+            if (array_key_exists('musicbrainz_id', $data)) {
+                $this->publications->updateMusicbrainzId($torrentId, $this->musicbrainzId($data));
+            }
         });
 
         if ($correctionAttendue) {
@@ -519,5 +525,18 @@ final class TorrentPublishService
         $type = $data['tmdb_type'] ?? null;
 
         return $type === 'movie' || $type === 'tv' ? $type : null;
+    }
+
+    /**
+     * Identifiant MusicBrainz retenu, ou null : une valeur qui n'est pas un UUID
+     * ne doit jamais finir dans l'adresse d'un lien.
+     *
+     * @param array<string, mixed> $data
+     */
+    private function musicbrainzId(array $data): ?string
+    {
+        $id = strtolower(trim((string) ($data['musicbrainz_id'] ?? '')));
+
+        return SuggestionFactory::isMusicBrainzId($id) ? $id : null;
     }
 }

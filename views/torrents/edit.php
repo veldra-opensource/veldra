@@ -54,6 +54,7 @@ $categorieActuelle = (int) $torrent['category_id'];
         <input type="hidden" name="tmdb_type" value="<?= e($torrent['tmdb_type'] ?? '') ?>" data-tmdb-type>
         <input type="hidden" name="imdb_id" value="<?= e($torrent['imdb_id'] ?? '') ?>" data-imdb-id>
         <input type="hidden" name="tvdb_id" value="<?= e($torrent['tvdb_id'] ?? '') ?>" data-tvdb-id>
+        <input type="hidden" name="musicbrainz_id" value="<?= e($torrent['musicbrainz_id'] ?? '') ?>" data-musicbrainz-id>
 
         <?php if ($options['teams'] !== []) : ?>
             <section class="upload__section">

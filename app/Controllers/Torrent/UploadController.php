@@ -207,6 +207,7 @@ final class UploadController extends Controller
             'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
+            'musicbrainz_id' => 'nullable|string|max:36',
         ], [
             'title.required' => 'Le titre ne peut pas être vide.',
             'category_id.required' => 'Choisissez une catégorie.',
@@ -231,6 +232,7 @@ final class UploadController extends Controller
                 ...$this->tmdbChoice($data),
                 'imdb_id' => ($data['imdb_id'] ?? '') === '' ? null : $data['imdb_id'],
                 'tvdb_id' => ($data['tvdb_id'] ?? '') === '' ? null : $data['tvdb_id'],
+                'musicbrainz_id' => ($data['musicbrainz_id'] ?? '') === '' ? null : $data['musicbrainz_id'],
             ]);
 
             // Les droits ont été vérifiés par update() : on retire d'abord, pour
@@ -561,6 +563,7 @@ final class UploadController extends Controller
             'tmdb_url' => 'nullable|string|max:255',
             'imdb_id' => 'nullable|string|max:20',
             'tvdb_id' => 'nullable|integer',
+            'musicbrainz_id' => 'nullable|string|max:36',
             'request_id' => 'nullable|integer',
         ], [
             'category_id.required' => 'Choisissez une catégorie.',
@@ -584,6 +587,7 @@ final class UploadController extends Controller
             ...$this->tmdbChoice($data),
             'imdb_id' => $data['imdb_id'] ?? null,
             'tvdb_id' => $data['tvdb_id'] ?? null,
+            'musicbrainz_id' => ($data['musicbrainz_id'] ?? '') === '' ? null : $data['musicbrainz_id'],
             'request_id' => $data['request_id'] ?? null,
         ], $forcePending);
     }
