@@ -86,6 +86,9 @@ use AtlasTorrent\Controllers\Torrent\SheetSourceController;
 use AtlasTorrent\Controllers\Torrent\TorrentQueueController;
 use AtlasTorrent\Controllers\Torrent\TorrentScreenshotController;
 use AtlasTorrent\Controllers\Torrent\MyUploadsController;
+use AtlasTorrent\Controllers\Torrent\PendingTorrentDownloadController;
+use AtlasTorrent\Controllers\Torrent\TorrentEditController;
+use AtlasTorrent\Controllers\Torrent\UploadAssistController;
 use AtlasTorrent\Controllers\Torrent\UploadController;
 use AtlasTorrent\Controllers\Torrent\UploadVersionsController;
 use AtlasTorrent\Controllers\TotpSettingsController;
@@ -378,15 +381,15 @@ $router->group(
         $router->get('/upload', [UploadController::class, 'show'])->setName('upload');
         $router->get('/mes-envois', [MyUploadsController::class, 'index'])->setName('upload.mine');
         $router->post('/upload/stocker', [UploadController::class, 'store'])->setName('upload.store');
-        $router->post('/upload/inspecter', [UploadController::class, 'inspect'])->setName('upload.inspect');
-        $router->post('/upload/suggestions', [UploadController::class, 'suggestions'])->setName('upload.suggestions');
+        $router->post('/upload/inspecter', [UploadAssistController::class, 'inspect'])->setName('upload.inspect');
+        $router->post('/upload/suggestions', [UploadAssistController::class, 'suggestions'])->setName('upload.suggestions');
         $router->post('/upload/titre-conseille', [TitleAdviceController::class, 'show'])->setName('upload.title-advice');
         $router->get('/upload/versions', [UploadVersionsController::class, 'index'])->setName('upload.versions');
-        $router->post('/upload/suggestion-image', [UploadController::class, 'suggestionImage'])->setName('upload.suggestion-image');
+        $router->post('/upload/suggestion-image', [UploadAssistController::class, 'suggestionImage'])->setName('upload.suggestion-image');
         // Récupérer ses propres envois en attente : le service vérifie que le
         // torrent appartient bien au membre qui le demande.
-        $router->get('/upload/en-attente/{id:\d+}/telecharger', [UploadController::class, 'downloadPending'])->setName('upload.pending.download');
-        $router->get('/upload/en-attente/archive', [UploadController::class, 'downloadPendingArchive'])->setName('upload.pending.archive');
+        $router->get('/upload/en-attente/{id:\d+}/telecharger', [PendingTorrentDownloadController::class, 'downloadPending'])->setName('upload.pending.download');
+        $router->get('/upload/en-attente/archive', [PendingTorrentDownloadController::class, 'downloadPendingArchive'])->setName('upload.pending.archive');
     },
 );
 
@@ -396,9 +399,9 @@ $router->group(
 $router->group(
     ['prefix' => '', 'middleware' => [RequireTorrentEditOrUpload::class]],
     static function (Router $router): void {
-        $router->get('/torrents/{id:\d+}/modifier', [UploadController::class, 'edit'])->setName('upload.edit');
-        $router->post('/torrents/{id:\d+}/modifier', [UploadController::class, 'update'])->setName('upload.update');
-        $router->post('/torrents/{id:\d+}/supprimer', [UploadController::class, 'destroy'])->setName('upload.destroy');
+        $router->get('/torrents/{id:\d+}/modifier', [TorrentEditController::class, 'edit'])->setName('upload.edit');
+        $router->post('/torrents/{id:\d+}/modifier', [TorrentEditController::class, 'update'])->setName('upload.update');
+        $router->post('/torrents/{id:\d+}/supprimer', [TorrentEditController::class, 'destroy'])->setName('upload.destroy');
     },
 );
 
