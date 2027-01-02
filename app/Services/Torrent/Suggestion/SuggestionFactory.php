@@ -79,6 +79,7 @@ final class SuggestionFactory
         ?int $tmdbId = null,
         ?string $imdbId = null,
         ?int $tvdbId = null,
+        ?string $musicbrainzId = null,
     ): array {
         return [
             'kind' => $kind,
@@ -95,7 +96,14 @@ final class SuggestionFactory
             'tmdb_id' => $tmdbId,
             'imdb_id' => $imdbId,
             'tvdb_id' => $tvdbId,
+            'musicbrainz_id' => $musicbrainzId,
         ];
+    }
+
+    /** Un identifiant MusicBrainz est un UUID : rien d'autre n'entre dans un lien. */
+    public static function isMusicBrainzId(string $id): bool
+    {
+        return preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/', $id) === 1;
     }
 
     /**

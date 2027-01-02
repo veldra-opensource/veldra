@@ -63,13 +63,13 @@ final class TorrentPublishRepository extends Repository
         $this->connection->execute(
             'INSERT INTO `torrents` (
                 `category_id`, `uploader_id`, `team_id`, `show_uploader`, `title`, `info_hash`,
-                `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`,
+                `tmdb_id`, `tmdb_type`, `imdb_id`, `tvdb_id`, `musicbrainz_id`,
                 `description`, `description_rendered`, `nfo`, `nfo_source`,
                 `size_bytes`, `file_count`, `is_freeleech`, `freeleech_until`, `is_exclusive`,
                 `is_public`, `announce_urls`, `status`, `published_at`, `publish_after_seed`, `request_id`, `deferred_migration`
              ) VALUES (
                 :category_id, :uploader_id, :team_id, :show_uploader, :title, :info_hash,
-                :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id,
+                :tmdb_id, :tmdb_type, :imdb_id, :tvdb_id, :musicbrainz_id,
                 :description, :description_rendered, :nfo, :nfo_source,
                 :size_bytes, :file_count, :is_freeleech, :freeleech_until, :is_exclusive,
                 :is_public, :announce_urls, :status,
@@ -86,6 +86,7 @@ final class TorrentPublishRepository extends Repository
                 'tmdb_type' => $data['tmdb_type'] ?? null,
                 'imdb_id' => $data['imdb_id'] ?? null,
                 'tvdb_id' => $data['tvdb_id'] ?? null,
+                'musicbrainz_id' => $data['musicbrainz_id'] ?? null,
                 'description' => $data['description'],
                 'description_rendered' => $data['description_rendered'],
                 'nfo' => $data['nfo'] ?? null,
@@ -149,6 +150,17 @@ final class TorrentPublishRepository extends Repository
              SET `tmdb_id` = :tmdb, `tmdb_type` = :type, `imdb_id` = :imdb, `tvdb_id` = :tvdb
              WHERE `id` = :id',
             ['tmdb' => $tmdbId, 'type' => $tmdbId === null ? null : $tmdbType, 'imdb' => $imdbId, 'tvdb' => $tvdbId, 'id' => $torrentId],
+        );
+    }
+
+    /**
+     * Identifiant MusicBrainz (album) d'une publication, null pour le retirer.
+     */
+    public function updateMusicbrainzId(int $torrentId, ?string $musicbrainzId): void
+    {
+        $this->connection->execute(
+            'UPDATE `torrents` SET `musicbrainz_id` = :mb WHERE `id` = :id',
+            ['mb' => $musicbrainzId, 'id' => $torrentId],
         );
     }
 

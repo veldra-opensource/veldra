@@ -77,4 +77,20 @@ return static function (TestRunner $test): void {
         2,
         count($liens->forTorrent(['tmdb_id' => 603, 'tmdb_type' => 'movie', 'imdb_id' => 'tt0133093'])),
     );
+
+    $mb = '5b11f4ce-a62d-471e-81fc-a69a8278c7da';
+
+    $test->same(
+        'album : adresse MusicBrainz',
+        'https://musicbrainz.org/release-group/' . $mb,
+        $url(['musicbrainz_id' => $mb], 'musicbrainz'),
+    );
+    $test->same(
+        'album : majuscules ramenées en minuscules',
+        'https://musicbrainz.org/release-group/' . $mb,
+        $url(['musicbrainz_id' => strtoupper($mb)], 'musicbrainz'),
+    );
+    $test->same('album : pas un UUID, pas de lien', null, $url(['musicbrainz_id' => '../admin'], 'musicbrainz'));
+    $test->same('album : identifiant vide, pas de lien', null, $url(['musicbrainz_id' => ''], 'musicbrainz'));
+    $test->same('album : absent, pas de lien', null, $url([], 'musicbrainz'));
 };

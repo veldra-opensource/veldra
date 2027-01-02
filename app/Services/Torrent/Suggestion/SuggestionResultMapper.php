@@ -106,6 +106,53 @@ final class SuggestionResultMapper
     }
 
     /**
+     * MusicBrainz : un résultat est un album (groupe de sorties), avec son
+     * identifiant — celui qui permet de renvoyer vers sa page depuis la fiche.
+     *
+     * @param array<string, mixed>|null $response
+     * @return list<array<string, mixed>>
+     */
+    public function mapMusicBrainz(?array $response, int $limit): array
+    {
+        $out = [];
+
+        foreach ($this->factory->results($response, 'release-groups') as $row) {
+            $title = trim((string) ($row['title'] ?? ''));
+            $id = strtolower(trim((string) ($row['id'] ?? '')));
+
+            if ($title === '' || !SuggestionFactory::isMusicBrainzId($id)) {
+                continue;
+            }
+
+            $artistes = [];
+
+            foreach (is_array($row['artist-credit'] ?? null) ? $row['artist-credit'] : [] as $credit) {
+                $nom = is_array($credit) ? trim((string) ($credit['name'] ?? '')) : '';
+
+                if ($nom !== '') {
+                    $artistes[] = $nom;
+                }
+            }
+
+            $out[] = $this->factory->make(
+                'music',
+                $title,
+                $this->factory->yearOf((string) ($row['first-release-date'] ?? '')),
+                '',
+                'musicbrainz',
+                implode(', ', $artistes),
+                musicbrainzId: $id,
+            );
+
+            if (count($out) >= $limit) {
+                break;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
      * TVMaze renvoie un tableau brut, sans enveloppe.
      *
      * @param array<string, mixed>|null $response

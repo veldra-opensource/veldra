@@ -32,6 +32,7 @@ final class TorrentSuggestionService
     private const TMDB_TV = 'https://api.themoviedb.org/3/search/tv';
     private const TVMAZE = 'https://api.tvmaze.com/search/shows';
     private const ITUNES = 'https://itunes.apple.com/search';
+    private const MUSICBRAINZ = 'https://musicbrainz.org/ws/2/release-group/';
     private const OPENLIBRARY = 'https://openlibrary.org/search.json';
 
     /** Fenêtre glissante du quota de suggestions par session. */
@@ -156,12 +157,24 @@ final class TorrentSuggestionService
     }
 
     /**
-     * Musique : iTunes Search — gratuit, sans clé, couvre artistes et albums.
+     * Musique : MusicBrainz d'abord, qui désigne l'album par un identifiant
+     * vérifiable ; iTunes Search prend le relais quand il ne trouve rien. Les
+     * deux sont gratuits et sans clé.
      *
      * @return list<array<string, mixed>>
      */
     private function music(string $query): array
     {
+        $albums = $this->mapper->mapMusicBrainz($this->get(self::MUSICBRAINZ, [
+            'query' => $this->lucene($query),
+            'fmt' => 'json',
+            'limit' => $this->maxResults(),
+        ], $this->musicBrainzHeaders()), $this->maxResults());
+
+        if ($albums !== []) {
+            return $albums;
+        }
+
         $response = $this->get(self::ITUNES, [
             'term' => $query,
             'media' => 'music',
@@ -243,11 +256,37 @@ final class TorrentSuggestionService
     }
 
     /**
+     * MusicBrainz exige un User-Agent qui dit qui appelle, avec un contact :
+     * sans lui, il coupe l'accès. L'adresse du site suffit.
+     *
+     * @return array<string, string>
+     */
+    private function musicBrainzHeaders(): array
+    {
+        $site = (string) $this->config->get('app.url', '');
+
+        return ['User-Agent' => 'Veldra/1.0 ( ' . $site . ' )', 'Accept' => 'application/json'];
+    }
+
+    /**
+     * Retire les caractères qui ont un sens dans la syntaxe de recherche de
+     * MusicBrainz : un tiret ou une parenthèse dans un titre d'album ferait
+     * refuser toute la requête.
+     */
+    private function lucene(string $query): string
+    {
+        $propre = preg_replace('#[-+&|!(){}\[\]^"~*?:\\\\/]#u', ' ', $query) ?? $query;
+
+        return trim((string) preg_replace('/\s+/u', ' ', $propre));
+    }
+
+    /**
+     * @param array<string, string> $headers
      * @return array<string, mixed>|null
      */
-    private function get(string $url, array $params): ?array
+    private function get(string $url, array $params, array $headers = []): ?array
     {
-        $result = $this->http->get($url . '?' . http_build_query($params));
+        $result = $this->http->get($url . '?' . http_build_query($params), $headers);
 
         if (!$result['ok']) {
             // Technique uniquement : domaine et statut, jamais la requête ni

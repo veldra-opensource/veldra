@@ -260,13 +260,36 @@ return static function (TestRunner $test): void {
             . '"collectionName":"Abbey Road","releaseDate":"1970-01-01"}]}',
     );
 
+    // MusicBrainz d'abord : sans réponse (ici aucune route), iTunes prend le relais.
     $musique = $service->suggest('The Beatles - Hey Jude.mp3');
 
-    $test->same('musique : iTunes media=music', true, str_contains($http->urls[4], 'media=music'));
+    $test->same('musique : MusicBrainz interrogé en premier', true, str_contains($http->urls[4], 'musicbrainz.org'));
+    $test->same('musique : repli sur iTunes media=music', true, str_contains($http->urls[5], 'media=music'));
     $test->same('musique : type', 'music', $musique[0]['kind']);
     $test->same('musique : catégorie', 'musique', $musique[0]['category_slug']);
     $test->same('musique : artiste — album · année', 'The Beatles — Abbey Road · 1970', $musique[0]['subtitle']);
     $test->same('musique : pas de synopsis', '', $musique[0]['summary']);
+
+    // MusicBrainz répond : l'album porte son identifiant, iTunes n'est pas appelé.
+    $http->respond(
+        'musicbrainz.org',
+        '{"release-groups":[{"id":"5b11f4ce-a62d-471e-81fc-a69a8278c7da","title":"Abbey Road",'
+            . '"first-release-date":"1969-09-26","artist-credit":[{"name":"The Beatles"}]},'
+            . '{"id":"pas-un-uuid","title":"Faux","artist-credit":[]}]}',
+    );
+    $avant = count($http->urls);
+    $albums = $service->suggest('The Beatles - Abbey Road (1969) [FLAC].flac');
+
+    $test->same('album : un seul appel', $avant + 1, count($http->urls));
+    $test->same('album : requête sans caractères de syntaxe', false, str_contains($http->urls[$avant], '%28'));
+    $test->same('album : résultat invalide écarté', 1, count($albums));
+    $test->same('album : type', 'music', $albums[0]['kind']);
+    $test->same('album : source', 'musicbrainz', $albums[0]['source']);
+    $test->same('album : identifiant', '5b11f4ce-a62d-471e-81fc-a69a8278c7da', $albums[0]['musicbrainz_id']);
+    $test->same('album : artiste · année', 'The Beatles · 1969', $albums[0]['subtitle']);
+    $test->same('album : catégorie', 'musique', $albums[0]['category_slug']);
+    $http->respond('musicbrainz.org', '', 503);
+    $count = count($http->urls);
 
     // 6. Livre forcé par la catégorie → Open Library.
     $http->respond(
@@ -277,7 +300,7 @@ return static function (TestRunner $test): void {
 
     $livres = $service->suggest('Dune', 'livres-bd');
 
-    $test->same('livre : Open Library interrogé', true, str_contains($http->urls[5], 'openlibrary.org'));
+    $test->same('livre : Open Library interrogé', true, str_contains($http->urls[$count], 'openlibrary.org'));
     $test->same('livre : deux résultats', 2, count($livres));
     $test->same('livre : auteur dans le sous-titre', 'Frank Herbert · 1965', $livres[0]['subtitle']);
     $test->same('livre : catégorie', 'livres-bd', $livres[0]['category_slug']);

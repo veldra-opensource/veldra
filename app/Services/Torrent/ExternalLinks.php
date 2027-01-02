@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace AtlasTorrent\Services\Torrent;
 
+use AtlasTorrent\Services\Torrent\Suggestion\SuggestionFactory;
+
 /**
- * Liens vers les fiches publiques d'une œuvre (TMDB, IMDb).
+ * Liens vers les fiches publiques d'une œuvre (TMDB, IMDb, MusicBrainz).
  *
  * Un membre qui doute de la correspondance veut pouvoir la vérifier en un
  * clic : la fiche affiche le lien, il voit tout de suite si l'œuvre associée
@@ -21,6 +23,7 @@ final class ExternalLinks
 {
     private const TMDB = 'https://www.themoviedb.org/';
     private const IMDB = 'https://www.imdb.com/title/';
+    private const MUSICBRAINZ = 'https://musicbrainz.org/release-group/';
 
     /**
      * @param array<string, mixed> $torrent
@@ -41,7 +44,25 @@ final class ExternalLinks
             $liens[] = ['source' => 'imdb', 'label' => 'IMDb', 'url' => $imdb];
         }
 
+        $album = $this->musicbrainz($torrent);
+
+        if ($album !== null) {
+            $liens[] = ['source' => 'musicbrainz', 'label' => 'MusicBrainz', 'url' => $album];
+        }
+
         return $liens;
+    }
+
+    /**
+     * MusicBrainz : l'identifiant est un UUID, et seul un UUID devient un lien.
+     *
+     * @param array<string, mixed> $torrent
+     */
+    private function musicbrainz(array $torrent): ?string
+    {
+        $id = strtolower(trim((string) ($torrent['musicbrainz_id'] ?? '')));
+
+        return SuggestionFactory::isMusicBrainzId($id) ? self::MUSICBRAINZ . $id : null;
     }
 
     /** @param array<string, mixed> $torrent */
